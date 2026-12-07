@@ -7,7 +7,8 @@ drafter path for oMLX's batched MTP at 8-32 concurrent requests. The hook patche
 model starts. The output distribution matches stock oMLX, except for two arithmetic differences explained in
 "Fidelity."
 
-All figures are measured on one machine: a Mac Studio, M5 Ultra, 512 GB.
+All figures are measured on one machine: a Mac Studio, M5 Ultra, 512 GB. If you run it on another machine, please
+post your numbers in [this discussion](https://github.com/dkrisman/inkling-kernels/discussions/1).
 
 ## Results
 
