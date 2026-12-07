@@ -1,0 +1,5 @@
+64 requests, 2 arms, residual sd 0.085 ms/cycle (tokens per cycle as the depth-mix proxy)
+  covariate tpc                +1.206 ±0.153 ms/cycle per unit
+  covariate copy drafts/cycle  +0.659 ±0.203 ms/cycle per unit
+arm effects on ms per cycle against base (adjusted | unadjusted mean of per-prompt differences):
+  block4     -0.058 ±0.022 ms  (-0.48% ±0.18)   | unadjusted -0.047 ms

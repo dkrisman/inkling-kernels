@@ -1,0 +1,11 @@
+ok   temperature 1, top-p 0.95            two-stage head: yes
+ok   temperature 0.6, top-p 0.9           two-stage head: yes
+ok   greedy                               two-stage head: no
+ok   top-p off                            two-stage head: no
+ok   top-k 40                             two-stage head: no
+ok   min-p 0.05                           two-stage head: no
+ok   XTC                                  two-stage head: no
+ok   a logits processor                   two-stage head: no
+ok   two requests in the batch            two-stage head: no
+ok   a sampler without oMLX's metadata    two-stage head: no
+PASS

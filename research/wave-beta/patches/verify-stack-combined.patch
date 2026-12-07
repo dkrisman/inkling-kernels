@@ -1,0 +1,1609 @@
+diff --git a/attnfuse.py b/attnfuse.py
+index 29e5e2a..c84a903 100644
+--- a/attnfuse.py
++++ b/attnfuse.py
+@@ -29,8 +29,40 @@ import preproj
+ 
+ _BTG = preproj._BTG
+ _ATTN = os.environ.get("INKLING_ATTNFUSE_ATTN", "sdpa")   # sdpa | gqa (gqattn.py) | omlx (oMLX sdpa_decode)
++HOST_DIET = os.environ.get("INKLING_HOST_DIET", "0") == "1"
+ ENABLED = True
+ STATS = {"fast": 0, "fallback": 0}
++_WIN = None
++_MOD_M = None
++_ROW_EXACT = None
++_SDPA_DECODE = None
++_GQA_ATTN = None
++_MIXA_MOD = None
++_MIXA_ON = False
++_MAX_LEN = 16
++
++
++def _init_diet():
++    global _WIN, _MOD_M, _ROW_EXACT, _SDPA_DECODE, _GQA_ATTN, _MIXA_MOD, _MIXA_ON, _MAX_LEN
++    if _WIN is None:
++        from omlx.patches.inkling2 import cache as windows
++        from omlx.patches.inkling2 import model as M
++        from omlx.patches.qwen35_verify_qmm import is_row_exact_armed
++        _WIN, _MOD_M, _ROW_EXACT = windows, M, is_row_exact_armed
++        _MAX_LEN = min(preproj.MAX_ROWS, M._COMPILED_MAX_TOKENS)
++    if _ATTN == "omlx" and _SDPA_DECODE is None:
++        from omlx.custom_kernels.attention.fast import sdpa_decode
++        _SDPA_DECODE = sdpa_decode
++    elif _ATTN == "gqa" and _GQA_ATTN is None:
++        import gqattn
++        _GQA_ATTN = gqattn.attention
++    if _MIXA_MOD is None:
++        try:
++            import mixa
++            _MIXA_MOD = mixa
++            _MIXA_ON = bool(mixa.ENABLED)
++        except Exception:
++            _MIXA_ON = False
+ 
+ _SRC = """
+     // Kernel B': per-head epilogues on y [L, NROWS] (BF16), writing SDPA's inputs.
+@@ -156,6 +188,87 @@ def _window(self, cache, length, dtype):
+ 
+ 
+ def _call(self, h, blocks, cache=None, bank=None, tau=None):
++    if HOST_DIET and ENABLED and cache is not None and cache[0] is None and cache[1] is not None:
++        af = self.__dict__.get("_af_fast")
++        if af is not None:
++            b, length, hidden = h.shape
++            if 2 <= length <= _MAX_LEN and h.dtype == mx.bfloat16 and _ROW_EXACT():
++                state = cache[1]
++                buffer = _WIN._buffer(state)
++                (dkv, hq, hkv, d, dr, c0, c1, c2, c3, c4, nrows, rel_ext, win_sz, conv_k, scale,
++                 k_conv, v_conv, q_scale, r_scale, rel_proj, pp_consts, conv_k_m1, is_boundary,
++                 loop_msg, grid_x, tpl_cache) = af
++                kb = buffer.keys
++                if (state.window == win_sz and kb is not None and buffer.n + length <= buffer.capacity
++                        and not any(buffer.pads) and kb.dtype == mx.bfloat16 and kb.shape[0] == 1):
++                    STATS["fast"] += 1
++                    c_list = state.cache
++                    base = _WIN.CONV
++                    s0 = c_list[base]
++                    s1 = c_list[base + 1]
++                    s2 = c_list[base + 2]
++                    s3 = c_list[base + 3]
++                    if s0 is None: s0 = mx.zeros((b, conv_k_m1, dkv), dtype=mx.float32)
++                    if s1 is None: s1 = mx.zeros((b, conv_k_m1, dkv), dtype=mx.float32)
++                    if s2 is None: s2 = mx.zeros((b, conv_k_m1, hidden), dtype=mx.float32)
++                    if s3 is None: s3 = mx.zeros((b, conv_k_m1, hidden), dtype=mx.float32)
++                    messages = loop_msg(*bank) if bank is not None else None
++                    if _MIXA_ON and _MIXA_MOD.ok(self, h, blocks, messages):
++                        y, h_n = _MIXA_MOD.project(self, h, blocks)
++                    else:
++                        xq, xk, xv, h_n = preproj.attn_inputs(self, h, blocks, messages)
++                        y = preproj.project_a(self, xq, xk, xv)
++                    nold = buffer.n
++                    first = _WIN._floor_tile(nold - (win_sz - 1))
++                    cap = buffer.capacity
++                    S = nold + length - first
++                    vb = buffer.values
++                    prm = mx.array([S, first, nold, cap], dtype=mx.int32)
++                    tpl = tpl_cache.get(length)
++                    if tpl is None:
++                        tpl = [("L", length), ("NROWS", nrows), ("TG", _BTG), ("C0", c0), ("C1", c1), ("C2", c2),
++                               ("C4", c4), ("D", d), ("HQ", hq), ("HKV", hkv), ("DR", dr), ("R", rel_ext),
++                               ("W", win_sz), ("DKV", dkv), ("KC", conv_k)]
++                        tpl_cache[length] = tpl
++                    hql = hq * length
++                    qo, so, mask, kxp, vxp = _epi(
++                        inputs=[y, k_conv, v_conv, s0, s1, q_scale, r_scale, rel_proj,
++                                pp_consts, kb, vb, prm],
++                        template=tpl,
++                        grid=(grid_x, 1, 1),
++                        threadgroup=(_BTG, 1, 1),
++                        output_shapes=[(1, hql, 1, d), (hql,), (1, hql, 1, S),
++                                       (b, conv_k_m1 + length, dkv), (b, conv_k_m1 + length, dkv)],
++                        output_dtypes=[mx.bfloat16, mx.bfloat16, mx.bfloat16, mx.float32, mx.float32],
++                    )
++                    c_list[0] = c_list[1] = buffer.view = None
++                    nnew = nold + length
++                    buffer.n = nnew
++                    _WIN._publish(state, buffer)
++                    kd, vd = mx.depends([c_list[0], c_list[1]], [qo])
++                    c_list[0], c_list[1] = kd, vd
++                    buffer.view = kd
++                    kview = kb[:, :, first:nnew]
++                    vview = vb[:, :, first:nnew]
++                    if _ATTN == "omlx":
++                        out = _SDPA_DECODE(qo, kview, vview, scale, mask=mask, sinks=so)
++                    elif _ATTN == "gqa":
++                        out = _GQA_ATTN(qo, kview, vview, mask, so, scale)
++                    else:
++                        out = mx.fast.scaled_dot_product_attention(qo, kview, vview, scale=scale, mask=mask, sinks=so)
++                    out = out.reshape(1, hq, length, d)
++                    if is_boundary:
++                        blocks.append(h_n)
++                    gate = y[..., c3:c4]
++                    h, s2, s3 = self.__dict__["_post_exact"](out, gate, h, blocks, s2, s3, messages)
++                    state._omlx_verify_xp = {0: kxp, 1: vxp, 2: s2, 3: s3}
++                    c_list[base] = kxp[:, -conv_k_m1:]
++                    c_list[base + 1] = vxp[:, -conv_k_m1:]
++                    c_list[base + 2] = s2[:, -conv_k_m1:]
++                    c_list[base + 3] = s3[:, -conv_k_m1:]
++                    return h
++                STATS["fallback"] += 1
++                return _ORIG_CALL(self, h, blocks, cache, bank, tau)
+     from omlx.patches.inkling2 import cache as windows
+     from omlx.patches.inkling2 import model as M
+ 
+@@ -252,6 +365,22 @@ def install_text_model(text_model) -> int:
+     if _ORIG_CALL is None:
+         _ORIG_CALL = M.Inkling2Layer.__call__
+         M.Inkling2Layer.__call__ = _call
++    if HOST_DIET:
++        _init_diet()
++        for layer in text_model.layers:
++            if preproj.ready(layer, 3, mx.bfloat16):
++                a = layer.attn
++                if a.rel_extent <= a.window:
++                    M._keep_fp32_weight(layer.attn_norm)
++                    M._keep_fp32_weight(layer.mlp_norm)
++                    c0, c1, c2, c3, c4 = a._cuts
++                    loop_msg = layer.loop_message if "loop_message" in layer else None
++                    af = (a.dkv, a.n_heads, a.n_kv, a.head_dim, a.d_rel, c0, c1, c2, c3, c4,
++                          a.in_proj.weight.shape[0], a.rel_extent, a.window, a.conv_k, a.scale,
++                          a.k_conv, a.v_conv, a.q_scale, a.r_scale, a.rel_proj,
++                          layer._preproj_consts, layer._conv_k - 1, layer.is_boundary,
++                          loop_msg, (2 * a.n_heads + 2 * a.n_kv) * _BTG, {})
++                    object.__setattr__(layer, "_af_fast", af)
+     return sum(1 for layer in text_model.layers if preproj.ready(layer, 3, mx.bfloat16))
+ 
+ 
+diff --git a/draftq.py b/draftq.py
+index ce730d7..76d03fa 100644
+--- a/draftq.py
++++ b/draftq.py
+@@ -89,6 +89,7 @@ def activate(opts: str) -> list[str]:
+             mx.eval(w4, s4, b4)
+             del w
+             object.__setattr__(self, "_head_q", (w4, s4, b4, 64, 4, "affine"))   # draftshort.py
++            object.__setattr__(head, "_ik_head4", (w4, s4, b4, 64, 4))           # head2.py screens with the same copy
+             self._lm_head_fn = lambda hidden: mx.quantized_matmul(
+                 hidden, w4, s4, b4, transpose=True, group_size=64, bits=4)
+             return out
+diff --git a/head2.py b/head2.py
+new file mode 100644
+index 0000000..6ed1316
+--- /dev/null
++++ b/head2.py
+@@ -0,0 +1,656 @@
++"""Two-stage verify LM head (wave beta; opt-in: INKLING_HEAD2=M, e.g. 4096; NOT exact).
++
++The LM head is bandwidth-bound: every verify block reads all 0.49 GB of 8-bit weights. Here a
++verify block of 2-4 rows runs
++
++  screen   a 4-bit copy of the head over the whole vocabulary (half the bytes): stock
++           quantized_matmul, as draftq.py's head4 does for the drafter;
++  K-thr    one threadgroup per row: a histogram of every STRIDE-th screen logit, and from it the
++           value above which about M tokens of the row lie;
++  K-res    the live head's tile (4 tokens per simdgroup): a token whose screen logit reaches the
++           threshold in ANY row gets its exact 8-bit logit in every row; all other tokens keep
++           the screen logit, and a simdgroup with no such token returns at once.
++
++The exact logits follow oMLX's row-exact tile (row_exact_qmv.row_exact_tile: MLX's one-row
++qmv_fast traversal, same helpers, same statements), so a rescored token carries the bits the
++live head gives it. The rest of the row does not: this head is NOT exact. What that does to the
++sampled distribution, the A/Bs and the same-seed comparison on live cycles are in section 3.1 of
++~/src/inkling-research/wave-beta/RESEARCH-FABLE.md (its "Handoff" section says how to turn this
++on, check it and turn it off). Tests: test_head2.py, test_head2_guard.py.
++
++It engages only where that was measured: verify cycles of one sampled request whose target
++filter is exactly top-p (oMLX's _nucleus_verify_eligible, the acceptance kernel's own test) and
++that has no logits processors. Greedy requests, other samplers, wide copy blocks (more than 4
++rows) and serial decode keep the exact head.
++
++  K-cert   one tiny kernel behind the acceptance kernels (accept.py): it proves, from the
++           threshold, the row's normalizer and the top-p cutoff, that no token still on a screen
++           logit is kept by top-p. If it cannot (a row so flat that its nucleus reaches past the
++           exact set), or the acceptance kernel itself overflowed, the packet is marked not valid
++           and oMLX's dense redraw runs on the exact head's logits. So in every cycle whose
++           packet is used, each token top-p keeps carries the exact head's logit; what can still
++           differ from the exact head is where the top-p line falls, by one group of equal
++           logits, because the row's total mass includes the screen's tail.
++
++Log-probabilities returned to a client come from the two-stage rows: for a kept token they
++differ from the exact head's by the normalizer's error (at most 1.3e-3 nats in the test rows).
++
++Not installed in production. INKLING_HEAD2 unset or 0: nothing is wrapped. Needs the acceptance
++kernels (INKLING_DRAFT=...,accept) for K-cert; without them it does not activate in a server.
++"""
++
++from __future__ import annotations
++
++import logging
++import os
++
++import mlx.core as mx
++
++log = logging.getLogger("inkling_kernels")
++
++TARGET = int(os.environ.get("INKLING_HEAD2", "0") or 0)          # tokens rescored per row (about)
++STRIDE = int(os.environ.get("INKLING_HEAD2_STRIDE", "16"))       # K-thr samples every STRIDE-th token
++TGS = int(os.environ.get("INKLING_HEAD2_TGS", "256"))            # K-thr threadgroup size
++SCREEN_BITS = int(os.environ.get("INKLING_HEAD2_BITS", "4"))
++SCREEN_GS = int(os.environ.get("INKLING_HEAD2_GS", "64"))
++GEOM = int(os.environ.get("INKLING_HEAD2_G", "4"))               # K-res tokens per simdgroup: 4, 8, 16 or 32
++WHEN = os.environ.get("INKLING_HEAD2_WHEN", "cycle")              # cycle: eligible verify cycles only; always: benches
++MARGIN = float(os.environ.get("INKLING_HEAD2_MARGIN", "1e-3"))    # K-cert slack in nats (a large value flags every cycle: tests)
++ROWS_OK = (2, 3, 4)
++NBINS = 4096                                                      # histogram bins over [LO, LO + NBINS / SCALE)
++STATS = {"two_stage": 0, "stock": 0, "sampler": 0, "redrawn": 0, "overflow": 0, "flagged": 0, "uncertified": 0,
++         "redrafted": 0}
++_CYCLE = {"gen": None, "ok": None, "when": WHEN, "ts": None, "certified": False, "why": None, "pre": None,
++          "redraw": None}
++
++_CONSTS = """
++constant constexpr float H2_LO = -64.0f;
++constant constexpr float H2_SCALE = 16.0f;
++"""
++
++# K-thr -------------------------------------------------------------------------------------
++# The key is linear in the logit: 1/16 per bin over [-64, 192) (screen logits measured between
++# -41 and 93, thresholds between -3 and 20), which is bfloat16's own grid at 8 to 16. The
++# threshold is the lower edge of the bin where the count from the top reaches TARGET samples;
++# K-res then takes every token at or above it.
++_THR = """
++    const uint row = threadgroup_position_in_grid.x;
++    const uint tid = thread_position_in_threadgroup.x;
++    const uint PER = NBINS / TGS;
++    threadgroup atomic_uint h[NBINS];
++    threadgroup uint scan[TGS];
++    threadgroup atomic_int found;
++    for (uint b = tid; b < NBINS; b += TGS)
++        atomic_store_explicit(&h[b], 0u, memory_order_relaxed);
++    if (tid == 0) atomic_store_explicit(&found, -1, memory_order_relaxed);
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    const device T* x = scr + row * V_SIZE;
++    const uint NS = V_SIZE / STRIDE;
++    for (uint j = tid; j < NS; j += TGS) {
++        float v = float(x[j * STRIDE]);
++        int b = clamp(int((v - H2_LO) * H2_SCALE), 0, int(NBINS) - 1);
++        atomic_fetch_add_explicit(&h[b], 1u, memory_order_relaxed);
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    uint own[PER];
++    uint s = 0;
++    for (uint j = 0; j < PER; ++j) {
++        own[j] = atomic_load_explicit(&h[tid * PER + j], memory_order_relaxed);
++        s += own[j];
++    }
++    scan[tid] = s;
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    if (tid == 0) {   // samples above each thread's bins: serial, fixed order
++        uint acc = 0;
++        for (int t = int(TGS) - 1; t >= 0; --t) { uint v = scan[t]; scan[t] = acc; acc += v; }
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    uint above = scan[tid];
++    for (int j = int(PER) - 1; j >= 0; --j) {
++        uint c = own[j];
++        if (above < uint(TARGET) && above + c >= uint(TARGET))
++            atomic_store_explicit(&found, int(tid * PER) + j, memory_order_relaxed);
++        above += c;
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    if (tid == 0) {
++        int b = atomic_load_explicit(&found, memory_order_relaxed);
++        // fewer than TARGET samples in all (cannot happen for a vocabulary): rescore everything
++        thr[row] = b < 0 ? -INFINITY : (H2_LO + float(b) / H2_SCALE);
++    }
++"""
++
++# K-res -------------------------------------------------------------------------------------
++# Per rescored column this is row_exact_tile's arithmetic for one output column and ROWS rows
++# (qmv_fast: every lane walks its VALUES_PER_THREAD of each K block, the 32 lanes meet in one
++# simd_sum). The hit mask is shared with simd_or, so the 32 lanes take every branch together.
++_RES_FN = """
++// The thresholds (ROWS floats) arrive in the constant address space, so their pointer type is
++// a template parameter, as in row_exact_tile.
++// A simdgroup owns RPS = 4 consecutive tokens, a threadgroup two simdgroups: the live head's
++// tile (row_exact_tile), so no simdgroup walks more than one pass of K blocks. (A first version
++// gave a simdgroup 32 tokens and rescored its hits one after another: 140 us whatever M was,
++// the serial chain of a chunk where every token hits.)
++template <typename T, int K_SIZE, int V_SIZE, int ROWS, typename TP>
++METAL_FUNC void head2_rescore(
++    const device T* x,
++    const device uint32_t* w,
++    const device T* scales,
++    const device T* biases,
++    const device T* scr,
++    TP thr,
++    device T* y,
++    int tile,
++    uint simd_gid,
++    uint simd_lid) {
++  constexpr int RPS = RESULTS_PER_SIMDGROUP;
++  const int in_vec_size_w = K_SIZE * BYTES_PER_PACK / PACK_FACTOR;
++  const int in_vec_size_g = K_SIZE / GS;
++  const int col0 = tile * (2 * RPS) + int(simd_gid) * RPS;
++  // lane r < RPS owns column col0 + r: it passes the screen logits through and reports a hit
++  uint hit = 0;
++  if (simd_lid < uint(RPS)) {
++    const int col = col0 + int(simd_lid);
++    for (int i = 0; i < ROWS; i++) {
++      T v = scr[i * V_SIZE + col];
++      y[i * V_SIZE + col] = v;
++      hit |= (float(v) >= thr[i]) ? (1u << simd_lid) : 0u;
++    }
++  }
++  const uint mask = simd_or(hit);
++  if (mask == 0u) {
++    return;
++  }
++
++  const device uint8_t* ws = (const device uint8_t*)w + col0 * in_vec_size_w +
++      int(simd_lid) * PACKS_PER_THREAD * BYTES_PER_PACK;
++  const device T* sc = scales + col0 * in_vec_size_g + int(simd_lid) / SCALE_STEP_PER_THREAD;
++  const device T* bs = biases + col0 * in_vec_size_g + int(simd_lid) / SCALE_STEP_PER_THREAD;
++  const device T* xp = x + int(simd_lid) * VALUES_PER_THREAD;
++
++  float result[ROWS][RPS];
++  for (int i = 0; i < ROWS; i++) {
++    for (int r = 0; r < RPS; r++) {
++      result[i][r] = 0;
++    }
++  }
++  for (int k = 0; k < K_SIZE; k += BLOCK_SIZE) {
++    float xs[ROWS][VALUES_PER_THREAD];
++    float sums[ROWS];
++    for (int i = 0; i < ROWS; i++) {
++      sums[i] = load_vector<T>(xp + i * K_SIZE, xs[i]);
++    }
++    for (int r = 0; r < RPS; r++) {
++      if (((mask >> r) & 1u) == 0u) {
++        continue;
++      }
++      float wq[W_TERMS];
++      decode_w(ws + r * in_vec_size_w, wq);
++      float s = sc[r * in_vec_size_g];
++      float b = bs[r * in_vec_size_g];
++      for (int i = 0; i < ROWS; i++) {
++        result[i][r] += s * wdot(wq, xs[i]) + sums[i] * b;
++      }
++    }
++    ws += BLOCK_SIZE * BYTES_PER_PACK / PACK_FACTOR;
++    sc += BLOCK_SIZE / GS;
++    bs += BLOCK_SIZE / GS;
++    xp += BLOCK_SIZE;
++  }
++  for (int i = 0; i < ROWS; i++) {
++    for (int r = 0; r < RPS; r++) {
++      if (((mask >> r) & 1u) == 0u) {
++        continue;
++      }
++      float v = simd_sum(result[i][r]);
++      if (simd_lid == uint(r)) {
++        y[i * V_SIZE + col0 + r] = static_cast<T>(v);
++      }
++    }
++  }
++}
++"""
++
++_RES = """
++    head2_rescore<T, K_SIZE, V_SIZE, ROWS>(
++        x, w, scales, biases, scr, thr, y,
++        int(threadgroup_position_in_grid.z),
++        simdgroup_index_in_threadgroup,
++        thread_index_in_simdgroup);
++"""
++
++# The same with G = 8, 16 or 32 tokens per simdgroup (INKLING_HEAD2_G): fewer threads to launch
++# for the tokens that do not hit, and a simdgroup with more than RPS hits takes them RPS columns
++# per pass. Each column's arithmetic is unchanged, so the output is the same bit for bit.
++_RES_FN_G = """
++template <typename T, int K_SIZE, int V_SIZE, int ROWS, int G, typename TP>
++METAL_FUNC void head2_rescore_g(
++    const device T* x,
++    const device uint32_t* w,
++    const device T* scales,
++    const device T* biases,
++    const device T* scr,
++    TP thr,
++    device T* y,
++    int chunk,
++    uint simd_lid) {
++  constexpr int RPS = RESULTS_PER_SIMDGROUP;
++  const int in_vec_size_w = K_SIZE * BYTES_PER_PACK / PACK_FACTOR;
++  const int in_vec_size_g = K_SIZE / GS;
++  const int col0 = chunk * G;
++  uint hit = 0;
++  if (simd_lid < uint(G)) {
++    const int col = col0 + int(simd_lid);
++    for (int i = 0; i < ROWS; i++) {
++      T v = scr[i * V_SIZE + col];
++      y[i * V_SIZE + col] = v;
++      hit |= (float(v) >= thr[i]) ? (1u << simd_lid) : 0u;
++    }
++  }
++  uint mask = simd_or(hit);
++  const device uint8_t* w0 = (const device uint8_t*)w + col0 * in_vec_size_w +
++      int(simd_lid) * PACKS_PER_THREAD * BYTES_PER_PACK;
++  const device T* sc0 = scales + col0 * in_vec_size_g + int(simd_lid) / SCALE_STEP_PER_THREAD;
++  const device T* bs0 = biases + col0 * in_vec_size_g + int(simd_lid) / SCALE_STEP_PER_THREAD;
++  while (mask != 0u) {
++    int cols[RPS];
++    int n = 0;
++    for (int r = 0; r < RPS; r++) {
++      cols[r] = 0;
++      if (mask != 0u) {
++        cols[r] = int(ctz(mask));
++        mask &= mask - 1u;
++        n = r + 1;
++      }
++    }
++    const device uint8_t* ws = w0;
++    const device T* sc = sc0;
++    const device T* bs = bs0;
++    const device T* xp = x + int(simd_lid) * VALUES_PER_THREAD;
++    float result[ROWS][RPS];
++    for (int i = 0; i < ROWS; i++) {
++      for (int r = 0; r < RPS; r++) {
++        result[i][r] = 0;
++      }
++    }
++    for (int k = 0; k < K_SIZE; k += BLOCK_SIZE) {
++      float xs[ROWS][VALUES_PER_THREAD];
++      float sums[ROWS];
++      for (int i = 0; i < ROWS; i++) {
++        sums[i] = load_vector<T>(xp + i * K_SIZE, xs[i]);
++      }
++      for (int r = 0; r < n; r++) {
++        float wq[W_TERMS];
++        decode_w(ws + cols[r] * in_vec_size_w, wq);
++        float s = sc[cols[r] * in_vec_size_g];
++        float b = bs[cols[r] * in_vec_size_g];
++        for (int i = 0; i < ROWS; i++) {
++          result[i][r] += s * wdot(wq, xs[i]) + sums[i] * b;
++        }
++      }
++      ws += BLOCK_SIZE * BYTES_PER_PACK / PACK_FACTOR;
++      sc += BLOCK_SIZE / GS;
++      bs += BLOCK_SIZE / GS;
++      xp += BLOCK_SIZE;
++    }
++    for (int r = 0; r < n; r++) {
++      for (int i = 0; i < ROWS; i++) {
++        float v = simd_sum(result[i][r]);
++        if (int(simd_lid) == cols[r]) {
++          y[i * V_SIZE + col0 + cols[r]] = static_cast<T>(v);
++        }
++      }
++    }
++  }
++}
++"""
++
++_RES_G = """
++    head2_rescore_g<T, K_SIZE, V_SIZE, ROWS, G>(
++        x, w, scales, biases, scr, thr, y,
++        int(threadgroup_position_in_grid.z) * 2 + int(simdgroup_index_in_threadgroup),
++        thread_index_in_simdgroup);
++"""
++
++# K-cert ------------------------------------------------------------------------------------
++# One thread per packet element. A token that kept its screen logit has a screen logit below its
++# row's threshold (K-res rescored every token at or above it), so its log-probability is below
++# edge = softcap(threshold) - logsumexp(row). If edge is below the acceptance kernel's cutoff
++# (the lowest log-probability top-p keeps), no such token is kept in that row. Otherwise the
++# packet's validity flag is cleared, as the acceptance kernel clears it on an overflow, and the
++# cycle is redrawn from the exact head's logits. The verdict reads logits only, never a draw, so
++# the redraw keeps the distribution (the argument of oMLX's _settled_verify).
++_CERT = """
++    const uint i = thread_position_in_grid.x;
++    int v = packet[i];
++    if (i == uint(N) - 1u) {
++        bool cert = true;
++        for (int r = 0; r < ROWS; r++) {
++            const float lse = z[r * V_SIZE] - lp[r * V_SIZE];      // token 0 is never banned
++            const float edge = tanh(thr[r] / H2_CAP) * H2_CAP - lse;
++            cert = cert && (edge + H2_MARGIN < cuts[r]);
++        }
++        // bit 0: the acceptance kernel's own flag; bit 1: this certificate
++        why[0] = (v != 0 ? 1 : 0) | (cert ? 2 : 0);
++        v = (v != 0 && cert) ? 1 : 0;
++    }
++    out[i] = v;
++"""
++
++_K = {}
++
++
++def _cert_kernel(cap: float, margin: float):
++    key = ("cert", cap, margin)
++    if key not in _K:
++        _K[key] = mx.fast.metal_kernel(
++            name="inkling_head2_cert", input_names=["packet", "cuts", "thr", "z", "lp"],
++            output_names=["out", "why"],
++            header=f"constant constexpr float H2_CAP = {cap!r}f;\nconstant constexpr float H2_MARGIN = {margin!r}f;\n",
++            source=_CERT)
++    return _K[key]
++
++
++def certify(packet, cuts, thr, z, lp, cap: float, margin: float | None = None):
++    """The acceptance packet with its validity flag cleared unless every row passes K-cert, and
++    why [1]: bit 0 the acceptance kernel's own flag, bit 1 the certificate.
++
++    packet [2k + 3] from accept.verify_packet, cuts [rows] its top-p cutoffs, thr [rows] K-thr's
++    thresholds, z [.., rows, V] the two-stage logits after the logit tail, lp [rows, V] the
++    normalized rows the packet was drawn from, cap the model's logit softcap."""
++    rows, v, n = int(lp.shape[0]), int(lp.shape[1]), int(packet.shape[0])
++    out, why = _cert_kernel(float(cap), MARGIN if margin is None else float(margin))(
++        inputs=[packet, cuts, thr, z, lp.astype(mx.float32)],
++        template=[("ROWS", rows), ("V_SIZE", v), ("N", n)],
++        grid=(n, 1, 1), threadgroup=(n, 1, 1),
++        output_shapes=[(n,), (1,)], output_dtypes=[packet.dtype, mx.int32])
++    return out, why
++
++
++def _thr_kernel():
++    if "thr" not in _K:
++        _K["thr"] = mx.fast.metal_kernel(
++            name="inkling_head2_thr", input_names=["scr"], output_names=["thr"],
++            header=_CONSTS, source=_THR)
++    return _K["thr"]
++
++
++def _res_kernel(bits: int, group_size: int, wide: bool = False):
++    key = ("res", bits, group_size, wide)
++    if key not in _K:
++        from omlx.patches import row_exact_qmv as R
++        _K[key] = mx.fast.metal_kernel(
++            name=f"inkling_head2_res{'g' if wide else ''}_b{bits}_gs{group_size}",
++            input_names=["x", "w", "scales", "biases", "scr", "thr"], output_names=["y"],
++            header=R._header(bits, group_size, True) + (_RES_FN_G if wide else _RES_FN),
++            source=_RES_G if wide else _RES)
++    return _K[key]
++
++
++def supported(head, h) -> bool:
++    """The exact head must be the layout K-res transcribes: affine, a bit width whose one-row call
++    is qmv_fast at this width, bfloat16 rows, a vocabulary that is a multiple of 32."""
++    import mlx.nn as nn
++    from omlx.patches.moe_verify_gather import qmv_fast_layout
++    if type(head) is not nn.QuantizedLinear or getattr(head, "mode", "affine") != "affine":
++        return False
++    v, k = int(head.weight.shape[0]), int(head.scales.shape[-1]) * int(head.group_size)
++    return (head.get("biases") is not None and "bias" not in head and h.dtype == mx.bfloat16
++            and head.scales.dtype == h.dtype and h.shape[-1] == k and v % 8 == 0
++            and qmv_fast_layout(k, v, int(head.bits)))
++
++
++def screen_weights(model):
++    """The 4-bit copy of the head. draftq.py's head4 builds the same copy for the drafter and
++    leaves it on the head module; without it one is built here, once per head."""
++    head = model.lm_head
++    shared = head.__dict__.get("_ik_head4")
++    if shared is not None and tuple(shared[3:5]) == (SCREEN_GS, SCREEN_BITS):
++        if not _K.get("said"):
++            _K["said"] = True
++            log.warning("inkling-kernels: head2 screens with the drafter's 4-bit head copy (no extra memory)")
++        return shared[:3]
++    w4 = head.__dict__.get("_ik_head2_screen")
++    if w4 is None:
++        w = mx.dequantize(head.weight, head.scales, head.get("biases"), head.group_size, head.bits)
++        w4 = mx.quantize(w.astype(mx.bfloat16), group_size=SCREEN_GS, bits=SCREEN_BITS)
++        mx.eval(*w4)
++        del w
++        object.__setattr__(head, "_ik_head2_screen", w4)
++        log.warning("inkling-kernels: head2 built its own %d-bit head copy (+%.2f GB)", SCREEN_BITS,
++                    sum(a.nbytes for a in w4) / 2 ** 30)
++    return w4
++
++
++def screen(model, flat):
++    w4, s4, b4 = screen_weights(model)
++    return mx.quantized_matmul(flat, w4, s4, b4, transpose=True, group_size=SCREEN_GS, bits=SCREEN_BITS)
++
++
++def threshold(scr, target: int):
++    rows, v = scr.shape
++    return _thr_kernel()(
++        inputs=[scr],
++        template=[("T", scr.dtype), ("V_SIZE", v), ("STRIDE", STRIDE), ("TARGET", max(1, target // STRIDE)),
++                  ("NBINS", NBINS), ("TGS", TGS)],
++        grid=(TGS * rows, 1, 1), threadgroup=(TGS, 1, 1),
++        output_shapes=[(rows,)], output_dtypes=[mx.float32])[0]
++
++
++def rescore(head, flat, scr, thr, geom: int | None = None):
++    rows, k = flat.shape
++    v = int(head.weight.shape[0])
++    g = GEOM if geom is None else geom
++    if g == 4 or v % (2 * g):
++        return _res_kernel(int(head.bits), int(head.group_size))(
++            inputs=[flat, head.weight, head.scales, head.biases, scr, thr],
++            template=[("T", flat.dtype), ("K_SIZE", k), ("V_SIZE", v), ("ROWS", rows)],
++            grid=(32, 2, v // 8), threadgroup=(32, 2, 1),
++            output_shapes=[(rows, v)], output_dtypes=[flat.dtype])[0]
++    return _res_kernel(int(head.bits), int(head.group_size), True)(
++        inputs=[flat, head.weight, head.scales, head.biases, scr, thr],
++        template=[("T", flat.dtype), ("K_SIZE", k), ("V_SIZE", v), ("ROWS", rows), ("G", g)],
++        grid=(32, 2, v // (2 * g)), threadgroup=(32, 2, 1),
++        output_shapes=[(rows, v)], output_dtypes=[flat.dtype])[0]
++
++
++def two_stage(model, h, target: int | None = None, parts: bool = False):
++    """The head's output for verify rows h [..., rows, K]: exact for about `target` tokens per row."""
++    rows, k = int(h.shape[-2]), int(h.shape[-1])
++    flat = h.reshape(rows, k)
++    scr = screen(model, flat)
++    thr = threshold(scr, TARGET if target is None else target)
++    y = rescore(model.lm_head, flat, scr, thr)
++    out = y.reshape(*h.shape[:-1], y.shape[-1])
++    return (out, scr, thr) if parts else out
++
++
++def _eligible(bg, gen_batch, vocab: int) -> bool:
++    """Where this head was measured: one request, sampled, top-p only (no top-k, min-p or XTC),
++    no logits processors. Greedy and every other request keep the exact head."""
++    try:
++        if len(getattr(gen_batch, "uids", ())) != 1 or bg._proc_list(gen_batch) is not None:
++            return False
++        return bool(bg._nucleus_verify_eligible(bg._resolve_sampler(gen_batch), vocab))
++    except Exception:  # noqa: BLE001
++        return False
++
++
++def activate(when: str | None = None) -> bool:
++    """Route 2-4 row verify blocks through the two-stage head (class-level, once).
++
++    when="cycle" (the default, INKLING_HEAD2_WHEN): only inside a verify cycle of the MTP chain
++    whose request passes _eligible, with K-cert behind the acceptance kernels and the exact head
++    behind every redraw. when="always": every 2-4 row head call, no certificate (benches and
++    tests, which have no generator and draw nothing)."""
++    from omlx.patches.inkling2 import model as M
++    from omlx.patches.mlx_lm_mtp import batch_generator as bg
++    if TARGET <= 0 or getattr(M.Model.logits_from_hidden, "_ik_head2", False):
++        return False
++    _CYCLE["when"] = when or WHEN
++    serving = _CYCLE["when"] != "always"
++    A = None
++    if serving:
++        if "accept" not in os.environ.get("INKLING_DRAFT", "").split(","):
++            log.warning("inkling-kernels: two-stage LM head NOT active: it needs the acceptance kernels "
++                        "(INKLING_DRAFT=...,accept) for its certificate")
++            return False
++        import accept as A
++    orig = M.Model.logits_from_hidden
++    verdicts = {}
++
++    def logits_from_hidden(self, h):
++        rows = h.shape[-2] if h.ndim >= 2 else 0
++        ok = rows in ROWS_OK and (h.ndim == 2 or all(size == 1 for size in h.shape[:-2]))
++        if ok:
++            key = (id(self.lm_head), h.dtype, h.shape[-1])
++            ok = verdicts.get(key)
++            if ok is None:
++                ok = verdicts[key] = supported(self.lm_head, h) and float(self._softcap or 0.0) > 0.0
++        if ok and serving:
++            gen = _CYCLE["gen"]
++            if gen is None:
++                ok = False
++            else:
++                if _CYCLE["ok"] is None:                  # once per verify cycle
++                    _CYCLE["ok"] = _eligible(bg, gen, int(self.lm_head.weight.shape[0]))
++                ok = _CYCLE["ok"]
++                if not ok:
++                    STATS["sampler"] += 1
++        if not ok:
++            STATS["stock"] += 1
++            return orig(self, h)
++        STATS["two_stage"] += 1
++        STATS[rows] = STATS.get(rows, 0) + 1
++        y, _, thr = two_stage(self, h, parts=True)
++        z = M._logit_tail_compiled(y, self._softcap, self._vocab_bias)
++        if serving:
++            # The exact head's logits for the same rows stay lazy: they are evaluated only if the
++            # cycle is redrawn. Built here, inside the armed verify call, so they are the live head's.
++            _CYCLE["ts"] = (z, thr, orig(self, h), float(self._softcap))
++        return z
++
++    logits_from_hidden._ik_head2 = True
++    M.Model.logits_from_hidden = logits_from_hidden
++    if serving:
++        # K-cert behind the acceptance kernels: accept.verify calls this module global
++        orig_vp = A.verify_packet
++
++        def verify_packet(lp, drafts, qids, qlogq, top_p, temp, debug=False):
++            ts = _CYCLE["ts"]
++            if ts is None or _CYCLE["certified"]:
++                return orig_vp(lp, drafts, qids, qlogq, top_p, temp, debug)
++            z, thr, _, cap = ts
++            packet, cuts, oks, kept, cnt = orig_vp(lp, drafts, qids, qlogq, top_p, temp, True)
++            if int(z.shape[-2]) == int(lp.shape[0]):      # the rows this packet was drawn from
++                packet, _CYCLE["why"] = certify(packet, cuts, thr, z, lp, cap)
++                _CYCLE["certified"] = True
++            return (packet, cuts, oks, kept, cnt) if debug else packet
++
++        A.verify_packet = verify_packet
++
++        # A packet that is not valid is redrawn densely by oMLX: from the exact head's logits
++        orig_settle = bg._settled_verify
++
++        def settled(host, sampler, combined_lp, drafts, draft_accept_lps):
++            ts = _CYCLE["ts"]
++            if ts is None:
++                return orig_settle(host, sampler, combined_lp, drafts, draft_accept_lps)
++            if not _CYCLE["certified"]:                   # the packet did not pass K-cert: do not use it
++                host = [*host[:-1], 0]
++                STATS["uncertified"] += 1
++            elif not host[-1]:
++                STATS["flagged" if int(_CYCLE["why"].item()) & 1 else "overflow"] += 1
++            redrawn = not host[-1]
++            if redrawn:
++                STATS["redrawn"] += 1
++                rows = ts[2].reshape(-1, ts[2].shape[-1])
++                pad = int(combined_lp.shape[0]) - int(rows.shape[0])
++                if pad > 0:                               # a narrowed block is presented K + 1 rows wide
++                    rows = mx.concatenate([rows, mx.repeat(rows[-1:], pad, axis=0)], axis=0)
++                combined_lp = rows - mx.logsumexp(rows, axis=-1, keepdims=True)
++            out = orig_settle(host, sampler, combined_lp, drafts, draft_accept_lps)
++            if redrawn and _CYCLE["pre"] is not None:
++                # what the redraw committed: the accepted drafts and the token after them
++                k = (len(out) - 2) // 2
++                m = int(out[0])
++                emit = int(out[1 + k + m] if m < k else out[1 + 2 * k])
++                _CYCLE["redraw"] = (*_CYCLE["pre"], [int(d) for d in out[1:1 + m]] + [emit])
++            return out
++
++        bg._settled_verify = settled
++
++        # The next block was queued behind the packet before the host read it (bg._predraft), so
++        # after a redraw it was drafted from a count and a token that were not committed. oMLX
++        # would adopt it all the same (its own paths never redraw while predrafting). Drop it and
++        # draft from what was committed, as the cycle does when a clamp changes the count.
++        from omlx.speculative.dflash import drafter as DR
++
++        orig_pre = bg._predraft
++
++        def predraft(gen_batch, state, drafter, captured, host_arr, m_arr, anchor):
++            _CYCLE["pre"] = (gen_batch, captured)
++            return orig_pre(gen_batch, state, drafter, captured, host_arr, m_arr, anchor)
++
++        bg._predraft = predraft
++        orig_adopt = DR.DFlashDrafter.adopt_predraft
++
++        def adopt_predraft(self, state, count):
++            rd = _CYCLE["redraw"]
++            if rd is None or len(rd[2]) != int(count):
++                return orig_adopt(self, state, count)
++            gen_batch, captured, committed = rd
++            self.discard_predraft()
++            self.draft([(gen_batch, state, [c[:, :len(committed)] for c in captured],
++                         mx.array(committed, dtype=mx.uint32), None)])
++            STATS["redrafted"] += 1
++
++        DR.DFlashDrafter.adopt_predraft = adopt_predraft
++
++        orig_cycle = bg._run_verify_cycle_chain
++
++        def cycle(gen_batch, state, **kw):
++            _CYCLE.update(gen=gen_batch, ok=None, ts=None, certified=False, why=None, pre=None, redraw=None)
++            try:
++                return orig_cycle(gen_batch, state, **kw)
++            finally:
++                _CYCLE.update(gen=None, ts=None, why=None, pre=None, redraw=None)
++
++        bg._run_verify_cycle_chain = cycle
++
++        orig_log = getattr(bg, "_log_mtp_stats", None)
++        if orig_log is not None:                          # one line per request, next to oMLX's MTP line
++            last = dict(STATS)
++            keys = ("two_stage", 2, 3, 4, "stock", "sampler", "redrawn", "overflow", "flagged", "uncertified",
++                    "redrafted")
++
++            def log_stats(*a, **k):
++                d = {key: STATS.get(key, 0) - last.get(key, 0) for key in keys}
++                last.update(STATS)
++                log.warning("inkling-kernels: head2 request: two-stage on %d blocks (2/3/4 rows: %d/%d/%d), exact head "
++                            "on %d calls (%d of them for the sampler or logits processors); redrawn from the exact "
++                            "head %d (acceptance overflow %d, nucleus past the exact set %d, no certificate %d), "
++                            "next block drafted again %d",
++                            d["two_stage"], d[2], d[3], d[4], d["stock"], d["sampler"], d["redrawn"], d["overflow"],
++                            d["flagged"], d["uncertified"], d["redrafted"])
++                return orig_log(*a, **k)
++
++            bg._log_mtp_stats = log_stats
++    log.warning("inkling-kernels: two-stage LM head on 2-4 row verify blocks (about %d exact tokens per row, "
++                "%d-bit screen, %s)", TARGET, SCREEN_BITS,
++                "sampled top-p-only requests, certified" if serving else "every block, no certificate")
++    return True
++
++
++def install(model) -> int:
++    """decode_bench / chaincost entry (--kernels ...,head2): build the screen and wrap the head for
++    every 2-4 row block (a bench has no generator to ask about the sampler)."""
++    if TARGET <= 0:
++        return 0
++    screen_weights(model)
++    return int(activate("always"))
++
++
++def install_text_model(text_model) -> int:
++    """Server hook entry: the head lives on the owning Model, so the wrap is class-level."""
++    return int(activate())
+diff --git a/moe.py b/moe.py
+index 0dbf608..7f5998d 100644
+--- a/moe.py
++++ b/moe.py
+@@ -1011,17 +1011,26 @@ DD_ROWS = int(os.environ.get("INKLING_MOE_DD_ROWS", "5"))   # smallest block on
+ DD_K1 = os.environ.get("INKLING_MOE_DD_K1", "1") != "0"     # 0: live K1 in front of moe_dd's K2
+ K2E_O = int(os.environ.get("INKLING_MOE_K2E_O", "8"))      # >0: expert-major K2C with O channels per TG (0: K2C)
+ K2E_G = int(os.environ.get("INKLING_MOE_K2E_G", "2"))
+-K2E_HALF = os.environ.get("INKLING_MOE_K2E_HALF", "0") == "1"   # 16-lane rows (I / 8 % 16 == 0)
++K2E_HALF = int(os.environ.get("INKLING_MOE_K2E_HALF", "0"))   # >0: 16-lane rows for blocks with rows >= K2E_HALF (1 = all, 4 = 4+ rows)
+ K2E_PLAIN = os.environ.get("INKLING_MOE_K2E_PLAIN", "0") == "1"   # LUT-free scale decode (plain NVFP4 scales)
+ _k2e = None
++_k2e_half = None
+ if K2E_O:
+     _k2e = mx.fast.metal_kernel(
+-        name="inkling_moe_w2_sum_conv_em_h" if K2E_HALF else "inkling_moe_w2_sum_conv_em",
++        name="inkling_moe_w2_sum_conv_em",
+         input_names=["act", "inds", "w", "s8", "sb", "bb", "gscale", "rw", "cw", "state", "residual", "cscale"],
+         output_names=["out", "xp"],
+-        source=_k2e_source(K2E_G, K2E_HALF),
++        source=_k2e_source(K2E_G, False),
+         header=_HEADER,
+     )
++    if K2E_HALF:
++        _k2e_half = mx.fast.metal_kernel(
++            name="inkling_moe_w2_sum_conv_em_h",
++            input_names=["act", "inds", "w", "s8", "sb", "bb", "gscale", "rw", "cw", "state", "residual", "cscale"],
++            output_names=["out", "xp"],
++            source=_k2e_source(K2E_G, True),
++            header=_HEADER,
++        )
+ 
+ 
+ def fused_experts_conv(experts, x, inds, weights, cw, state, cscale, residual):
+@@ -1060,11 +1069,14 @@ def fused_experts_conv(experts, x, inds, weights, cw, state, cscale, residual):
+             and h % K2F_OB == 0 and K2F_OB % K2F_G == 0 and h % 32 == 0):
+         return _k2f_conv(experts, act, inds, rwf, cw, state, consts[1], residual, dtype, s8, gs)
+     ins = [act, inds, experts.w2.weight, s8, sb, bb, gs, rwf, cw, state, residual, consts[1]]
+-    if (_k2e is not None and h % K2E_O == 0 and K2E_O % (K2E_G * (2 if K2E_HALF else 1)) == 0
+-            and (not K2E_HALF or (i // 8) % 16 == 0) and rows * k * 32 <= 1024
++    use_half = bool(K2E_HALF and rows >= K2E_HALF and _k2e_half is not None
++                    and not experts.__dict__.get("_k2e_no_half"))
++    if (_k2e is not None and h % K2E_O == 0 and K2E_O % (K2E_G * (2 if use_half else 1)) == 0
++            and (not use_half or (i // 8) % 16 == 0) and rows * k * 32 <= 1024
+             and (kc - 1 + rows) * K2E_O <= rows * k * 32):
+         nt = rows * k * 32
+-        out, xp = _k2e(
++        k2e_fn = _k2e_half if use_half else _k2e
++        out, xp = k2e_fn(
+             inputs=ins,
+             template=[("T", dtype), ("MODE", mode2), ("H", h), ("I", i), ("K", k), ("ROWS", rows),
+                       ("O", K2E_O), ("KC", kc), ("CW", cw.dtype),
+@@ -1139,11 +1151,14 @@ def install_text_model(text_model) -> int:
+ 
+     if not getattr(text_model.args, "loop_config", None):
+         return 0
++    min_half_layer = max(2, min(5, int(os.environ.get("INKLING_GATE_VISIT", "2"))))
+     n = 0
+     for layer in text_model.layers:
+         if supported(layer.mlp.experts, mx.bfloat16):
+             _prepare(layer.mlp.experts)
+             object.__setattr__(layer.mlp, "_inkling_fused", True)
++            if K2E_HALF > 1 and layer.layer_idx < min_half_layer:
++                object.__setattr__(layer.mlp.experts, "_k2e_no_half", True)
+             n += 1
+     if not _PATCHED:
+         orig = M.Inkling2MoE.__call__
+diff --git a/omlx_hook/sitecustomize.py b/omlx_hook/sitecustomize.py
+index 6b8ee2f..d45b09b 100644
+--- a/omlx_hook/sitecustomize.py
++++ b/omlx_hook/sitecustomize.py
+@@ -136,3 +136,16 @@ if os.environ.get("INKLING_GATE"):   # per-cycle depth gate (depthgate.py); afte
+         import sys
+ 
+         print(f"[inkling-kernels] depth gate disabled: {exc!r}", file=sys.stderr)
++
++if int(os.environ.get("INKLING_HEAD2", "0") or 0) > 0:   # two-stage verify LM head (head2.py): NOT exact, experiment
++    try:
++        import sys
++
++        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++        import head2
++
++        head2.activate()
++    except Exception as exc:
++        import sys
++
++        print(f"[inkling-kernels] two-stage head disabled: {exc!r}", file=sys.stderr)
+diff --git a/overlap.py b/overlap.py
+index 23047b0..f44c004 100644
+--- a/overlap.py
++++ b/overlap.py
+@@ -20,11 +20,95 @@ EVERY = int(os.environ.get("INKLING_OVERLAP_EVERY", "4"))
+ # extra early submits (visit numbers) so the GPU starts sooner at the head of a cycle
+ EARLY = frozenset(int(x) for x in os.environ.get("INKLING_OVERLAP_EARLY", "").split(",") if x)
+ MAX_ROWS = int(__import__("os").environ.get("INKLING_WIDE_ROWS", "16"))
++HOST_DIET = os.environ.get("INKLING_HOST_DIET", "0") == "1"
+ _ORIG_LAYER = None
+ _ORIG_MODEL = None
++_DIET_INSTALLED = False
+ _STATE = {"visit": -1}   # -1: not inside a short forward
+ 
+ 
++def _install_host_diet(text_model):
++    global _DIET_INSTALLED
++    from omlx.patches.inkling2 import cache as windows
++    from omlx.patches.inkling2 import model as M
++
++    layout = text_model.cache_layout()
++    object.__setattr__(text_model, "_ik_layout", layout)
++    sched = tuple(
++        (text_model.layers[idx], loop_pass, idx == text_model._core_start, text_model.layers[idx].sliding)
++        for idx, loop_pass in text_model._schedule
++    )
++    object.__setattr__(text_model, "_ik_sched", sched)
++    M._keep_fp32_weight(text_model.norm)
++
++    if _DIET_INSTALLED:
++        return
++    _DIET_INSTALLED = True
++
++    orig_layout = M.Inkling2TextModel.cache_layout
++    def fast_cache_layout(self):
++        ly = self.__dict__.get("_ik_layout")
++        return ly if ly is not None else orig_layout(self)
++    M.Inkling2TextModel.cache_layout = fast_cache_layout
++
++    orig_vc = M.Inkling2TextModel.visit_caches
++    def fast_visit_caches(self, cache):
++        vc = self.__dict__.get("_ik_vc_last")
++        n = len(cache)
++        if (vc is not None and vc[0] == id(cache) and vc[1] == n and n > 0
++                and vc[2] is cache[0] and vc[3] is cache[-1] and vc[4] is cache[n >> 1]):
++            return vc[5]
++        res = orig_vc(self, cache)
++        if n > 0:
++            object.__setattr__(self, "_ik_vc_last", (id(cache), n, cache[0], cache[-1], cache[n >> 1], res))
++        return res
++    M.Inkling2TextModel.visit_caches = fast_visit_caches
++
++    orig_rollback = M.Model.mtp_partial_rollback
++    _win_trim = windows.trim
++    _win_conv = windows.CONV
++    import sys as _sys
++    def fast_rollback(self, cache, accepted: int, num_drafts: int) -> bool:
++        dg = _sys.modules.get("depthgate")
++        if dg is not None and dg._PENDING:
++            return orig_rollback(self, cache, accepted, num_drafts)
++        rejected = int(num_drafts) - int(accepted)
++        if rejected <= 0:
++            return True
++        keep = int(accepted) + 1
++        end = keep + self.args.text.sconv_kernel_size - 1
++        for kv, conv in self.model.visit_caches(cache):
++            cd = conv.__dict__
++            padded = cd.get("_omlx_verify_xp")
++            if padded is None:
++                return False
++            if kv is None:
++                if not _win_trim(conv, rejected):
++                    return False
++                base = _win_conv
++            else:
++                if kv.trim(rejected) != rejected:
++                    return False
++                base = 0
++            c_list = conv.cache
++            c_list[base] = padded[0][:, keep:end]
++            c_list[base + 1] = padded[1][:, keep:end]
++            c_list[base + 2] = padded[2][:, keep:end]
++            c_list[base + 3] = padded[3][:, keep:end]
++            cd["_omlx_verify_xp"] = None
++        return True
++    M.Model.mtp_partial_rollback = fast_rollback
++
++    orig_rev = M.Model._omlx_mtp_row_exact_verify.fget
++    def fast_rev(self) -> bool:
++        v = self.__dict__.get("_ik_row_exact_verify")
++        if v is None:
++            v = orig_rev(self)
++            object.__setattr__(self, "_ik_row_exact_verify", v)
++        return v
++    M.Model._omlx_mtp_row_exact_verify = property(fast_rev)
++
++
+ def _layer_call(self, h, blocks, cache=None, bank=None, tau=None):
+     out = _ORIG_LAYER(self, h, blocks, cache=cache, bank=bank, tau=tau)
+     v = _STATE["visit"]
+@@ -43,6 +127,33 @@ def _model_call(self, inputs, cache=None, input_embeddings=None, capture=None):
+     prev = _STATE["visit"]
+     _STATE["visit"] = 0 if (short and EVERY > 0) else -1
+     try:
++        if HOST_DIET and short:
++            sched = self.__dict__.get("_ik_sched")
++            if sched is not None:
++                from omlx.patches.inkling2 import model as M
++                h = input_embeddings if input_embeddings is not None else self.embed_norm(self.embed(inputs))
++                visits = self.visit_caches(cache)
++                blocks = []
++                prelude = bank = tau = None
++                _urms = M._unit_rms
++                n_vis = len(sched)
++                for visit, ((layer, loop_pass, is_cs, is_sl), c) in enumerate(zip(sched, visits)):
++                    if is_cs:
++                        if prelude is None:
++                            prelude = (h, list(blocks))
++                        else:
++                            bank = (blocks[len(prelude[1]) + 1:], _urms(h.astype(mx.float32)))
++                            h, blocks = prelude[0], list(prelude[1])
++                    if capture is not None and visit in capture:
++                        capture[visit] = h
++                    if not is_sl and tau is None:
++                        tau = layer.attn.log_tau(c[0], h.shape[1])
++                    h = layer(h, blocks, cache=c, bank=bank if loop_pass else None, tau=None if is_sl else tau)
++                x_out = self.final_input(blocks, _urms(h.astype(mx.float32)))[:, :, 0]
++                out = M._norm(self.norm, x_out).astype(h.dtype)
++                if capture is not None and n_vis in capture:
++                    capture[n_vis] = out
++                return out
+         return _ORIG_MODEL(self, inputs, cache, input_embeddings, capture)
+     finally:
+         _STATE["visit"] = prev
+@@ -63,6 +174,8 @@ def install_text_model(text_model) -> int:
+         M.Inkling2Layer.__call__ = _layer_call
+         _ORIG_MODEL = M.Inkling2TextModel.__call__
+         M.Inkling2TextModel.__call__ = _model_call
++    if HOST_DIET:
++        _install_host_diet(text_model)
+     return len(text_model.layers)
+ 
+ 
+diff --git a/postmix.py b/postmix.py
+index 0e2cc3b..ba1389c 100644
+--- a/postmix.py
++++ b/postmix.py
+@@ -443,17 +443,30 @@ def _pr_source(nb: int, mode: int) -> str:
+ 
+ _PR_TG = int(os.environ.get("INKLING_POSTMIX_TG", "768"))
+ _PR_G = int(os.environ.get("INKLING_POSTMIX_G", "16"))
++PR_BF16 = os.environ.get("INKLING_POSTMIX_PR_BF16", "0") == "1"
+ 
+ 
+-def _pr(nb, mode):
+-    k = ("pr", nb, mode)
++def _pr(nb, mode, bf16_wr: bool = False):
++    k = ("pr", nb, mode, bf16_wr)
+     if k not in _K:
+         ins = (["a", "cw", "st", "hres", *[f"b{i}" for i in range(nb)], "query"] if mode == 0 else ["yin"])
++        src = _pr_source(nb, mode)
++        if bf16_wr:
++            src = src.replace(
++                "const device float4* wr4 = (const device float4*)(wr + (size_t)e * H + h0);\n"
++                "        const threadgroup float4* xs4 = (const threadgroup float4*)(xs + h0);\n"
++                "        float acc = 0.0f;\n"
++                "        for (uint i = lane; i < PART / 4; i += 32) acc += dot(xs4[i], wr4[i]);",
++                "const device bfloat4* wr4 = (const device bfloat4*)(wr + (size_t)e * H + h0);\n"
++                "        const threadgroup float4* xs4 = (const threadgroup float4*)(xs + h0);\n"
++                "        float acc = 0.0f;\n"
++                "        for (uint i = lane; i < PART / 4; i += 32) acc += dot(xs4[i], float4(wr4[i]));",
++            )
+         _K[k] = mx.fast.metal_kernel(
+-            name=f"ik_postmix_pr_{mode}_{nb}",
++            name=f"ik_postmix_pr_{mode}_{nb}" + ("_bf16" if bf16_wr else ""),
+             input_names=[*ins, "nw", "consts", "wr", "bias", "rscale"],
+             output_names=["res", "xp", "xo", "inds", "wts", "lg", "ctr"],
+-            source=_pr_source(nb, mode), header=_HDR)
++            source=src, header=_HDR)
+     return _K[k]
+ 
+ 
+@@ -471,8 +484,10 @@ def pr(mlp, nw, eps, y=None, a=None, cw=None, state=None, hres=None, blocks=(),
+     tmpl = [("H", H), ("TG", _PR_TG), ("KC", kc), ("G", _PR_G), ("E", E), ("K", K)]
+     if mode == 0:
+         tmpl += [("W", cw.dtype), ("HAS_RES", hres is not None)]
+-    outs = _pr(len(blocks), mode)(
+-        inputs=[*ins, nw, consts, mlp.router_weight, mlp.router_bias,
++    rw_bf16 = mlp.__dict__.get("_router_weight_bf16") if PR_BF16 else None
++    wr = rw_bf16 if rw_bf16 is not None else mlp.router_weight
++    outs = _pr(len(blocks), mode, rw_bf16 is not None)(
++        inputs=[*ins, nw, consts, wr, mlp.router_bias,
+                 mx.array([mlp.route_scale], dtype=mx.float32)],
+         template=tmpl, grid=(L * _PR_G * _PR_TG, 1, 1), threadgroup=(_PR_TG, 1, 1),
+         output_shapes=[(1, L, H), (1, kc - 1 + L, H), (1, L, H), (L, K), (L, K), (L, E), (1024,)],
+@@ -539,25 +554,84 @@ _OP_SOURCE = """
+ """
+ _OP_TG = int(os.environ.get("INKLING_OPROJ_TG", "1024"))
+ _OP_RPS = int(os.environ.get("INKLING_OPROJ_RPS", "1"))
+-OPROJ = os.environ.get("INKLING_POSTMIX_OPROJ", "0") == "1"   # gate+o_proj kernel: -0.1 ms/block at 1024 threads, no chat gain (see NOTES)
++OPROJ = os.environ.get("INKLING_POSTMIX_OPROJ", "0") == "1"   # gate+o_proj kernel
++_OP_FAST_SOURCE = r"""
++    constexpr uint NSG = TG / 32;
++    const uint tg = threadgroup_position_in_grid.x;
++    const uint tid = thread_position_in_threadgroup.x;
++    const uint lane = thread_index_in_simdgroup;
++    const uint sg = simdgroup_index_in_threadgroup;
++    const int64_t ash = att_strides[1], asl = att_strides[2];
++    const int64_t gsl = gate_strides[1];
++    threadgroup bfloat xs[L][IN];
++    for (uint l = 0; l < L; ++l) {
++        for (uint i4 = tid; i4 < IN / 4; i4 += TG) {
++            const uint c = i4 * 4;
++            const uint h = c / D, d = c % D;
++            const float4 av = float4(*(const device bfloat4*)(att + h * ash + l * asl + d));
++            const float4 gv = float4(*(const device bfloat4*)(gate + l * gsl + c));
++            const float4 yv = 1.0f / (1.0f + metal::precise::exp(metal::abs(gv)));
++            const float4 sgv = select(1.0f - yv, yv, gv < 0.0f);
++            ((threadgroup bfloat4*)(&xs[l][0]))[i4] = bfloat4(av * sgv);
++        }
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    const uint row = tg * NSG + sg;
++    float acc[L];
++    for (uint l = 0; l < L; ++l) acc[l] = 0.0f;
++    const device uint4* wr4 = (const device uint4*)(w + (size_t)row * (IN / 4));
++    const device bfloat* wsr = ws + (size_t)row * (IN / 64);
++    const device bfloat* wbr = wb + (size_t)row * (IN / 64);
++    for (uint v4 = lane; v4 < IN / 16; v4 += 32) {
++        const uint4 q4 = wr4[v4];
++        const float sc = float(wsr[v4 >> 2]);
++        const float bi = float(wbr[v4 >> 2]);
++        const float4 w0 = float4(as_type<uchar4>(q4.x));
++        const float4 w1 = float4(as_type<uchar4>(q4.y));
++        const float4 w2 = float4(as_type<uchar4>(q4.z));
++        const float4 w3 = float4(as_type<uchar4>(q4.w));
++        for (uint l = 0; l < L; ++l) {
++            const threadgroup bfloat4* xp4 = (const threadgroup bfloat4*)(&xs[l][v4 * 16]);
++            const float4 x0 = float4(xp4[0]), x1 = float4(xp4[1]), x2 = float4(xp4[2]), x3 = float4(xp4[3]);
++            const float dd = dot(x0, w0) + dot(x1, w1) + dot(x2, w2) + dot(x3, w3);
++            const float xs_sum = (x0.x + x0.y + x0.z + x0.w) + (x1.x + x1.y + x1.z + x1.w)
++                               + (x2.x + x2.y + x2.z + x2.w) + (x3.x + x3.y + x3.z + x3.w);
++            acc[l] += fma(sc, dd, bi * xs_sum);
++        }
++    }
++    for (uint l = 0; l < L; ++l) {
++        const float v = simd_sum(acc[l]);
++        if (lane == 0) out[(size_t)l * C + row] = bfloat(v);
++    }
++"""
+ 
+ 
+ def oproj_ok(layer) -> bool:
+     import mlx.nn as nn
+-    p = layer.attn.o_proj
++    a = layer.attn
++    p = a.o_proj
+     return (type(p) is nn.QuantizedLinear and p.bits == 8 and p.group_size == 64
+             and getattr(p, "mode", "affine") == "affine" and "bias" not in p
+-            and p.weight.shape[0] % (_OP_TG // 32 * _OP_RPS) == 0 and layer.attn.head_dim == 128)
++            and p.weight.shape[0] % (_OP_TG // 32 * _OP_RPS) == 0 and a.head_dim == 128
++            and a.n_heads % 4 == 0 and a.d_rel % 4 == 0)
+ 
+ 
+ def gated_oproj(layer, out, gate):
+     """out [1, HQ, L, D] (any strides), gate [1, L, HQ*D]. Returns o_proj(gate(out)) [1, L, C]."""
+-    if "op" not in _K:
+-        _K["op"] = mx.fast.metal_kernel(name="ik_postmix_oproj", input_names=["att", "gate", "w", "ws", "wb"],
+-                                        output_names=["out"], source=_OP_SOURCE, ensure_row_contiguous=False)
+     p = layer.attn.o_proj
+     _, hq, L, d = out.shape
+     c = p.weight.shape[0]
++    if _OP_RPS == 1 and d % 4 == 0:
++        if "op_fast" not in _K:
++            _K["op_fast"] = mx.fast.metal_kernel(name="ik_postmix_oproj_fast", input_names=["att", "gate", "w", "ws", "wb"],
++                                                 output_names=["out"], source=_OP_FAST_SOURCE, ensure_row_contiguous=False)
++        return _K["op_fast"](inputs=[out, gate, p.weight, p.scales, p.biases],
++                             template=[("L", L), ("IN", hq * d), ("C", c), ("D", d), ("TG", _OP_TG)],
++                             grid=(c // (_OP_TG // 32) * _OP_TG, 1, 1), threadgroup=(_OP_TG, 1, 1),
++                             output_shapes=[(1, L, c)], output_dtypes=[mx.bfloat16])[0]
++    if "op" not in _K:
++        _K["op"] = mx.fast.metal_kernel(name="ik_postmix_oproj", input_names=["att", "gate", "w", "ws", "wb"],
++                                        output_names=["out"], source=_OP_SOURCE, ensure_row_contiguous=False)
+     return _K["op"](inputs=[out, gate, p.weight, p.scales, p.biases],
+                     template=[("L", L), ("IN", hq * d), ("C", c), ("D", d), ("TG", _OP_TG), ("RPS", _OP_RPS)],
+                     grid=(c // (_OP_TG // 32 * _OP_RPS) * _OP_TG, 1, 1), threadgroup=(_OP_TG, 1, 1),
+@@ -589,7 +663,8 @@ def _post_fused(self, out, gate, h, mlp_blocks, s2, s3, messages=None):
+     if (not ENABLED or b != 1 or not supported(self, length, h.dtype)
+             or any(x.dtype != mx.float32 for x in mlp_blocks)):
+         return _ORIG_POST(self, out, gate, h, mlp_blocks, s2, s3, messages)
+-    if OPROJ and "_oproj_ok" in self.__dict__ and gate.dtype == mx.bfloat16 and out.dtype == mx.bfloat16:
++    if (OPROJ and "_oproj_ok" in self.__dict__ and gate.dtype == mx.bfloat16
++            and out.dtype == mx.bfloat16 and length * out.shape[1] * out.shape[3] * 2 <= 32768):
+         a = gated_oproj(self, out, gate)
+     else:
+         a = self.attn.output(out, gate)
+@@ -667,6 +742,12 @@ def install_text_model(text_model) -> int:
+             object.__setattr__(layer, "_postmix_ok", True)
+             if oproj_ok(layer):
+                 object.__setattr__(layer, "_oproj_ok", True)
++            if PR_BF16:
++                rw = mlp.router_weight
++                rw16 = rw.astype(mx.bfloat16)
++                if mx.array_equal(rw16.astype(mx.float32), rw).item():
++                    mx.eval(rw16)
++                    object.__setattr__(mlp, "_router_weight_bf16", rw16)
+             n += 1
+     # The stock attention-residual mixes left (loop messages, final input) run one threadgroup
+     # per row: 768 threads instead of 256 cut their latency (summation order changes, FP32).
+diff --git a/preproj.py b/preproj.py
+index df3a991..f2c96aa 100644
+--- a/preproj.py
++++ b/preproj.py
+@@ -340,7 +340,33 @@ _A2_X = os.environ.get("INKLING_PREPROJ_A2_X", "auto")
+ A2_MIN = int(os.environ.get("INKLING_PREPROJ_A2", "0"))        # smallest block on kernel A2 (0: off)
+ A2_RPT = int(os.environ.get("INKLING_PREPROJ_A2_RPT", "32"))   # weight rows per threadgroup
+ A2_JU = int(os.environ.get("INKLING_PREPROJ_A2_JU", "2"))      # weight rows loaded per step (divides RPT)
++HOST_DIET = os.environ.get("INKLING_HOST_DIET", "0") == "1"
+ _PROJ2 = {}
++_A2_TPL = {}
++_MOD_M = None
++_ATTNRES_FN = None
++_LOOPFUSE_MOD = None
++_LOOPFUSE_ON = False
++
++
++def _init_diet_refs():
++    global _MOD_M, _ATTNRES_FN, _LOOPFUSE_MOD, _LOOPFUSE_ON
++    if _MOD_M is None:
++        from omlx.patches.inkling2 import model as M
++        _MOD_M = M
++    if _ATTNRES_FN is None:
++        try:
++            import attnres
++            _ATTNRES_FN = attnres.attn_res_rms
++        except Exception:
++            pass
++    if _LOOPFUSE_MOD is None:
++        try:
++            import loopfuse
++            _LOOPFUSE_MOD = loopfuse
++            _LOOPFUSE_ON = bool(loopfuse.ENABLED)
++        except Exception:
++            _LOOPFUSE_ON = False
+ 
+ 
+ def _proj2(length: int):
+@@ -379,6 +405,29 @@ def supported(layer, rows: int, dtype) -> bool:
+ 
+ def project_a(layer, xq, xk, xv):
+     """Kernel A: RMSNorm + in_proj for all rows. Returns y [B, L, NROWS] BF16."""
++    if HOST_DIET:
++        pf = layer.__dict__.get("_pp_proj_fast")
++        if pf is not None:
++            w, ws, wb, nrows, c0, c1, c2, nw32, a2_ok = pf
++            b, length, hidden = xq.shape
++            if length <= A_ROWS and a2_ok and length >= A2_MIN:
++                xq = xq if xq.dtype == mx.float32 else xq.astype(mx.float32)
++                xk = xk if xk.dtype == mx.float32 else xk.astype(mx.float32)
++                xv = xv if xv.dtype == mx.float32 else xv.astype(mx.float32)
++                key = (length, hidden, nrows, c0, c1, c2)
++                cached = _A2_TPL.get(key)
++                if cached is None:
++                    tg2 = -(-(hidden // 16) // 32) * 32
++                    tpl = [("L", length), ("H", hidden), ("NROWS", nrows), ("TG", tg2), ("RPT", A2_RPT),
++                           ("JU", A2_JU), ("C0", c0), ("C1", c1), ("C2", c2)]
++                    cached = (tpl, (-(-nrows // A2_RPT) * tg2, 1, 1), (tg2, 1, 1), _proj2(length))
++                    _A2_TPL[key] = cached
++                tpl, grid, tg, kfn = cached
++                return kfn(
++                    inputs=[xq, xk, xv, nw32, w, ws, wb],
++                    template=tpl, grid=grid, threadgroup=tg,
++                    output_shapes=[(b, length, nrows)], output_dtypes=[mx.bfloat16],
++                )[0]
+     a = layer.attn
+     p = a.in_proj
+     b, length, hidden = xq.shape
+@@ -459,14 +508,53 @@ def prepare(layer) -> None:
+     mx.eval(consts, nw32)
+     object.__setattr__(layer, "_preproj_consts", consts)
+     object.__setattr__(layer, "_preproj_nw32", nw32)
++    if HOST_DIET:
++        _init_diet_refs()
++        p = a.in_proj
++        c0, c1, c2 = a._cuts[:3]
++        h_dim = layer.attn_norm.weight.shape[0]
++        a2_ok = bool(A2_MIN and h_dim % 64 == 0 and all(c % A2_RPT == 0 for c in (c0, c1, c2)))
++        object.__setattr__(layer, "_pp_proj_fast",
++                           (p.weight, p.scales, p.biases, p.weight.shape[0], c0, c1, c2, nw32, a2_ok))
++        object.__setattr__(layer, "_pp_ready_flag", True)
+ 
+ 
+ def ready(layer, rows: int, dtype) -> bool:
++    if HOST_DIET and layer.__dict__.get("_pp_ready_flag"):
++        return rows <= MAX_ROWS and dtype == mx.bfloat16
+     return "_preproj_consts" in getattr(layer, "__dict__", {}) and supported(layer, rows, dtype)
+ 
+ 
+ def attn_inputs(self, h, blocks, messages=None):
+     """The attention-residual mix and loop controllers: (xq, xk, xv, h_n), FP32."""
++    if HOST_DIET:
++        _init_diet_refs()
++        if not _LOOPFUSE_ON and _ATTNRES_FN is not None:
++            ai = self.__dict__.get("_pp_ai_fast")
++            if ai is None:
++                q_in = self.attn_input
++                rms_s = q_in.__dict__.get("_rms_scale")
++                if rms_s is not None:
++                    ld = self.loop_down[:3] if "loop_down" in self else None
++                    lgf = self.loop_gain_forget[:3] if "loop_gain_forget" in self else None
++                    ai = (q_in.query, rms_s, ld, lgf)
++                    self.__dict__["_pp_ai_fast"] = ai
++            if ai is not None and (not blocks or blocks[0].dtype == mx.float32):
++                q_w, rms_s, ld, lgf = ai
++                mixed, h_n = _ATTNRES_FN(blocks, h, q_w, rms_s)
++                xq = mixed[:, :, 0]
++                if messages is not None:
++                    if ld is None:
++                        ld = self.loop_down[:3]
++                        lgf = self.loop_gain_forget[:3]
++                    xq, xk, xv = _MOD_M._mix_messages(
++                        mx.stack([xq, xq, xq]),
++                        messages[:, :, :3].transpose(2, 0, 1, 3),
++                        ld,
++                        lgf,
++                    )
++                    return xq, xk, xv, h_n
++                return xq, xq, xq, h_n
+     from omlx.patches.inkling2 import model as M
+ 
+     q_in = self.attn_input
+diff --git a/test_head2.py b/test_head2.py
+new file mode 100644
+index 0000000..479e504
+--- /dev/null
++++ b/test_head2.py
+@@ -0,0 +1,194 @@
++#!/usr/bin/env python3
++"""The two-stage head's kernels (kernels/head2.py) against the live head, on real verify rows.
++
++  source tools/live_env.sh
++  ~/.local/share/uv/tools/omlx/bin/python -I test_head2.py [blocks]
++  env: TEST_TARGET=4096 (tokens rescored per row), TEXT=file
++
++Verify blocks of 3, 4 and 2 rows of teacher-forced text (every row a new position) run through
++oMLX's verify wrapper with the live kernels; each block's final hidden rows and the live head's
++output for them (the row-exact tile, taken inside the armed call) are kept. The two-stage head
++then runs on the same hidden rows, and per block:
++
++  bits      a token whose screen logit reaches its row's threshold in any row must carry the
++            live head's bits in every row; every other token must carry the screen's bits
++  count     tokens at or above the threshold per row, and the union over the block's rows
++  fidelity  oMLX's top-p rule (ties kept) on the softcapped logits of both heads: rows with a
++            nucleus token left on a screen logit, rows whose nucleus changes, the mass that
++            moved, and the KL of the unfiltered distributions
++  K-cert    the acceptance kernels draw from the two-stage rows at 256, 1,024 and 4,096 exact
++            tokens (TEST_CERT_TARGETS); every row in which top-p keeps a token that is not the
++            exact head's must fail the certificate, and the kernel's verdict must match the host's
++"""
++import os
++import sys
++from pathlib import Path
++
++import mlx.core as mx
++import numpy as np
++
++REPO = Path(__file__).resolve().parent
++sys.path.insert(0, str(REPO))
++import decode_bench as db  # noqa: E402
++import head2 as H2  # noqa: E402
++
++BLOCKS = int(sys.argv[1]) if len(sys.argv) > 1 else 60
++TARGET = int(os.environ.get("TEST_TARGET", "4096"))
++KERNELS = os.environ.get("LIVE_KERNELS", "loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap")
++TEXT = Path(os.environ.get("TEXT") or Path.home() / "src/inkling-kernels/NOTES.md")
++TOP_P = 0.95
++
++from mlx_lm.models.cache import make_prompt_cache  # noqa: E402
++from omlx.patches.inkling2 import model as M  # noqa: E402
++from omlx.patches.mlx_lm_mtp import batch_generator as bg  # noqa: E402
++
++model, tok = db.load()
++db.install_kernels(model, KERNELS)
++assert H2.supported(model.lm_head, mx.zeros((1, 3, model.lm_head.scales.shape[-1] * model.lm_head.group_size), dtype=mx.bfloat16))
++caps = []
++orig = M.Model.logits_from_hidden
++
++
++def capture(self, h):
++    ex = self.lm_head(h)                                 # inside the armed verify call: the row-exact tile
++    caps.append((h, ex))
++    tail = M._logit_tail_compiled if h.shape[-2] <= M._COMPILED_MAX_TOKENS else M._logit_tail
++    return tail(ex, self._softcap, self._vocab_bias)
++
++
++toks = tok.encode(TEXT.read_text())
++cache = make_prompt_cache(model)
++mx.eval(model(mx.array([toks[:1024]]), cache=cache))
++M.Model.logits_from_hidden = capture
++pos, sets = 1024, {}
++for rows in (3, 4, 2):
++    caps.clear()
++    for _ in range(BLOCKS):
++        out = bg._call_backbone_captured(model, mx.array([toks[pos:pos + rows]]), cache, n_confirmed=1,
++                                         capture_layer_ids=None)[0]
++        mx.eval(out, caps[-1][0], caps[-1][1])
++        bg._clear_rollback(cache)                        # every row accepted: nothing to cut
++        pos += rows
++    sets[rows] = list(caps)
++M.Model.logits_from_hidden = orig
++print(f"{TEXT.name}: {BLOCKS} blocks each of 3, 4 and 2 rows at 1024+ context; target {TARGET} exact tokens per row, "
++      f"K-thr samples every {H2.STRIDE}th token")
++
++
++def nucleus(z):
++    """oMLX's top-p at temperature 1 (ties kept) -> filtered probabilities, kept mask, log normalizer, probabilities."""
++    lse = np.logaddexp.reduce(z, axis=1, keepdims=True)
++    p = np.exp(z - lse)
++    order = np.argsort(-p, axis=1)
++    ps = np.take_along_axis(p, order, axis=1)
++    before = np.cumsum(ps, axis=1) - ps
++    first = np.ones(ps.shape, dtype=bool)
++    first[:, 1:] = ps[:, 1:] != ps[:, :-1]
++    strict = np.maximum.accumulate(np.where(first, before, -1.0), axis=1)
++    keep = np.zeros(ps.shape, dtype=bool)
++    np.put_along_axis(keep, order, strict < TOP_P, axis=1)
++    q = np.where(keep, p, 0.0)
++    return q / q.sum(axis=1, keepdims=True), keep, lse[:, 0], p
++
++
++def bits(a, rows):
++    return np.array(a.reshape(rows, -1).view(mx.uint16))
++
++
++failed = False
++tail = M._logit_tail
++GEOMS = [int(g) for g in os.environ.get("TEST_GEOMS", "8,16,32").split(",") if g]
++for rows, items in sets.items():
++    bad_hit = bad_rest = n_hit = 0
++    bad_geom = {g: 0 for g in GEOMS}
++    ks, unions, thrs, lo, hi = [], [], [], [], []
++    miss = cut = nrow = 0
++    moved, kl = [], []
++    for h, ex in items:
++        y, scr, thr = H2.two_stage(model, h, TARGET, parts=True)
++        z = tail(ex, model._softcap, model._vocab_bias)[0].astype(mx.float32)
++        zh = tail(y, model._softcap, model._vocab_bias)[0].astype(mx.float32)
++        mx.eval(y, scr, thr, z, zh)
++        yb, eb, sb = bits(y, rows), bits(ex, rows), bits(scr, rows)
++        for g in GEOMS:                                  # the other K-res geometries: the same output, bit for bit
++            yg = H2.rescore(model.lm_head, h.reshape(rows, -1), scr, thr, geom=g)
++            bad_geom[g] += int((bits(yg, rows) != yb).sum())
++        sf, t = np.array(scr.astype(mx.float32)), np.array(thr)
++        hit_rows = sf >= t[:, None]
++        hit = hit_rows.any(axis=0)
++        bad_hit += int((yb[:, hit] != eb[:, hit]).sum())
++        bad_rest += int((yb[:, ~hit] != sb[:, ~hit]).sum())
++        n_hit += int(hit.sum()) * rows
++        ks += [int(k) for k in hit_rows.sum(axis=1)]
++        unions.append(int(hit.sum()))
++        thrs += [float(v) for v in t]
++        lo.append(float(sf.min())); hi.append(float(sf.max()))
++        Z, Zh = np.array(z).astype(np.float64), np.array(zh).astype(np.float64)
++        P, KEEP, LSE, PF = nucleus(Z)
++        Ph, KEEPh, LSEh, _ = nucleus(Zh)
++        diff = KEEP != KEEPh
++        miss += int((KEEP & ~hit[None, :]).any(axis=1).sum())
++        cut += int(diff.any(axis=1).sum())
++        nrow += rows
++        moved += list(np.where(diff, np.maximum(P, Ph), 0.0).sum(axis=1))
++        with np.errstate(invalid="ignore"):
++            kl += list(np.where(PF > 0, PF * ((Z - LSE[:, None]) - (Zh - LSEh[:, None])), 0.0).sum(axis=1))
++    ok = bad_hit == 0 and bad_rest == 0 and not any(bad_geom.values())
++    failed |= not ok
++    print(f"{rows} rows: {'PASS' if ok else 'FAIL'}  rescored values differing from the live head {bad_hit} of {n_hit}, "
++          f"other values differing from the screen {bad_rest}; values differing with {'/'.join(map(str, GEOMS))} tokens "
++          f"per simdgroup {'/'.join(str(bad_geom[g]) for g in GEOMS)}")
++    print(f"   tokens at or above the threshold per row: median {int(np.median(ks))}, min {min(ks)}, max {max(ks)}; "
++          f"union over the block's rows: median {int(np.median(unions))}, max {max(unions)}")
++    print(f"   thresholds {min(thrs):.2f} to {max(thrs):.2f}; screen logits {min(lo):.1f} to {max(hi):.1f}")
++    print(f"   fidelity over {nrow} rows: nucleus token left on a screen logit {miss}, nucleus changed {cut} "
++          f"({100 * cut / nrow:.2f}%), moved mass mean {np.mean(moved):.2e} (max {np.max(moved):.2e}), "
++          f"KL top-p off mean {np.mean(kl):.2e} (max {np.max(kl):.2e})")
++
++# K-cert, with the real acceptance kernels drawing from the two-stage rows: a row in which top-p
++# keeps a token that does not carry the exact head's logit must fail the certificate. Small
++# targets make such rows common; the certificate may also fail rows that are fine (it is a
++# sufficient condition), which only costs a redraw.
++import accept as A  # noqa: E402
++
++cap = float(model._softcap)
++for target in [int(t) for t in os.environ.get("TEST_CERT_TARGETS", "256,1024,4096").split(",") if t]:
++    c = dict(rows=0, inexact=0, flagged=0, missed=0, blocks=0, block_flag=0, disagree=0, kept_diff=0, overflow=0)
++    for rows, items in sets.items():
++        for h, ex in items:
++            y, scr, thr = H2.two_stage(model, h, target, parts=True)
++            zh = tail(y, model._softcap, model._vocab_bias)                  # [1, rows, V], as the cycle sees it
++            flat = zh[0]
++            lp = flat - mx.logsumexp(flat, axis=-1, keepdims=True)
++            k = rows - 1
++            drafts = mx.arange(1, k + 1).astype(mx.uint32)                   # the cutoffs do not depend on the drafts
++            packet, cuts, oks, _, _ = A.verify_packet(lp, drafts, drafts[:, None].astype(mx.int32),
++                                                      mx.zeros((k, 1), dtype=mx.float32), TOP_P, 1.0, debug=True)
++            out, why = H2.certify(packet, cuts, thr, zh, lp, cap)
++            mx.eval(out, why, cuts, oks, lp, y, thr, flat)
++            w = int(why.item())
++            yb, eb = bits(y, rows), bits(ex, rows)
++            LP, C, T = np.array(lp).astype(np.float64), np.array(cuts).astype(np.float64), np.array(thr).astype(np.float64)
++            F = np.array(flat).astype(np.float64)
++            kept = LP >= C[:, None]                                          # what the acceptance kernel keeps
++            inexact = (kept & (yb != eb)).any(axis=1)                        # a kept token that is not the exact head's
++            edge = np.tanh(T / cap) * cap - (F[:, 0] - LP[:, 0])
++            cert = edge + H2.MARGIN < C
++            c["rows"] += rows
++            c["inexact"] += int(inexact.sum())
++            c["flagged"] += int((~cert).sum())
++            c["missed"] += int((inexact & cert).sum())
++            c["blocks"] += 1
++            c["block_flag"] += int(not w & 2)
++            c["disagree"] += int(bool(w & 2) != bool(cert.all())) + int(int(out[-1].item()) != int(bool(w & 1) and bool(w & 2)))
++            c["overflow"] += int(not w & 1)
++            c["kept_diff"] += int((nucleus(F)[1] != kept).any(axis=1).sum())
++    ok = c["missed"] == 0 and c["disagree"] == 0
++    failed |= not ok
++    print(f"certificate at {target} exact tokens: {'PASS' if ok else 'FAIL'}  {c['rows']} rows in {c['blocks']} blocks; "
++          f"rows where top-p keeps a token off the exact logit {c['inexact']}, of them not flagged {c['missed']}; "
++          f"rows flagged {c['flagged']} ({100 * c['flagged'] / c['rows']:.2f}%), blocks flagged {c['block_flag']}; "
++          f"kernel and host verdicts disagree {c['disagree']}; acceptance overflows {c['overflow']}; "
++          f"rows where the kernel's kept set differs from the ties rule {c['kept_diff']}")
++print("FAIL" if failed else "PASS")
++sys.exit(1 if failed else 0)
+diff --git a/test_head2_guard.py b/test_head2_guard.py
+new file mode 100644
+index 0000000..49b5127
+--- /dev/null
++++ b/test_head2_guard.py
+@@ -0,0 +1,54 @@
++#!/usr/bin/env python3
++"""Which requests the two-stage head takes (head2._eligible), checked without a GPU or a server.
++
++  ~/.local/share/uv/tools/omlx/bin/python -I test_head2_guard.py
++
++The head engages only for one sampled request whose target filter is exactly top-p and that has
++no logits processors: oMLX's own _nucleus_verify_eligible, which the acceptance kernel uses too.
++On a server, the per-request log line ("head2 request: ...") shows the same split.
++"""
++import os
++import sys
++import types
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parent
++sys.path.insert(0, str(REPO))
++os.environ.setdefault("INKLING_HEAD2", "4096")
++import head2 as H2  # noqa: E402
++from omlx.patches.mlx_lm_mtp import batch_generator as bg  # noqa: E402
++
++VOCAB = 201024
++
++
++def sampler(**kw):
++    s = types.SimpleNamespace(temp=1.0, top_p=0.95, top_k=0, min_p=0.0, xtc_probability=0.0,
++                              _mtp_sampling_logits=object())
++    s.__dict__.update(kw)
++    return s
++
++
++def gen(s, procs=None, uids=(0,)):
++    return types.SimpleNamespace(uids=list(uids), samplers=[s], fallback_sampler=None,
++                                 logits_processors=[procs] if procs else None)
++
++
++CASES = [
++    ("temperature 1, top-p 0.95", gen(sampler()), True),
++    ("temperature 0.6, top-p 0.9", gen(sampler(temp=0.6, top_p=0.9)), True),
++    ("greedy", gen(sampler(temp=0.0)), False),
++    ("top-p off", gen(sampler(top_p=1.0)), False),
++    ("top-k 40", gen(sampler(top_k=40)), False),
++    ("min-p 0.05", gen(sampler(min_p=0.05)), False),
++    ("XTC", gen(sampler(xtc_probability=0.5)), False),
++    ("a logits processor", gen(sampler(), procs=[lambda tokens, logits: logits]), False),
++    ("two requests in the batch", gen(sampler(), uids=(0, 1)), False),
++    ("a sampler without oMLX's metadata", gen(types.SimpleNamespace(temp=1.0, top_p=0.95)), False),
++]
++failed = False
++for name, g, want in CASES:
++    got = H2._eligible(bg, g, VOCAB)
++    failed |= got != want
++    print(f"{'ok  ' if got == want else 'FAIL'} {name:<36} two-stage head: {'yes' if got else 'no'}")
++print("FAIL" if failed else "PASS")
++sys.exit(1 if failed else 0)

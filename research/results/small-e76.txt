@@ -1,0 +1,184 @@
+# E76: Inkling 2 Small on oMLX 0.8.4 (2026-12-04). Raw logs: ~/src/inkling-research/small-e76/ (not in git).
+
+## Stock side servers (research/small/small_arms.sh; aggregate tok/s, 1,024 tokens, temperature 1)
+asis n=1 round 0: wall 19.6 s, aggregate 52.3 tok/s, per stream 52.4 tok/s, distinct-4 min 1.00
+asis n=8 round 0: wall 80.8 s, aggregate 100.2 tok/s, per stream 13.2 tok/s, distinct-4 min 0.99
+asis n=16 round 0: wall 119.6 s, aggregate 136.3 tok/s, per stream 8.7 tok/s, distinct-4 min 0.99
+asis n=32 round 0: wall 202.1 s, aggregate 160.4 tok/s, per stream 5.2 tok/s, distinct-4 min 0.93
+asis n=1 round 1: wall 23.1 s, aggregate 44.3 tok/s, per stream 44.4 tok/s, distinct-4 min 1.00
+asis n=8 round 1: wall 75.0 s, aggregate 108.0 tok/s, per stream 13.9 tok/s, distinct-4 min 0.98
+asis n=16 round 1: wall 118.0 s, aggregate 138.8 tok/s, per stream 8.8 tok/s, distinct-4 min 0.99
+asis n=32 round 1: wall 194.3 s, aggregate 167.6 tok/s, per stream 5.4 tok/s, distinct-4 min 0.98
+fixed2 n=1 round 0: wall 18.6 s, aggregate 55.2 tok/s, per stream 55.3 tok/s, distinct-4 min 1.00
+fixed2 n=8 round 0: wall 85.6 s, aggregate 95.7 tok/s, per stream 13.2 tok/s, distinct-4 min 0.99
+fixed2 n=16 round 0: wall 144.3 s, aggregate 112.5 tok/s, per stream 7.6 tok/s, distinct-4 min 0.99
+fixed2 n=32 round 0: wall 258.3 s, aggregate 126.7 tok/s, per stream 4.3 tok/s, distinct-4 min 0.99
+fixed2 n=1 round 1: wall 21.6 s, aggregate 42.3 tok/s, per stream 42.4 tok/s, distinct-4 min 1.00
+fixed2 n=8 round 1: wall 84.0 s, aggregate 95.9 tok/s, per stream 12.7 tok/s, distinct-4 min 1.00
+fixed2 n=16 round 1: wall 147.0 s, aggregate 111.5 tok/s, per stream 7.5 tok/s, distinct-4 min 0.77
+fixed2 n=32 round 1: wall 255.6 s, aggregate 126.7 tok/s, per stream 4.3 tok/s, distinct-4 min 0.96
+off n=1 round 0: wall 23.1 s, aggregate 44.3 tok/s, per stream 44.4 tok/s, distinct-4 min 1.00
+off n=1 round 1: wall 19.5 s, aggregate 43.8 tok/s, per stream 44.4 tok/s, distinct-4 min 1.00
+
+## A/B side servers (sk = INKLING_BATCH_ONLY=1 INKLING_EXPERT_SPLITK=1 INKLING_EXPERT_SPLITK_MIN=128 INKLING_EXPERT_SPLITK_FUSE=1 INKLING_BATCH_KERNELS=attn;
+## skf2 = sk at MTP fixed depth 2; draft = INKLING_DRAFT=fuse,head4,fold8,layers4,accept + shortlist at fixed depth 2; f2b its baseline)
+sk n=1 round 0: wall 18.1 s, aggregate 56.7 tok/s, per stream 56.8 tok/s, distinct-4 min 1.00
+sk n=8 round 0: wall 78.8 s, aggregate 103.2 tok/s, per stream 13.9 tok/s, distinct-4 min 0.99
+sk n=16 round 0: wall 114.4 s, aggregate 140.2 tok/s, per stream 9.4 tok/s, distinct-4 min 0.98
+sk n=32 round 0: wall 176.8 s, aggregate 184.9 tok/s, per stream 6.1 tok/s, distinct-4 min 0.94
+sk n=1 round 1: wall 22.2 s, aggregate 46.1 tok/s, per stream 46.1 tok/s, distinct-4 min 0.97
+sk n=8 round 1: wall 76.2 s, aggregate 107.6 tok/s, per stream 13.8 tok/s, distinct-4 min 0.98
+sk n=16 round 1: wall 110.7 s, aggregate 144.9 tok/s, per stream 9.4 tok/s, distinct-4 min 0.99
+sk n=32 round 1: wall 177.1 s, aggregate 183.0 tok/s, per stream 6.0 tok/s, distinct-4 min 0.99
+base2 n=8 round 0: wall 78.4 s, aggregate 102.3 tok/s, per stream 13.4 tok/s, distinct-4 min 0.99
+base2 n=16 round 0: wall 119.0 s, aggregate 136.5 tok/s, per stream 8.7 tok/s, distinct-4 min 0.99
+base2 n=32 round 0: wall 206.5 s, aggregate 156.1 tok/s, per stream 5.1 tok/s, distinct-4 min 0.97
+base2 n=8 round 1: wall 75.6 s, aggregate 107.1 tok/s, per stream 13.7 tok/s, distinct-4 min 0.99
+base2 n=16 round 1: wall 119.4 s, aggregate 136.7 tok/s, per stream 8.7 tok/s, distinct-4 min 0.97
+base2 n=32 round 1: wall 193.8 s, aggregate 166.7 tok/s, per stream 5.4 tok/s, distinct-4 min 0.98
+skf2 n=8 round 0: wall 76.6 s, aggregate 107.0 tok/s, per stream 14.7 tok/s, distinct-4 min 0.99
+skf2 n=16 round 0: wall 114.6 s, aggregate 138.8 tok/s, per stream 9.5 tok/s, distinct-4 min 0.98
+skf2 n=32 round 0: wall 181.2 s, aggregate 179.3 tok/s, per stream 6.1 tok/s, distinct-4 min 0.99
+skf2 n=8 round 1: wall 76.7 s, aggregate 106.8 tok/s, per stream 14.4 tok/s, distinct-4 min 0.96
+skf2 n=16 round 1: wall 119.6 s, aggregate 135.5 tok/s, per stream 9.2 tok/s, distinct-4 min 0.98
+skf2 n=32 round 1: wall 180.7 s, aggregate 177.9 tok/s, per stream 6.1 tok/s, distinct-4 min 0.99
+draft n=1 round 0: wall 17.7 s, aggregate 57.8 tok/s, per stream 57.9 tok/s, distinct-4 min 1.00
+draft n=1 round 1: wall 22.2 s, aggregate 46.2 tok/s, per stream 46.8 tok/s, distinct-4 min 1.00
+f2b n=1 round 0: wall 18.4 s, aggregate 55.5 tok/s, per stream 55.6 tok/s, distinct-4 min 1.00
+f2b n=1 round 1: wall 22.9 s, aggregate 42.0 tok/s, per stream 42.5 tok/s, distinct-4 min 0.99
+parking in stock/asis: 8 parks
+  rows=8 standard_ms=62.941 cooldown=128
+  rows=8 standard_ms=69.486 cooldown=256
+  rows=8 standard_ms=71.965 cooldown=512
+  rows=16 standard_ms=104.083 cooldown=1024
+  rows=32 standard_ms=179.447 cooldown=2048
+  rows=31 standard_ms=164.197 cooldown=2048
+  rows=8 standard_ms=64.167 cooldown=1024
+  rows=16 standard_ms=107.504 cooldown=2048
+parking in stock/fixed2: 0 parks
+parking in ab/sk: 10 parks
+parking in ab/base2: 9 parks
+parking in ab/skf2: 0 parks
+
+## Single-request cycles (oMLX MTP lines, 1,024-token requests)
+
+## chaincost.py on Small, stock (research/small/profile.sh chain)
+### rows 1
+calls per block: {'routes': 48, 'linear': 113, 'qlin': 113, 'qkvpost': 48, 'resfused': 96, 'conv': 128, 'moeconv': 48, 'dynconv': 16, 'route': 48, 'router': 48, 'topk': 48, 'attn': 48, 'longattn': 0, 'sdpad': 0, 'lmhead': 1, 'append': 40, 'output': 48, 'unitrms': 97, 'norm': 113}
+base 22.27 ms/block synced, 18.39 pipelined (median of rounds)
+tiny x2/visit: +0.21 ms/block -> 2.2 us per dependent tiny kernel
+routes   calls  48  dep -0.00  dup-dep +8.23 ms/block  ->  171.4 us/call
+linear   calls 113  dep +0.26  dup-dep +5.00 ms/block  ->   44.3 us/call
+qlin     calls 113  dep +0.26  dup-dep +5.04 ms/block  ->   44.6 us/call
+qkvpost  calls  48  dep +0.08  dup-dep +0.26 ms/block  ->    5.5 us/call
+resfused calls  96  dep +0.03  dup-dep -0.02 ms/block  ->   -0.2 us/call
+conv     calls 128  dep +0.30  dup-dep +0.37 ms/block  ->    2.9 us/call
+moeconv  calls  48  dep +0.10  dup-dep +0.24 ms/block  ->    5.0 us/call
+dynconv  calls  16  dep +0.11  dup-dep +0.01 ms/block  ->    0.8 us/call
+route    calls  48  dep +0.10  dup-dep +1.32 ms/block  ->   27.6 us/call
+router   calls  48  dep +0.21  dup-dep +0.73 ms/block  ->   15.1 us/call
+topk     calls  48  dep +0.22  dup-dep +0.49 ms/block  ->   10.3 us/call
+attn     calls  48  dep +0.15  dup-dep +1.10 ms/block  ->   23.0 us/call
+longattn calls   0  dep +0.07  dup-dep -0.00 ms/block  ->    nan us/call
+sdpad    calls   0  dep +0.08  dup-dep -0.03 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.08  dup-dep +1.06 ms/block  -> 1063.9 us/call
+append   calls  40  dep +0.37  dup-dep +0.70 ms/block  ->   17.6 us/call
+output   calls  48  dep +0.23  dup-dep +0.93 ms/block  ->   19.3 us/call
+unitrms  calls  97  dep +0.33  dup-dep +0.35 ms/block  ->    3.6 us/call
+norm     calls 113  dep +0.33  dup-dep +0.40 ms/block  ->    3.5 us/call
+### rows 3
+calls per block: {'routes': 48, 'linear': 113, 'qlin': 113, 'qkvpost': 48, 'resfused': 96, 'conv': 128, 'moeconv': 48, 'dynconv': 16, 'route': 48, 'router': 48, 'topk': 48, 'attn': 48, 'longattn': 0, 'sdpad': 0, 'lmhead': 1, 'append': 40, 'output': 48, 'unitrms': 97, 'norm': 113}
+base 37.00 ms/block synced, 32.75 pipelined (median of rounds)
+tiny x2/visit: +0.48 ms/block -> 5.0 us per dependent tiny kernel
+routes   calls  48  dep +0.11  dup-dep +20.22 ms/block  ->  421.3 us/call
+linear   calls 113  dep +0.41  dup-dep +6.65 ms/block  ->   58.8 us/call
+qlin     calls 113  dep +0.31  dup-dep +6.39 ms/block  ->   56.5 us/call
+qkvpost  calls  48  dep +0.38  dup-dep +0.16 ms/block  ->    3.3 us/call
+resfused calls  96  dep +0.30  dup-dep -0.24 ms/block  ->   -2.5 us/call
+conv     calls 128  dep +0.53  dup-dep +0.45 ms/block  ->    3.5 us/call
+moeconv  calls  48  dep +0.41  dup-dep +0.12 ms/block  ->    2.5 us/call
+dynconv  calls  16  dep +0.43  dup-dep -0.07 ms/block  ->   -4.6 us/call
+route    calls  48  dep +0.33  dup-dep +1.37 ms/block  ->   28.4 us/call
+router   calls  48  dep +0.79  dup-dep +0.43 ms/block  ->    9.0 us/call
+topk     calls  48  dep +0.31  dup-dep +0.48 ms/block  ->   10.1 us/call
+attn     calls  48  dep +0.75  dup-dep +2.20 ms/block  ->   45.9 us/call
+longattn calls   0  dep +0.35  dup-dep +0.10 ms/block  ->    nan us/call
+sdpad    calls   0  dep +0.32  dup-dep -0.08 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.61  dup-dep +0.93 ms/block  ->  927.3 us/call
+append   calls  40  dep +0.54  dup-dep +0.12 ms/block  ->    3.1 us/call
+output   calls  48  dep +0.90  dup-dep +1.13 ms/block  ->   23.6 us/call
+unitrms  calls  97  dep +0.79  dup-dep +0.30 ms/block  ->    3.1 us/call
+norm     calls 113  dep +0.47  dup-dep +0.70 ms/block  ->    6.2 us/call
+
+## Batched verify / decode forwards (fable_bxr.py --modes batch, ctx 1,024)
+batch-all-b16-r3: mode=batch B=16 R=3 ctx=1024: 177.48 ms/cycle (p25 175.97, p75 179.51; 11.09 per request)
+batch-all-b32-r3: mode=batch B=32 R=3 ctx=1024: 253.40 ms/cycle (p25 252.35, p75 254.58; 7.92 per request)
+batch-all-b8-r3: mode=batch B=8 R=3 ctx=1024: 118.34 ms/cycle (p25 116.46, p75 119.77; 14.79 per request)
+batch-attn-b16-r3: mode=batch B=16 R=3 ctx=1024: 231.75 ms/cycle (p25 230.96, p75 232.85; 14.48 per request)
+batch-attn-b32-r3: mode=batch B=32 R=3 ctx=1024: 401.70 ms/cycle (p25 401.20, p75 402.12; 12.55 per request)
+batch-attn-b8-r3: mode=batch B=8 R=3 ctx=1024: 136.46 ms/cycle (p25 135.42, p75 137.53; 17.06 per request)
+batch-fused-b16-r1: mode=batch B=16 R=1 ctx=1024: 101.66 ms/cycle (p25 100.74, p75 103.00; 6.35 per request)
+batch-fused-b16-r3: mode=batch B=16 R=3 ctx=1024: 179.08 ms/cycle (p25 177.73, p75 180.66; 11.19 per request)
+batch-fused-b32-r1: mode=batch B=32 R=1 ctx=1024: 151.49 ms/cycle (p25 149.30, p75 152.79; 4.73 per request)
+batch-fused-b32-r3: mode=batch B=32 R=3 ctx=1024: 256.96 ms/cycle (p25 255.49, p75 258.06; 8.03 per request)
+batch-fused-b8-r1: mode=batch B=8 R=1 ctx=1024: 68.93 ms/cycle (p25 68.31, p75 69.59; 8.62 per request)
+batch-fused-b8-r3: mode=batch B=8 R=3 ctx=1024: 118.82 ms/cycle (p25 116.92, p75 120.37; 14.85 per request)
+batch-stock-b16-r1: mode=batch B=16 R=1 ctx=1024: 108.37 ms/cycle (p25 107.68, p75 109.20; 6.77 per request)
+batch-stock-b16-r3: mode=batch B=16 R=3 ctx=1024: 233.38 ms/cycle (p25 232.89, p75 234.03; 14.59 per request)
+batch-stock-b32-r1: mode=batch B=32 R=1 ctx=1024: 176.27 ms/cycle (p25 175.22, p75 176.60; 5.51 per request)
+batch-stock-b32-r3: mode=batch B=32 R=3 ctx=1024: 405.61 ms/cycle (p25 405.11, p75 406.07; 12.68 per request)
+batch-stock-b8-r1: mode=batch B=8 R=1 ctx=1024: 69.05 ms/cycle (p25 68.46, p75 69.75; 8.63 per request)
+batch-stock-b8-r3: mode=batch B=8 R=3 ctx=1024: 136.97 ms/cycle (p25 135.91, p75 138.09; 17.12 per request)
+
+## Exactness (research/small/checks.sh)
+168 of 168 cases bit-identical
+8 sequences x 3 rows, 1600 keys, sliding: oMLX 82.5 us, shared tile 59.9 us per call
+16 sequences x 3 rows, 1600 keys, sliding: oMLX 152.7 us, shared tile 104.0 us per call
+24 sequences x 3 rows, 1600 keys, sliding: oMLX 218.5 us, shared tile 151.0 us per call
+32 sequences x 3 rows, 1600 keys, sliding: oMLX 265.1 us, shared tile 190.2 us per call
+PASS
+48 rows (most pairs on one expert 4) w2: 99.99% equal, max diff 2.82e-03 of the row's largest output
+48 rows skewed (most pairs on one expert 46) w13: 99.99% equal, max diff 4.69e-03 of the row's largest output
+48 rows skewed (most pairs on one expert 46) w2: 99.99% equal, max diff 4.83e-03 of the row's largest output
+64 rows (most pairs on one expert 5) w13: 99.99% equal, max diff 2.27e-03 of the row's largest output
+64 rows (most pairs on one expert 5) w2: 99.99% equal, max diff 4.22e-03 of the row's largest output
+64 rows skewed (most pairs on one expert 61) w13: 99.99% equal, max diff 2.33e-03 of the row's largest output
+64 rows skewed (most pairs on one expert 61) w2: 99.99% equal, max diff 2.40e-03 of the row's largest output
+72 rows (most pairs on one expert 6) w13: 99.99% equal, max diff 2.99e-03 of the row's largest output
+72 rows (most pairs on one expert 6) w2: 99.99% equal, max diff 5.18e-03 of the row's largest output
+72 rows skewed (most pairs on one expert 67) w13: 99.99% equal, max diff 4.88e-03 of the row's largest output
+72 rows skewed (most pairs on one expert 67) w2: 99.99% equal, max diff 2.58e-03 of the row's largest output
+96 rows (most pairs on one expert 7) w13: 99.99% equal, max diff 4.65e-03 of the row's largest output
+96 rows (most pairs on one expert 7) w2: 99.99% equal, max diff 2.99e-03 of the row's largest output
+96 rows skewed (most pairs on one expert 88) w13: 99.99% equal, max diff 4.55e-03 of the row's largest output
+96 rows skewed (most pairs on one expert 88) w2: 99.99% equal, max diff 5.00e-03 of the row's largest output
+48 rows (384 pairs) w13: stock 3267 us (925 GB/s); S2 PF1 3508; S4 PF0 3395; S4 PF1 3073; S8 PF1 3093
+48 rows (384 pairs) w2: stock 1771 us (853 GB/s); S2 PF1 1779; S4 PF0 1710; S4 PF1 1540; S8 PF1 1594
+72 rows (576 pairs) w13: stock 4336 us (832 GB/s); S2 PF1 4179; S4 PF0 4055; S4 PF1 3672; S8 PF1 3692
+72 rows (576 pairs) w2: stock 2434 us (741 GB/s); S2 PF1 2110; S4 PF0 2038; S4 PF1 1835; S8 PF1 1896
+96 rows (768 pairs) w13: stock 5261 us (749 GB/s); S2 PF1 4571; S4 PF0 4436; S4 PF1 4025; S8 PF1 4048
+96 rows (768 pairs) w2: stock 3028 us (651 GB/s); S2 PF1 2304; S4 PF0 2229; S4 PF1 2007; S8 PF1 2076
+PASS
+24 rows (192 pairs): fused vs E70 100.00% equal, max diff 0.0e+00 (E70 vs stock 2.1e-03, fused vs stock 2.1e-03); per visit stock 2950 us, E70 2891, fused 2829
+30 rows (240 pairs): fused vs E70 100.00% equal, max diff 0.0e+00 (E70 vs stock 2.3e-03, fused vs stock 2.3e-03); per visit stock 3594 us, E70 3485, fused 3419
+36 rows (288 pairs): fused vs E70 100.00% equal, max diff 0.0e+00 (E70 vs stock 2.3e-03, fused vs stock 2.3e-03); per visit stock 4000 us, E70 3764, fused 3706
+48 rows (384 pairs): fused vs E70 100.00% equal, max diff 0.0e+00 (E70 vs stock 2.1e-03, fused vs stock 2.1e-03); per visit stock 5166 us, E70 4693, fused 4614
+72 rows (576 pairs): fused vs E70 100.00% equal, max diff 0.0e+00 (E70 vs stock 4.3e-03, fused vs stock 4.3e-03); per visit stock 6804 us, E70 5555, fused 5473
+96 rows (768 pairs): fused vs E70 100.00% equal, max diff 2.6e-04 (E70 vs stock 2.1e-03, fused vs stock 2.1e-03); per visit stock 8423 us, E70 6267, fused 6164
+PASS
+  stock~single  top-1 agree 100.00%, max |dlogit| 11.516, mean KL 4.87e-04
+  split~single  top-1 agree 100.00%, max |dlogit| 9.906, mean KL 5.46e-04
+  split~stock   top-1 agree 100.00%, max |dlogit| 9.914, mean KL 6.08e-04
+32 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.31%, max |dlogit| 9.141, mean KL 7.27e-04
+  split~single  top-1 agree 99.31%, max |dlogit| 10.297, mean KL 9.75e-04
+  split~stock   top-1 agree 99.65%, max |dlogit| 11.625, mean KL 1.06e-03
+PASS
+[gpulock] small: GPU released after 3m03s
+
+## Which layers reach split-K (research/small/splitk_layers.py 16; the full/sliding label in that output is wrong)
+layers without split-K: [0, 1, 2, 3, 4, 5, 6, 7]
+layers 0-7 load as ExpertProj mode affine, group 64, with biases (oMLX 0.8.4 loader); layers 8-47 nvfp4 group 16
+
+## Wired standalone decode (decode_bench.py, INKLING_MODEL=Inkling-2-Small-oQ4e, 40 steps)
+sync: 22.09 ms/step (45.3 tok/s) = build 8.19 ms + eval/wait 13.89 ms  [ctx 1024, 40 steps]

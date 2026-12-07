@@ -1,0 +1,3 @@
+r1 ctx256:  11.44 ms/block (sync, median)
+r1 ctx512:  11.57 ms/block (sync, median)
+r1 ctx1024:  11.70 ms/block (sync, median)

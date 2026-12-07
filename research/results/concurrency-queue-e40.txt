@@ -1,0 +1,6 @@
+conc-queue1 n=1 round 0: wall 5.3 s, aggregate 194.6 tok/s, per stream 195.7 tok/s, distinct-4 min 1.00
+conc-queue1 n=2 round 0: wall 10.7 s, aggregate 192.3 tok/s, per stream 194.3 tok/s, distinct-4 min 0.99
+conc-queue1 n=4 round 0: wall 21.6 s, aggregate 189.6 tok/s, per stream 192.4 tok/s, distinct-4 min 0.99
+conc-queue1 n=1 round 1: wall 5.7 s, aggregate 180.9 tok/s, per stream 181.9 tok/s, distinct-4 min 0.99
+conc-queue1 n=2 round 1: wall 11.6 s, aggregate 176.2 tok/s, per stream 177.1 tok/s, distinct-4 min 0.99
+conc-queue1 n=4 round 1: wall 22.6 s, aggregate 181.0 tok/s, per stream 182.5 tok/s, distinct-4 min 0.99

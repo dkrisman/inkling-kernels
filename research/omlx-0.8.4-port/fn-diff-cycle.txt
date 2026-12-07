@@ -1,0 +1,78 @@
+
+######## omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain
+--- 0.8.3
++++ 0.8.4
+@@ -113,2 +113,16 @@
+     predrafted = False
++    prepared_block = None
++    dspark = None
++    prepare_block = None
++    if (
++        k > 0
++        and drafter is None
++        and sync is None
++        and not defer_commit
++        and draft_jobs is None
++        and commit_cache is None
++        and gdn_states is None
++    ):
++        dspark = _dspark_host(gen_batch.model)
++        prepare_block = getattr(dspark, "dspark_prepare_block", None)
+ 
+@@ -145,2 +159,13 @@
+                 )
++            elif prepare_block is not None:
++                prepared_block = _queue_dspark_block(
++                    dspark,
++                    prepare_block,
++                    gen_batch,
++                    state,
++                    hidden,
++                    host_arr,
++                    k,
++                    greedy=True,
++                )
+             host = host_arr.tolist()
+@@ -183,4 +208,19 @@
+                 )
++            elif prepare_block is not None:
++                prepared_block = _queue_dspark_block(
++                    dspark,
++                    prepare_block,
++                    gen_batch,
++                    state,
++                    hidden,
++                    result,
++                    k,
++                    greedy=False,
++                )
++            verify_packet = result.tolist()
++            if not verify_packet[-1]:
++                # The dense redraw can choose a different row or correction.
++                prepared_block = None
+             host = _settled_verify(
+-                result.tolist(),
++                verify_packet,
+                 sampler,
+@@ -272,2 +312,4 @@
+     state.boundary_emit_pending = materialize_boundary_emit
++    if materialize_boundary_emit:
++        draft_jobs = None
+ 
+@@ -350,2 +392,3 @@
+                 depth=0 if copied else None,
++                prepared_block=prepared_block if m == m_gpu and not copied else None,
+             )
+
+######## omlx.patches.mlx_lm_mtp.batch_generator._chain_next_drafts
+--- 0.8.3
++++ 0.8.4
+@@ -7,2 +7,4 @@
+     depth: Optional[int] = None,
++    *,
++    prepared_block=None,
+ ) -> None:
+@@ -38,2 +40,3 @@
+             depth,
++            prepared_block=prepared_block,
+         )

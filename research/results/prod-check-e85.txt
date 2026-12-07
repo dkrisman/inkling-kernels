@@ -1,0 +1,13 @@
+# E85 live: production check after enabling INKLING_DRAFT_ATTN=1 INKLING_ACCEPT_BATCH=1 (4 Dec), wall-clock aggregate,
+# prefill included. Previous check (E84): 1 request 183 / 209, 8 381 / 396, 16 567 / 557, 32 696 / 715
+1 requests pass 0: 1024 tokens in 5.6 s, 182.3 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 5.0 s, 203.0 tok/s aggregate (prefill included)
+8 requests pass 0: 8078 tokens in 21.6 s, 373.2 tok/s aggregate (prefill included)
+8 requests pass 1: 8131 tokens in 20.4 s, 398.0 tok/s aggregate (prefill included)
+16 requests pass 0: 16384 tokens in 28.2 s, 580.0 tok/s aggregate (prefill included)
+16 requests pass 1: 16303 tokens in 28.1 s, 579.3 tok/s aggregate (prefill included)
+32 requests pass 0: 32768 tokens in 45.4 s, 722.5 tok/s aggregate (prefill included)
+32 requests pass 1: 32675 tokens in 44.8 s, 729.1 tok/s aggregate (prefill included)
+# no tracebacks; batched draft tail 2000 drafts, 13.6 rows each, 0 fallbacks; batched acceptance 2000 steps batched,
+# 0 per request; accept-kernel misses 0 of 52,000; AGXResource 31,998 right after the 32-request passes, 22,070 a minute
+# later; RSS 16.6 GB (the 1-request pass 0 includes the first request's cold start after the restart)

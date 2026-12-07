@@ -1,0 +1,41 @@
+# E92: single-request decode, fresh profile (2026-12-05), side servers and standalone tools on production settings incl. E88
+
+## unprobed server (INKLING_PROBE=3 run; probe3's own timeline is not valid under conc cycles' lane threads), 1 request x 6
+MTP[3] finish=length tokens=1024 cycles=434 tok/cycle=2.36 accept=588/928 (63.4%) depth[d1=294/434,d2=200/294,d3=94/200] emits[init=2,draft=588,bonus=94,verify=340] timing[backbone=4890.5ms mtp=16.6ms sample=8.3ms cache=68.2ms]
+MTP[4] finish=length tokens=1024 cycles=484 tok/cycle=2.12 accept=530/959 (55.3%) depth[d1=318/482,d2=159/318,d3=53/159] copy=8/14 in 2 emits[init=2,draft=538,bonus=54,verify=430] timing[backbone=5232.3ms mtp=21.5ms sample=9.8ms cache=78.0ms]
+MTP[5] finish=length tokens=1024 cycles=526 tok/cycle=1.95 accept=481/966 (49.8%) depth[d1=313/523,d2=130/313,d3=38/130] copy=15/21 in 3 emits[init=2,draft=496,bonus=40,verify=486] timing[backbone=5584.0ms mtp=20.1ms sample=10.2ms cache=88.0ms]
+MTP[6] finish=length tokens=1024 cycles=417 tok/cycle=2.46 accept=596/892 (66.8%) depth[d1=293/412,d2=187/293,d3=116/187] copy=9/35 in 5 emits[init=2,draft=605,bonus=116,verify=301] timing[backbone=4766.7ms mtp=19.0ms sample=8.7ms cache=66.8ms]
+MTP[7] finish=length tokens=1024 cycles=492 tok/cycle=2.08 accept=520/959 (54.2%) depth[d1=320/490,d2=149/320,d3=51/149] copy=10/14 in 2 emits[init=2,draft=530,bonus=52,verify=440] timing[backbone=5272.6ms mtp=19.7ms sample=9.2ms cache=83.1ms]
+MTP[8] finish=length tokens=1024 cycles=491 tok/cycle=2.09 accept=531/947 (56.1%) depth[d1=304/491,d2=152/304,d3=75/152] emits[init=2,draft=531,bonus=75,verify=416] timing[backbone=5388.2ms mtp=18.2ms sample=9.2ms cache=90.7ms]
+-> ~11.6 ms per cycle (wall / cycles), 'backbone' (verify call incl. GPU wait) 10.97 ms of it; 2.09 tokens per cycle median
+
+## INKLING_PROBE=1 (GPU-synced split; slows decode to ~137 tok/s): verify 12.01 ms (graph build 6.00), draft 2.56 ms (host build 1.06)
+## INKLING_PROBE=2 (sync at logits ready; ~166 tok/s): build 6.28-6.30, gpu wait 4.93-5.02, post-sync host 1.84-1.87 ms per cycle
+## post-sync cProfile (probe2): predraft 1.30 ms per cycle (draft graph 0.63, async_eval throttle in DFlashDrafter.predraft
+## 0.57), generator/scheduler 0.36, finish 0.27, rollback 0.20 -- inflated by probe2's sync, which normal serving does not have
+
+## research/batched/fwd_host.py 1 (one request's own cache, 3-row verify)
+1 requests: host 5.3 ms, synced 11.1, rollback host 0.25; pipelined 10.3 ms per forward (host while pipelined 6.9); slack 3.2 ms
+
+## tools/chain_live.sh 3 (in-chain cost, warm; cold where given), 1k context
+[gpulock] lead: GPU acquired after 0m00s
+calls per block: {'projA2': 40, 'k1g': 0, 'k2e': 48, 'sdpad': 8, 'pr': 48, 'p1': 24, 'attnres': 8, 'lmdown': 48, 'lmup': 0, 'epi2': 0, 'fpA2': 8, 'fpB': 8, 'lmhead': 1}
+base 10.97 ms/block synced, 10.80 pipelined (median of rounds)
+projA2   calls  40  dep +0.19  dup-dep +1.20 ms/block  ->   30.1 us/call   cold   40.8 us/call
+k2e      calls  48  dep +0.32  dup-dep +1.35 ms/block  ->   28.1 us/call   cold   38.0 us/call
+sdpad    calls   8  dep +0.25  dup-dep +0.24 ms/block  ->   30.1 us/call
+pr       calls  48  dep +0.45  dup-dep +0.51 ms/block  ->   10.6 us/call
+p1       calls  24  dep +0.34  dup-dep +0.07 ms/block  ->    2.9 us/call
+attnres  calls   8  dep +0.26  dup-dep +0.13 ms/block  ->   15.8 us/call
+lmdown   calls  48  dep +0.64  dup-dep +0.07 ms/block  ->    1.4 us/call
+fpA2     calls   8  dep +0.14  dup-dep +0.48 ms/block  ->   59.9 us/call   cold   71.9 us/call
+fpB      calls   8  dep +0.47  dup-dep +0.04 ms/block  ->    4.6 us/call
+lmhead   calls   1  dep +0.53  dup-dep +0.29 ms/block  ->  287.3 us/call
+[gpulock] lead: GPU released after 0m27s
+calls per block: {'fec': 48, 'ddk1': 0, 'ddk2x': 0, 'k1n': 0, 'ks': 0, 'k2f': 0, 'oproj': 48, 'rowmm': 0, 'mixmsg': 48}
+base 10.89 ms/block synced, 10.57 pipelined (median of rounds)
+fec      calls  48  dep +0.07  dup-dep +3.80 ms/block  ->   79.3 us/call
+oproj    calls  48  dep +0.35  dup-dep +0.55 ms/block  ->   11.5 us/call
+mixmsg   calls  48  dep +0.62  dup-dep +0.26 ms/block  ->    5.4 us/call
+
+## GPU device utilization (ioreg, includes the gaps between the bench's sequential requests): 76% unprobed, 86-87% probed

@@ -1,0 +1,29 @@
+tokenwise fixed K=1                              dense q   max |P - target| = 8.3e-17   exact
+block     fixed K=1                              dense q   max |P - target| = 1.1e-16   exact
+tokenwise fixed K=2                              dense q   max |P - target| = 1.1e-16   exact
+block     fixed K=2                              dense q   max |P - target| = 1.7e-16   exact
+tokenwise fixed K=3                              dense q   max |P - target| = 1.1e-16   exact
+block     fixed K=3                              dense q   max |P - target| = 1.7e-16   exact
+tokenwise predictable thr=0.5                    dense q   max |P - target| = 1.1e-16   exact
+block     predictable thr=0.5                    dense q   max |P - target| = 1.7e-16   exact
+block     predictable thr=0.5, depth 0 allowed   dense q   max |P - target| = 1.7e-16   exact
+tokenwise predictable thr=0.7                    dense q   max |P - target| = 1.1e-16   exact
+block     predictable thr=0.7                    dense q   max |P - target| = 1.7e-16   exact
+block     predictable thr=0.7, depth 0 allowed   dense q   max |P - target| = 9.7e-17   exact
+tokenwise PEEK thr=0.5 (illegal gate)            dense q   max |P - target| = 8.3e-02   NOT exact
+block-bad fixed K=3 (negative control)           dense q   max |P - target| = 1.9e-01   NOT exact
+tokenwise fixed K=1                              sparse q  max |P - target| = 1.1e-16   exact
+block     fixed K=1                              sparse q  max |P - target| = 1.4e-16   exact
+tokenwise fixed K=2                              sparse q  max |P - target| = 8.3e-17   exact
+block     fixed K=2                              sparse q  max |P - target| = 1.4e-16   exact
+tokenwise fixed K=3                              sparse q  max |P - target| = 1.1e-16   exact
+block     fixed K=3                              sparse q  max |P - target| = 1.4e-16   exact
+tokenwise predictable thr=0.5                    sparse q  max |P - target| = 1.1e-16   exact
+block     predictable thr=0.5                    sparse q  max |P - target| = 1.4e-16   exact
+block     predictable thr=0.5, depth 0 allowed   sparse q  max |P - target| = 1.4e-16   exact
+tokenwise predictable thr=0.7                    sparse q  max |P - target| = 8.3e-17   exact
+block     predictable thr=0.7                    sparse q  max |P - target| = 1.4e-16   exact
+block     predictable thr=0.7, depth 0 allowed   sparse q  max |P - target| = 1.4e-16   exact
+tokenwise PEEK thr=0.5 (illegal gate)            sparse q  max |P - target| = 8.5e-02   NOT exact
+block-bad fixed K=3 (negative control)           sparse q  max |P - target| = 2.9e-01   NOT exact
+ok

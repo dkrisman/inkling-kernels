@@ -1,0 +1,15 @@
+=== ROWS=2 ===
+r1 live:  10.39 ms/block (sync, median)
+r1 neon:  10.08 ms/block (sync, median)
+r2 live:  10.43 ms/block (sync, median)
+r2 neon:  10.06 ms/block (sync, median)
+=== ROWS=3 ===
+r1 live:  11.67 ms/block (sync, median)
+r1 neon:  11.44 ms/block (sync, median)
+r2 live:  11.62 ms/block (sync, median)
+r2 neon:  11.40 ms/block (sync, median)
+=== ROWS=4 ===
+r1 live:  13.15 ms/block (sync, median)
+r1 neon:  12.78 ms/block (sync, median)
+r2 live:  13.15 ms/block (sync, median)
+r2 neon:  12.76 ms/block (sync, median)

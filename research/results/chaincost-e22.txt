@@ -1,0 +1,40 @@
+=== rows 3
+calls per block: {'projA2': 39, 'projB': 39, 'epi2': 0, 'sdpad': 48, 'attnres': 47, 'lmdown': 48, 'lmup': 48, 'pr': 48, 'p1': 24, 'k1g': 48, 'k1n': 0, 'k2e': 48, 'fpA2': 8, 'fpA': 0, 'fpB': 8, 'lmhead': 1}
+base 11.94 ms/block synced, 11.59 pipelined (median of rounds)
+tiny x2/visit: +0.19 ms/block -> 2.0 us per dependent tiny kernel
+projA2   calls  39  dep +0.02  dup-dep +1.01 ms/block  ->   25.9 us/call   cold   35.3 us/call
+projB    calls  39  dep -0.04  dup-dep +0.02 ms/block  ->    0.6 us/call
+epi2     calls   0  dep +0.10  dup-dep +0.33 ms/block  ->    nan us/call
+sdpad    calls  48  dep +0.23  dup-dep +0.89 ms/block  ->   18.5 us/call
+attnres  calls  47  dep +0.14  dup-dep +0.34 ms/block  ->    7.2 us/call
+lmdown   calls  48  dep +0.19  dup-dep +0.27 ms/block  ->    5.7 us/call
+lmup     calls  48  dep +0.11  dup-dep +0.32 ms/block  ->    6.6 us/call
+pr       calls  48  dep +0.09  dup-dep +0.66 ms/block  ->   13.8 us/call
+p1       calls  24  dep -0.05  dup-dep +0.27 ms/block  ->   11.0 us/call
+k1g      calls  48  dep +0.04  dup-dep +2.15 ms/block  ->   44.7 us/call   cold   56.4 us/call
+k1n      calls   0  dep +0.01  dup-dep -0.12 ms/block  ->    nan us/call
+k2e      calls  48  dep +0.26  dup-dep +1.34 ms/block  ->   27.9 us/call   cold   36.3 us/call
+fpA2     calls   8  dep -0.07  dup-dep +0.14 ms/block  ->   17.4 us/call   cold   31.9 us/call
+fpA      calls   0  dep -0.06  dup-dep +0.13 ms/block  ->    nan us/call
+fpB      calls   8  dep -0.01  dup-dep +0.15 ms/block  ->   18.4 us/call
+lmhead   calls   1  dep +0.01  dup-dep +0.46 ms/block  ->  463.6 us/call
+=== rows 4
+calls per block: {'projA2': 39, 'projB': 39, 'epi2': 0, 'sdpad': 48, 'attnres': 47, 'lmdown': 48, 'lmup': 48, 'pr': 48, 'p1': 24, 'k1g': 48, 'k1n': 0, 'k2e': 48, 'fpA2': 8, 'fpA': 0, 'fpB': 8, 'lmhead': 1}
+base 13.46 ms/block synced, 13.10 pipelined (median of rounds)
+tiny x2/visit: +0.17 ms/block -> 1.8 us per dependent tiny kernel
+projA2   calls  39  dep +0.08  dup-dep +1.22 ms/block  ->   31.2 us/call   cold   33.8 us/call
+projB    calls  39  dep -0.04  dup-dep +0.08 ms/block  ->    2.1 us/call
+epi2     calls   0  dep +0.14  dup-dep +0.35 ms/block  ->    nan us/call
+sdpad    calls  48  dep +0.22  dup-dep +1.19 ms/block  ->   24.8 us/call
+attnres  calls  47  dep +0.23  dup-dep +0.42 ms/block  ->    8.8 us/call
+lmdown   calls  48  dep +0.35  dup-dep +0.26 ms/block  ->    5.3 us/call
+lmup     calls  48  dep +0.20  dup-dep +0.46 ms/block  ->    9.5 us/call
+pr       calls  48  dep +0.01  dup-dep +0.77 ms/block  ->   16.1 us/call
+p1       calls  24  dep -0.04  dup-dep +0.34 ms/block  ->   14.1 us/call
+k1g      calls  48  dep +0.16  dup-dep +2.73 ms/block  ->   56.9 us/call   cold   65.2 us/call
+k1n      calls   0  dep +0.09  dup-dep -0.10 ms/block  ->    nan us/call
+k2e      calls  48  dep +0.09  dup-dep +2.01 ms/block  ->   41.9 us/call   cold   51.3 us/call
+fpA2     calls   8  dep -0.06  dup-dep +0.15 ms/block  ->   18.5 us/call   cold   37.5 us/call
+fpA      calls   0  dep -0.13  dup-dep +0.18 ms/block  ->    nan us/call
+fpB      calls   8  dep +0.11  dup-dep +0.09 ms/block  ->   11.3 us/call
+lmhead   calls   1  dep +0.02  dup-dep +0.49 ms/block  ->  488.9 us/call

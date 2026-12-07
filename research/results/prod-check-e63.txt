@@ -1,0 +1,6 @@
+1 requests pass 0: 1024 tokens in 5.3 s, 192.9 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 4.7 s, 216.8 tok/s aggregate (prefill included)
+16 requests pass 0: 16384 tokens in 45.0 s, 364.3 tok/s aggregate (prefill included)
+16 requests pass 1: 16384 tokens in 44.9 s, 364.9 tok/s aggregate (prefill included)
+32 requests pass 0: 32768 tokens in 70.4 s, 465.5 tok/s aggregate (prefill included)
+32 requests pass 1: 32568 tokens in 71.2 s, 457.2 tok/s aggregate (prefill included)

@@ -1,0 +1,61 @@
+##### slice
+p84-slice code 1024 191.0
+p84-slice prose 1024 182.9
+p84-slice explain 1024 177.0
+p84-slice longctx 1024 156.6
+p84-slice n=1 round 0: wall 5.2 s, aggregate 196.8 tok/s, per stream 197.4 tok/s, distinct-4 min 1.00
+p84-slice n=2 round 0: wall 11.5 s, aggregate 174.7 tok/s, per stream 93.2 tok/s, distinct-4 min 0.98
+p84-slice n=4 round 0: wall 22.7 s, aggregate 180.2 tok/s, per stream 47.8 tok/s, distinct-4 min 0.98
+~/src/inkling-research/port-084/port/smoke-server.sh: line 4: 54090 Terminated: 15          env OMLX_BIN=~/src/inkling-research/omlx-084-env/bin/omlx SIDE_REPO=$R OMLX_BASE=~/src/inkling-research/omlx-base-e48a nohup $R/tools/side.sh "$LIVE_KERNELS" > $S/side-smoke-$arm.log 2>&1
+errors: 0
+   1 conc: 1 sliced batch cycles, 2.00 requests per cycle
+   1 conc: Inkling 2 opted into independent-verify batch MTP
+   1 conc: batch generator patched
+   1 conc: private row caches on
+   1 depth gate (full) kept 1/2/3 drafts in 1092/1403/1505 of 4000 cycles, mean H0+H1 1.90; drafts accepted per cycle by depth 0.408/0.981/1.926; dens
+   1 depth gate (full) kept 1/2/3 drafts in 586/718/696 of 2000 cycles, mean H0+H1 1.99; drafts accepted per cycle by depth 0.386/0.974/1.803; dense r
+   1 depth gate active (full: blocks start 4 rows wide, keep d2 iff u0 + H1 <= 2.78, d3 iff u0 + u1 + H2 <= 2.23, u_i = (H_i - log q_i(d_i)) / 2, deci
+   1 draft options head4,fold8,layers4
+   1 drafter route uid=0 prompt_len=17 -> base_trunk
+   1 drafter route uid=1 prompt_len=61 -> base_trunk
+   1 drafter route uid=10 prompt_len=48 -> base_trunk
+   1 drafter route uid=11 prompt_len=53 -> base_trunk
+   1 drafter route uid=12 prompt_len=61 -> base_trunk
+   1 drafter route uid=2 prompt_len=48 -> base_trunk
+   1 drafter route uid=3 prompt_len=53 -> base_trunk
+   1 drafter route uid=4 prompt_len=11026 -> long_trunk
+   1 drafter route uid=5 prompt_len=61 -> base_trunk
+   1 drafter route uid=6 prompt_len=61 -> base_trunk
+   1 drafter route uid=7 prompt_len=48 -> base_trunk
+   1 drafter route uid=8 prompt_len=61 -> base_trunk
+##### native
+p84-native code 1024 205.0
+p84-native prose 1024 179.8
+p84-native explain 1024 171.6
+p84-native longctx 1024 161.3
+p84-native n=1 round 0: wall 5.2 s, aggregate 198.8 tok/s, per stream 199.5 tok/s, distinct-4 min 1.00
+p84-native n=2 round 0: wall 15.0 s, aggregate 136.5 tok/s, per stream 71.2 tok/s, distinct-4 min 0.99
+p84-native n=4 round 0: wall 22.5 s, aggregate 181.8 tok/s, per stream 48.7 tok/s, distinct-4 min 0.99
+~/src/inkling-research/port-084/port/smoke-server.sh: line 4: 54238 Terminated: 15          env OMLX_BIN=~/src/inkling-research/omlx-084-env/bin/omlx SIDE_REPO=$R OMLX_BASE=~/src/inkling-research/omlx-base-e48a nohup $R/tools/side.sh "$LIVE_KERNELS" > $S/side-smoke-$arm.log 2>&1
+errors: 0
+   1 depth gate (full) kept 1/2/3 drafts in 711/698/591 of 2000 cycles, mean H0+H1 2.17; drafts accepted per cycle by depth 0.412/1.023/1.912; dense r
+   1 depth gate active (full: blocks start 4 rows wide, keep d2 iff u0 + H1 <= 2.78, d3 iff u0 + u1 + H2 <= 2.23, u_i = (H_i - log q_i(d_i)) / 2, deci
+   1 draft options head4,fold8,layers4
+   1 drafter route uid=0 prompt_len=17 -> base_trunk
+   1 drafter route uid=1 prompt_len=61 -> base_trunk
+   1 drafter route uid=10 prompt_len=61 -> base_trunk
+   1 drafter route uid=11 prompt_len=53 -> base_trunk
+   1 drafter route uid=12 prompt_len=61 -> base_trunk
+   1 drafter route uid=2 prompt_len=48 -> base_trunk
+   1 drafter route uid=3 prompt_len=53 -> base_trunk
+   1 drafter route uid=4 prompt_len=11026 -> long_trunk
+   1 drafter route uid=5 prompt_len=61 -> base_trunk
+   1 drafter route uid=6 prompt_len=61 -> base_trunk
+   1 drafter route uid=7 prompt_len=61 -> base_trunk
+   1 drafter route uid=8 prompt_len=48 -> base_trunk
+   1 drafter route uid=9 prompt_len=48 -> base_trunk
+   1 drafter shortlist 32768 static + 2048 history slots of 201024
+   1 drafter shortlist from data/draft-shortlist-32768.npy (+2048 history slots)
+   1 per-request long-context drafter trunk from ~/models-intuit/long-trunk-r4Lay-intMkv/r4Lay_intMkv.safetensors (prompt >= 1024 tokens)
+   1 two-stage LM head on 2-4 row verify blocks (about 4096 exact tokens per row, 4-bit screen, sampled top-p-only requests, certified)
+AGXResource AGXResource = 8705

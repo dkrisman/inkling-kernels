@@ -1,0 +1,6 @@
+moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap    top-1 agree 99.2%, KL mean 4.57e-04 max 1.10e-02, |dlogp(ref
+loopmix,preproj                                                top-1 agree 69.5%, KL mean 1.18e+00 max 6.97e+00, |dlogp(ref
+loopmix,preproj,postmix                                        top-1 agree 70.3%, KL mean 1.17e+00 max 6.98e+00, |dlogp(ref
+loopmix,preproj,postmix,attnres,fullproj                       top-1 agree 96.1%, KL mean 5.10e-02 max 9.97e-01, |dlogp(ref
+loopmix,preproj,postmix,attnres,fullproj,attnfuse              top-1 agree 96.1%, KL mean 5.10e-02 max 9.97e-01, |dlogp(ref
+loopmix,preproj,postmix,attnres,fullproj,moe                   top-1 agree 96.1%, KL mean 5.08e-02 max 9.87e-01, |dlogp(ref

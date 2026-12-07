@@ -1,0 +1,14 @@
+== 084
+RESULT mode=seq B=4 R=3 ctx=1024: 44.62 ms/cycle (p25 44.32, p75 44.85; 11.16 per request)
+RESULT mode=shared B=4 R=3 ctx=1024: 29.54 ms/cycle (p25 29.35, p75 29.79; 7.38 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=seq B=4 R=2 ctx=1024: 39.43 ms/cycle (p25 39.22, p75 39.81; 9.86 per request)
+RESULT mode=shared B=4 R=2 ctx=1024: 23.18 ms/cycle (p25 22.97, p75 23.43; 5.79 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+== 085
+RESULT mode=seq B=4 R=3 ctx=1024: 44.51 ms/cycle (p25 44.25, p75 44.82; 11.13 per request)
+RESULT mode=shared B=4 R=3 ctx=1024: 29.55 ms/cycle (p25 29.37, p75 29.71; 7.39 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=seq B=4 R=2 ctx=1024: 39.31 ms/cycle (p25 39.08, p75 39.63; 9.83 per request)
+RESULT mode=shared B=4 R=2 ctx=1024: 23.22 ms/cycle (p25 22.97, p75 23.44; 5.80 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}

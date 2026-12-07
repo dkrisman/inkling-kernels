@@ -1,0 +1,12 @@
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+intuit    edit           8   211.4 ± 4.8    2.844 ±0.109    13.42 ±0.21     85.6
+r4fit     edit           8   216.8 ± 3.3    2.959 ±0.081    13.63 ±0.17     83.9
+
+vs intuit (mean of per-prompt ratios; ± is the propagated standard error):
+  r4fit: tok/s +2.56% ±2.80  (edit +2.6)
+            tok/cycle +4.04% ±4.89  (edit +4.0)
+            ms/cycle +1.55% ±2.01  (edit +1.6)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  intuit: 21 / 24 / 54%  (10966 cycles)
+  r4fit: 12 / 25 / 63%  (10482 cycles)

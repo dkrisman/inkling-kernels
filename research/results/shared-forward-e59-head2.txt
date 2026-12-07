@@ -1,0 +1,7 @@
+# E59 shared rounds + two-stage head vs cycles (side server, concurrency_bench.py 4 requests x 3 rounds, two passes, 2026-12-03)
+cyc-a 242.5 233.9 234.7 | h2-a 238.8 235.4 232.0 | cyc-b 241.8 234.7 241.6 | h2-b 235.5 229.8 231.4 (aggregate tok/s)
+side-h2-a.log: 1000 rounds, 4.00 requests per round, request widths {2: 1194, 3: 1527, 4: 1279}; ms per round: before 1.23, shared forward 26.99, cycles after 4.96; members 2012, skipped 14
+per request cycle after the forward: chain 3.29 ms, emission + scheduling 0.90 ms (wall, in its lane); two-stage head on 4000 request-cycles, certificate handed over in 4000
+side-h2-b.log: 1000 rounds, 4.00 requests per round, request widths {2: 1346, 3: 1512, 4: 1142}; ms per round: before 1.24, shared forward 26.62, cycles after 4.92; members 2020, skipped 18
+per request cycle after the forward: chain 3.30 ms, emission + scheduling 0.87 ms (wall, in its lane); two-stage head on 4000 request-cycles, certificate handed over in 4000
+post-forward profile (prof-1, ragged, exact head): per request cycle after the forward: chain 3.24 ms, emission + scheduling 0.85 ms (wall, in its lane)

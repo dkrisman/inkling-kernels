@@ -1,0 +1,862 @@
+From 54f0094aeeb777c216ac99b200e609fd00181a5c Mon Sep 17 00:00:00 2001
+From: "FABLE (wave gamma)" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 01:51:34 -0500
+Subject: [PATCH] Wave gamma (FABLE): concurrent requests keep MTP
+ (INKLING_CONC=slice | lanes:N), pricing bench, checks
+
+omlx_hook/conc.py: opts Inkling 2 into oMLX's independent-verify batch MTP with private per-request
+caches (slice), and runs the verify forwards of concurrent requests on worker threads with their own
+MLX streams (lanes:N). Off unless INKLING_CONC is set. fable_bxr.py prices B x R verify blocks
+(sequential, pipelined, batched, wide, threads). tools/short_request_bench.py and
+tools/concurrent_output_check.py are the two checks the report uses.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ fable_bxr.py                     | 224 +++++++++++++++++
+ omlx_hook/conc.py                | 412 +++++++++++++++++++++++++++++++
+ omlx_hook/sitecustomize.py       |  10 +
+ tools/concurrent_output_check.py |  79 ++++++
+ tools/short_request_bench.py     |  77 ++++++
+ 5 files changed, 802 insertions(+)
+ create mode 100644 fable_bxr.py
+ create mode 100644 omlx_hook/conc.py
+ create mode 100644 tools/concurrent_output_check.py
+ create mode 100644 tools/short_request_bench.py
+
+diff --git a/fable_bxr.py b/fable_bxr.py
+new file mode 100644
+index 0000000..f4cfa24
+--- /dev/null
++++ b/fable_bxr.py
+@@ -0,0 +1,224 @@
++#!/usr/bin/env python3
++"""Wave gamma, question A (Fable): what does verifying B requests' MTP blocks cost?
++
++B sequences, each prefilled with its own text (ctx tokens), then timed R-row verify blocks of
++consecutive real tokens through oMLX's verify wrapper, teacher-forced (no rollback), in modes:
++
++  seq     B batch-1 blocks one after another, a sync after each     (time slicing; the copies' work)
++  pipe    B batch-1 blocks built, then one sync for all            (one process, graphs pipelined)
++  batch   one [B, R] forward on the merged cache                   (what the server's batch path runs today)
++  wide    ONE sequence, B*R-row blocks, rows drawn from B texts    (the fast paths' cost at B*R rows with
++                                                                   B streams' expert routing; attention is
++                                                                   one context, so a timing proxy only)
++  wide1   ONE sequence, B*R consecutive rows of one text           (E38's figure, same-text routing)
++
++  python -I fable_bxr.py --b 2 --rows 3 --modes seq,pipe,batch,wide,wide1 --kernels $LIVE_KERNELS
++Prints ms per cycle (all B blocks) per mode, median over --steps.
++"""
++
++import argparse
++import os
++import statistics as st
++import sys
++import time
++
++import mlx.core as mx
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import decode_bench as db  # noqa: E402
++
++TEXTS = ["NOTES.md", "HANDOFF.md", "moe.py", "research/wave-beta/SYNTHESIS.md",
++         "research/wave-beta/RESEARCH-CARBON.md", "postmix.py", "research/distill/PLAN.md", "preproj.py"]
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--b", type=int, default=2)
++    ap.add_argument("--rows", type=int, default=3)
++    ap.add_argument("--ctx", type=int, default=1024)
++    ap.add_argument("--steps", type=int, default=150)
++    ap.add_argument("--modes", default="seq,pipe,batch,wide,wide1")
++    ap.add_argument("--kernels", default="")
++    ap.add_argument("--check", action="store_true", help="thr,seq: compare every block's logits (argmax ids and sum) between the two modes")
++    a = ap.parse_args()
++    B, R = a.b, a.rows
++
++    model, tok = db.load()
++    db.install_kernels(model, a.kernels)
++    from mlx_lm.models.cache import make_prompt_cache
++    from omlx.patches.mlx_lm_mtp import batch_generator as bg
++
++    need = a.ctx + R * (a.steps + 8) * max(1, B)   # wide draws B*R per block from text 0 in wide1
++    ids = []
++    for name in TEXTS[:B]:
++        t = tok.encode(open(os.path.join(HERE, name)).read())
++        while len(t) < need:
++            t = t + t
++        ids.append(t[:need])
++
++    def fresh(text_ids):
++        cache = make_prompt_cache(model)
++        logits = model(mx.array([text_ids[:a.ctx]]), cache=cache)
++        mx.eval(logits, [c.state for c in cache if hasattr(c, "state")])
++        return cache
++
++    def verify(blk, cache):
++        return bg._call_backbone_captured(model, blk, cache, n_confirmed=1, capture_layer_ids=None)[0]
++
++    def settle():
++        mx.synchronize()
++        mx.clear_cache()
++
++    def timed(name, step):
++        for s in range(6):
++            step(s)
++        ts = []
++        for s in range(6, a.steps + 6):
++            t0 = time.perf_counter()
++            step(s)
++            ts.append(time.perf_counter() - t0)
++        ms = 1000 * st.median(ts)
++        q = sorted(ts)
++        print(f"RESULT mode={name} B={B} R={R} ctx={a.ctx}: {ms:.2f} ms/cycle "
++              f"(p25 {1000 * q[len(q) // 4]:.2f}, p75 {1000 * q[3 * len(q) // 4]:.2f}; "
++              f"{ms / B:.2f} per request)", flush=True)
++        settle()
++
++    sig = {}
++
++    def run(mode, i, s, cache):
++        out = verify(blk(i, s), cache)
++        if not a.check:
++            mx.eval(out)
++            return
++        o = out.astype(mx.float32)
++        c = mx.concatenate([o.argmax(-1).reshape(-1).astype(mx.float32), o.sum().reshape(1), o.max().reshape(1)])
++        mx.eval(c)
++        sig[(mode, i, s)] = c.tolist()
++
++    def blk(i, s):
++        return mx.array([ids[i][a.ctx + R * s: a.ctx + R * (s + 1)]])
++
++    for mode in a.modes.split(","):
++        if mode == "seq":
++            caches = [fresh(t) for t in ids]
++
++            def step(s):
++                for i in range(B):
++                    run("seq", i, s, caches[i])
++            timed(mode, step)
++        elif mode == "pipe":
++            caches = [fresh(t) for t in ids]
++
++            def step(s):
++                outs = [verify(blk(i, s), caches[i]) for i in range(B)]
++                mx.eval(outs)
++            timed(mode, step)
++        elif mode in ("pipe2", "pipe2s"):
++            # ONE thread, B MLX streams (B Metal command queues): each request's block is built and
++            # submitted on its own stream, then one wait for all. pipe2s: a sync per request after all
++            # are submitted (what a cycle's acceptance does).
++            caches = [fresh(t) for t in ids]
++            streams = [mx.new_stream(mx.gpu) for _ in range(B)]
++
++            def step(s, mode=mode):
++                outs = []
++                for i in range(B):
++                    with mx.stream(streams[i]):
++                        o = verify(blk(i, s), caches[i])
++                        if a.check:
++                            f = o.astype(mx.float32)
++                            o = mx.concatenate([f.argmax(-1).reshape(-1).astype(mx.float32), f.sum().reshape(1), f.max().reshape(1)])
++                        mx.async_eval(o)
++                    outs.append(o)
++                if mode == "pipe2s":
++                    for o in outs:
++                        mx.eval(o)
++                else:
++                    mx.eval(outs)
++                if a.check:
++                    for i, o in enumerate(outs):
++                        sig[("thr", i, s)] = o.tolist()
++            timed(mode, step)
++        elif mode == "batch":
++            rows = [fresh(t) for t in ids]
++            merged = [type(rows[0][j]).merge([rc[j] for rc in rows]) for j in range(len(rows[0]))]
++            merged = model.restore_cache(merged) if hasattr(model, "restore_cache") else merged
++
++            def step(s):
++                inp = mx.concatenate([blk(i, s) for i in range(B)], axis=0)
++                mx.eval(verify(inp, merged))
++            timed(mode, step)
++        elif mode == "thr":
++            # B threads, each with its own MLX GPU stream (its own Metal command queue), each
++            # running batch-1 blocks: two copies' GPU sharing with one copy of the weights?
++            import threading
++            caches = [fresh(t) for t in ids]
++            N = a.steps
++            warm = threading.Lock()
++            start = threading.Barrier(B + 1)
++            done = [None] * B
++            use_new = os.environ.get("FABLE_THR_STREAM", "new") == "new"
++
++            def work(i):
++                try:
++                    work1(i)
++                except BaseException:
++                    import traceback
++                    print(f"THREAD {i} FAILED:\n" + traceback.format_exc(), flush=True)
++                    start.abort()
++
++            def work1(i):
++                # streams are thread-local in this MLX: make (and warm) each in its own thread
++                ctx = mx.stream(mx.new_stream(mx.gpu)) if use_new else mx.stream(mx.gpu)
++                with ctx:
++                    with warm:
++                        for s in range(4):
++                            run("thr", i, s, caches[i])
++                    start.wait(timeout=120)
++                    t0 = time.perf_counter()
++                    for s in range(4, N + 4):
++                        run("thr", i, s, caches[i])
++                    done[i] = time.perf_counter() - t0
++            th = [threading.Thread(target=work, args=(i,)) for i in range(B)]
++            for t in th:
++                t.start()
++            try:
++                start.wait(timeout=120)
++            except threading.BrokenBarrierError:
++                for t in th:
++                    t.join()
++                print(f"RESULT mode=thr B={B} R={R}: FAILED (a worker raised; see above)", flush=True)
++                continue
++            t0 = time.perf_counter()
++            for t in th:
++                t.join()
++            wall = time.perf_counter() - t0
++            print(f"RESULT mode=thr B={B} R={R} ctx={a.ctx}: {1000 * wall / N:.2f} ms/cycle wall for all B "
++                  f"(per thread {', '.join(f'{1000 * d / N:.2f}' for d in done)} ms/block)", flush=True)
++            settle()
++        elif mode in ("wide", "wide1"):
++            cache = fresh(ids[0])
++            W = B * R
++
++            def step(s, mode=mode):
++                if mode == "wide":
++                    row = sum((ids[i][a.ctx + R * s: a.ctx + R * (s + 1)] for i in range(B)), [])
++                else:
++                    row = ids[0][a.ctx + W * s: a.ctx + W * (s + 1)]
++                mx.eval(verify(mx.array([row]), cache))
++            timed(mode, step)
++        else:
++            raise SystemExit(f"unknown mode {mode}")
++    if a.check:
++        keys = [k for k in sig if k[0] == "thr" and ("seq",) + k[1:] in sig]
++        same = sum(sig[k] == sig[("seq",) + k[1:]] for k in keys)
++        ids_same = sum(sig[k][:-2] == sig[("seq",) + k[1:]][:-2] for k in keys)
++        worst = max((abs(sig[k][-2] - sig[("seq",) + k[1:]][-2]) for k in keys), default=0)
++        print(f"CHECK thr vs seq: {len(keys)} blocks compared, {same} identical (argmax ids + sum + max), "
++              f"{ids_same} with identical argmax ids, worst |sum diff| {worst:.4g}")
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/omlx_hook/conc.py b/omlx_hook/conc.py
+new file mode 100644
+index 0000000..faed701
+--- /dev/null
++++ b/omlx_hook/conc.py
+@@ -0,0 +1,412 @@
++"""Concurrent Inkling 2 requests that keep MTP (wave gamma, question A; FABLE). Not live.
++
++INKLING_CONC=slice     cycle-level time slicing: each request of a batch runs its own single-request MTP
++                       cycle in turn (batch-1 kernels, gate, two-stage head, copies), from a cache that
++                       stays a single-request cache between cycles
++INKLING_CONC=lanes:N   slicing, plus: the verify forwards of the requests in a cycle run on N worker
++                       threads, each with its own MLX stream (Metal command queue). The depth gate is
++                       decided before the forward (a plain narrower block, bit-identical to the block the
++                       gate narrows), the two-stage head runs in the lane; acceptance, rollback and
++                       drafting stay on the generation thread.
++Knobs: INKLING_CONC_PLAIN=1 (lanes without gate and two-stage head), INKLING_CONC_SIDE=0,
++INKLING_CONC_ASYNC=1 (lanes hand back scheduled arrays).
++
++How it hooks oMLX 0.8.3: the adapter sets _omlx_drafter_single_row ("rows that accept different counts
++would need a ragged conv rollback"), so a batch of 2+ decodes without MTP. oMLX's batch generator
++has a mode that needs no ragged rollback: an "independent verify" host (fused_batch.advance) runs
++each request's own cycle on that request's cache. This module opts Inkling into it:
++  - Model._omlx_drafter_single_row = False  -> attach_drafter sets _omlx_mtp_multi_request
++  - Model._omlx_mtp_independent_verify = True
++  - the batch path's pre-clips (drafts cut to the policy depth and to the shortest row) are skipped:
++    rows are never verified in one forward here, the gate needs its third draft and copies their length
++  - private row caches: oMLX's generic path extracts every request's cache from the merged batch cache
++    and merges it back each cycle (measured: 31 ms of verify per cycle instead of 12.6). Here the
++    request's cache stays a single-request cache (kept on the batch, keyed by uid); the merged cache is
++    rebuilt only when the batch leaves MTP (reconcile, join, park).
++Measured (side server, research/wave-gamma RESEARCH-FABLE.md): 2 requests 116 -> 170 (slice) -> 189
++(lanes:2) tok/s aggregate; a short request issued during two long ones finishes in 0.5-0.6 s.
++"""
++import logging
++import os
++
++log = logging.getLogger("inkling_kernels")
++STATS = {"batched_cycles": 0, "rows": 0}
++MODE = {"private": True, "lanes": 0}
++
++
++def install(mode: str = "slice"):
++    from omlx.patches.inkling2 import model as M
++
++    if mode.startswith("lanes"):
++        MODE["lanes"] = int(mode.split(":")[1]) if ":" in mode else 2
++    elif mode == "slice-merge":      # oMLX's own extract / merge per cycle (the slow path, for A/Bs)
++        MODE["private"] = False
++    elif mode != "slice":
++        raise ValueError(f"INKLING_CONC={mode!r}: slice | lanes:N")
++
++    M.Model._omlx_drafter_single_row = False
++    M.Model._omlx_mtp_independent_verify = True
++    orig = M.Inkling2TextModel.__call__
++    done = []
++
++    def call(self, *args, **kwargs):
++        if not done:
++            done.append(1)
++            _patch_bg()
++        return orig(self, *args, **kwargs)
++
++    M.Inkling2TextModel.__call__ = call
++    log.warning("inkling-kernels: conc: Inkling 2 opted into independent-verify batch MTP")
++
++
++def _patch_bg():
++    from omlx.patches.mlx_lm_mtp import batch_generator as bg
++    from omlx.patches.mlx_lm_mtp import fused_batch as fb
++
++    pre = [False]
++    if MODE["private"]:
++        _private_rows(bg)
++    orig_clip, orig_batched, orig_advance = bg._clip_block_drafts, bg._run_verify_cycle_batched, fb.advance
++    ORIG["clip"] = orig_clip
++
++    def clip(state, limit):
++        if pre[0]:
++            return None
++        return orig_clip(state, limit)
++
++    def shared_window(states):
++        return None
++
++    def advance(batch, batch_state):
++        pre[0] = False
++        return orig_advance(batch, batch_state)
++
++    def batched(gen_batch, batch_state):
++        pre[0] = True
++        STATS["batched_cycles"] += 1
++        STATS["rows"] += len(gen_batch.uids)
++        if STATS["batched_cycles"] % 2000 == 1:
++            log.warning("inkling-kernels: conc: %d sliced batch cycles, %.2f requests per cycle",
++                        STATS["batched_cycles"], STATS["rows"] / STATS["batched_cycles"])
++        try:
++            return orig_batched(gen_batch, batch_state)
++        finally:
++            pre[0] = False
++
++    # the gate verifies 3 drafts where the (fixed) batch policy expects its depth of 2
++    from omlx.patches.mlx_lm_mtp import batch_policy as bp
++    orig_observe = bp.BatchPolicy.observe_mtp
++
++    def observe_mtp(self, depth, accepted, milliseconds, *, stable):
++        return orig_observe(self, min(depth, self.max_depth), accepted, milliseconds, stable=stable)
++
++    bp.BatchPolicy.observe_mtp = observe_mtp
++    bg._clip_block_drafts = clip
++    bg._clip_to_shared_window = shared_window
++    bg._run_verify_cycle_batched = batched
++    fb.advance = advance
++    if MODE["lanes"]:
++        install_lanes(MODE["lanes"])
++    log.warning("inkling-kernels: conc: batch generator patched")
++
++
++ORIG = {}
++ROWS = "_ik_conc_rows"       # on the GenerationBatch: uid -> that request's single-request cache list
++SAVE = [False]
++WRAPPED = set()
++
++
++def _wrap_class(cls):
++    if cls in WRAPPED:
++        return
++    WRAPPED.add(cls)
++    orig_extract, orig_filter = cls.extract_cache, cls.filter
++
++    def extract_cache(self, idx):
++        rows = self.__dict__.get(ROWS)
++        if rows:
++            cache = rows.get(self.uids[idx])
++            if cache is not None:
++                return cache
++        return orig_extract(self, idx)
++
++    def filter(self, keep):
++        result = orig_filter(self, keep)       # the merged cache is stale but shaped right
++        rows = self.__dict__.get(ROWS)
++        if rows:
++            live = set(self.uids)
++            for uid in [u for u in rows if u not in live]:
++                del rows[uid]
++        return result
++
++    cls.extract_cache = extract_cache
++    cls.filter = filter
++
++
++def _private_rows(bg):
++    orig_replace = bg._replace_cache_rows
++    orig_prepare = bg._prepare_mtp_batch_state_for_next
++    orig_reconcile = bg._reconcile_mtp_batch_to_standard
++    orig_drop = bg._drop_mtp_batch_state
++    orig_batched = bg._run_verify_cycle_batched
++
++    def replace(gen_batch, replacements):
++        if not replacements:
++            return None
++        if SAVE[0] and hasattr(gen_batch, "__dict__") and hasattr(type(gen_batch), "extract_cache"):
++            rows = gen_batch.__dict__.setdefault(ROWS, {})
++            for idx, cache in replacements.items():
++                rows[gen_batch.uids[idx]] = cache
++            _wrap_class(type(gen_batch))
++            return None
++        return orig_replace(gen_batch, replacements)
++
++    def flush(gen_batch):
++        rows = getattr(gen_batch, "__dict__", {}).get(ROWS)
++        if not rows:
++            return
++        gen_batch.__dict__[ROWS] = {}
++        repl = {i: rows[u] for i, u in enumerate(gen_batch.uids) if u in rows}
++        if repl:
++            orig_replace(gen_batch, repl)
++        STATS["flushes"] = STATS.get("flushes", 0) + 1
++
++    def scoped(fn, save):
++        def run(gen_batch, *a, **kw):
++            prev, SAVE[0] = SAVE[0], save
++            try:
++                if not save:
++                    flush(gen_batch)
++                return fn(gen_batch, *a, **kw)
++            finally:
++                SAVE[0] = prev
++        return run
++
++    bg._replace_cache_rows = replace
++    bg._prepare_mtp_batch_state_for_next = scoped(orig_prepare, True)
++    bg._run_verify_cycle_batched = scoped(orig_batched, True)
++    bg._reconcile_mtp_batch_to_standard = scoped(orig_reconcile, False)
++    bg._drop_mtp_batch_state = scoped(orig_drop, False)
++    log.warning("inkling-kernels: conc: private row caches on")
++
++
++# ---------------------------------------------------------------------------------------------
++# INKLING_CONC=lanes:N: the verify forwards of the requests in a sliced cycle run on N worker threads, each
++# with its own MLX stream (its own Metal command queue), so the GPU overlaps them the way it overlaps
++# two server copies; one process, one copy of the weights. Acceptance, rollback and drafting stay on
++# the generation thread. Everything handed between threads is evaluated first: an unevaluated array
++# is bound to its thread's stream and cannot be evaluated from another thread.
++# Measurement version: the worker forwards run outside the cycle wrappers, so the depth gate does not
++# narrow them (4-row blocks, 3 drafts verified) and the LM head is the exact stock head.
++# ---------------------------------------------------------------------------------------------
++LANE_STATS = {"groups": 0, "rows": 0, "ms": 0.0}
++
++
++def _arrays(tree, out):
++    import mlx.core as mx
++
++    if isinstance(tree, mx.array):
++        out.append(tree)
++    elif isinstance(tree, (list, tuple)):
++        for t in tree:
++            _arrays(t, out)
++    elif isinstance(tree, dict):
++        for t in tree.values():
++            _arrays(t, out)
++    return out
++
++
++def _cache_arrays(cache, out):
++    for c in cache:
++        inner = c
++        while not hasattr(inner, "state") and hasattr(inner, "_inner"):
++            inner = inner._inner
++        try:
++            _arrays(inner.state, out)
++        except Exception:  # noqa: BLE001
++            pass
++        _arrays(getattr(inner, "cache", None), out)
++        _arrays(getattr(inner, "_omlx_verify_xp", None), out)
++        buf = getattr(inner, "__dict__", {})
++        for v in buf.values():                       # window buffers and other per-cache arrays
++            if hasattr(v, "__dict__") and not isinstance(v, type):
++                _arrays(list(getattr(v, "__dict__", {}).values()), out)
++    return out
++
++
++def install_lanes(n):
++    import concurrent.futures
++    import contextlib
++    import threading
++    import time
++
++    import mlx.core as mx
++    from omlx.patches.inkling2 import model as M
++
++    lanes = [concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"inkling-lane-{i}")
++             for i in range(n)]
++    tls = threading.local()
++
++    full = os.environ.get("INKLING_CONC_PLAIN", "0") != "1"   # 0/unset: gate before the forward + two-stage head
++    side = os.environ.get("INKLING_CONC_SIDE", "1") == "1"
++    side_streams = []
++    handoff_async = os.environ.get("INKLING_CONC_ASYNC", "0") == "1"
++    inject = [None]
++    hooked = []
++    gate_kept = {}
++
++    def job(bg, model, inp, cache, cap, head):
++        st = getattr(tls, "stream", None)
++        if st is None:
++            st = tls.stream = mx.new_stream(mx.gpu)
++        with mx.stream(st):
++            res = bg._call_backbone_captured(model, inp, cache, n_confirmed=1, capture_layer_ids=cap)
++            logits, extra = res[0], None
++            if head is not None:
++                # the two-stage head as head2's wrapper computes it, without its per-cycle global:
++                # the screen threshold goes back to the generation thread with the logits
++                H, owner = head
++                h = res[1]
++                if int(h.shape[-2]) in H.ROWS_OK and H.supported(owner.lm_head, h):
++                    y, _, thr = H.two_stage(owner, h, parts=True)
++                    logits = M._logit_tail_compiled(y, owner._softcap, owner._vocab_bias)
++                    extra = thr
++                    H.STATS["two_stage"] += 1
++                    H.STATS[int(h.shape[-2])] = H.STATS.get(int(h.shape[-2]), 0) + 1
++            out = _cache_arrays(cache, _arrays([logits, extra, res[1], res[3]], []))
++            if handoff_async:
++                # scheduled, not waited for: the generation thread builds the first request's acceptance
++                # and next draft while the forwards run (it may wait on a scheduled array of another
++                # thread's stream, it may not evaluate an unscheduled one)
++                mx.async_eval(out)
++            else:
++                mx.eval(out)
++        return (logits, res[1], res[2], res[3]), extra
++
++    def hook_once(bg, H):
++        # after every kernel module is active: the two-stage head's per-cycle state (threshold, exact
++        # logits) is made by the head call, which here happens before the cycle wrapper resets it
++        if hooked:
++            return
++        hooked.append(1)
++        orig_vs = bg._verify_stochastic
++
++        def verify_stochastic(sampler, combined_lp, drafts, draft_accept_lps, **kw):
++            if inject[0] is not None and H is not None:
++                H._CYCLE["ts"], inject[0] = inject[0], None
++            return orig_vs(sampler, combined_lp, drafts, draft_accept_lps, **kw)
++
++        bg._verify_stochastic = verify_stochastic
++
++    def together(batch, batch_state, host, indices, replacements):
++        import sys
++
++        from omlx.patches.mlx_lm_mtp import batch_generator as bg
++
++        D, H = sys.modules.get("depthgate"), sys.modules.get("head2")
++        hook_once(bg, H)
++        t_in = time.perf_counter()
++        if LANE_STATS.get("t_out"):
++            LANE_STATS["gap"] = LANE_STATS.get("gap", 0.0) + (t_in - LANE_STATS["t_out"]) * 1000
++        rows = [(i, bg._make_row_batch(batch, i, state=batch_state.states[batch.uids[i]])) for i in indices]
++        states = [batch_state.states[batch.uids[i]] for i in indices]
++        model = batch.model
++        cap = bg._drafter_capture_ids(model)
++        gate = full and D is not None and D._STATE.get("on") and D.K > 2
++        drafter = bg._drafter_for(model)
++        for (_, row), state in zip(rows, states):
++            c = None
++            if gate:
++                # The depth gate's decision reads the drafter only, so it is taken before the forward
++                # and the block is a plain (kept + 1)-row block: bit-identical to the block the gate
++                # narrows after visit 2 (test_depthgate.py), minus its two wide visits.
++                if not hasattr(state, "_ik_nogate"):
++                    state._ik_nogate = bool(bg._is_greedy(row) or bg._proc_list(row) is not None)
++                c = D._arm(bg, row, state, {})
++            if c is None:
++                # what the cycle itself does when it runs the verify: clip the block to the row's depth
++                # (a 4-row block is not bit-identical to the 3-row block a single request would run)
++                if drafter is not None and not (state.copy_drafts and int(state.drafts.shape[0]) > drafter.depth):
++                    ORIG["clip"](state, state.controller.cur if state.controller is not None else state.depth)
++                continue
++            j = D.FORCE or D.kept_drafts(c["score"].tolist())
++            gate_kept[j] = gate_kept.get(j, 0) + 1
++            if j < D.K:
++                ORIG["clip"](state, j)
++        owner = model
++        seen = set()
++        while not hasattr(owner, "logits_from_hidden") and id(owner) not in seen:   # e.g. oMLX's VLMModelAdapter
++            seen.add(id(owner))
++            for attr in ("_language_model", "language_model", "_vlm_model", "model", "_model"):
++                inner = getattr(owner, attr, None)
++                if inner is not None and inner is not owner:
++                    owner = inner
++                    break
++        inputs = [mx.concatenate([s.next_main, s.drafts])[None, :] for s in states]
++        pre = list(inputs)
++        for _, row in rows:
++            _cache_arrays(row.prompt_cache, pre)
++        mx.eval(pre)
++        started = time.perf_counter()
++        LANE_STATS["pre"] = LANE_STATS.get("pre", 0.0) + (started - t_in) * 1000
++        heads2 = [None] * len(rows)
++        if full and H is not None and getattr(M.Model.logits_from_hidden, "_ik_head2", False) \
++                and float(owner._softcap or 0.0) > 0.0:
++            vocab = int(owner.lm_head.weight.shape[0])
++            heads2 = [(H, owner) if H._eligible(bg, row, vocab) else None for _, row in rows]
++        futs = [lanes[j % n].submit(job, bg, model, inputs[j], rows[j][1].prompt_cache, cap, heads2[j])
++                for j in range(len(rows))]
++        results = [f.result() for f in futs]
++        ms = (time.perf_counter() - started) * 1000
++        LANE_STATS["groups"] += 1
++        LANE_STATS["rows"] += len(rows)
++        LANE_STATS["ms"] += ms
++        g = LANE_STATS["groups"]
++        if g % 200 == 0:
++            log.warning("inkling-kernels: conc lanes: %d lane groups, %.2f requests per group; ms per group: before the forwards "
++                        "(gate read, drafts) %.2f, forwards %.2f, heads + cycles %.2f, between groups %.2f; gate kept %s",
++                        g, LANE_STATS["rows"] / g, LANE_STATS.get("pre", 0) / g, LANE_STATS["ms"] / g,
++                        LANE_STATS.get("post", 0) / g, LANE_STATS.get("gap", 0) / g, dict(sorted(gate_kept.items())))
++        # Each request's head, acceptance and next draft go to a stream of its own on this thread, so
++        # one request's drafter does not queue behind another's on one Metal command queue.
++        if side and len(side_streams) < len(rows):
++            side_streams.extend(mx.new_stream(mx.gpu) for _ in range(len(rows) - len(side_streams)))
++        heads = []
++        for pos, ((index, row), state, (res, thr)) in enumerate(zip(rows, states, results)):
++            logits, hidden, gdn, captured = res
++            ts = None
++            if thr is not None:
++                # the exact head's logits for the same rows, lazy, built on this thread inside an armed
++                # verify scope as head2 builds them: evaluated only if the cycle is redrawn
++                exact = bool(bg._exact_verify_host(model) is not None)
++                bg._set_verify_qmm_armed(not exact, row_exact=bg._row_exact_verify(model))
++                try:
++                    lazy = M._logit_tail_compiled(owner.lm_head(hidden), owner._softcap, owner._vocab_bias)
++                finally:
++                    bg._set_verify_qmm_armed(False)
++                ts = (logits, thr, lazy, float(owner._softcap))
++            heads.append((logits, ts))
++        for pos, ((index, row), state, (res, _thr)) in enumerate(zip(rows, states, results)):
++            bg._set_singleton_mrope_delta(row)
++            _, hidden, gdn, captured = res
++            logits, inject[0] = heads[pos]
++            try:
++                with (mx.stream(side_streams[pos]) if side else contextlib.nullcontext()):
++                    bg._run_verify_cycle_chain(row, state, verify_result=(logits, hidden, gdn, captured),
++                                               verify_ms=ms / len(rows))
++            finally:
++                inject[0] = None
++            replacements[index] = row.prompt_cache
++            batch._token_context[index] = row._token_context[0]
++        LANE_STATS["t_out"] = time.perf_counter()
++        LANE_STATS["post"] = LANE_STATS.get("post", 0.0) + (LANE_STATS["t_out"] - started) * 1000 - ms
++        return True
++
++    M.Model.mtp_shared_verify_rows = lambda self: 64
++    M.Model.mtp_verify_rows_ok = lambda self, row_caches, width: len(row_caches) > 1
++    M.Model.mtp_verify_rows = lambda self, inputs, row_caches: (_ for _ in ()).throw(
++        RuntimeError("inkling-kernels: conc lanes replaces fused_batch._verify_rows_together"))
++    from omlx.patches.mlx_lm_mtp import fused_batch as fb
++
++    fb._verify_rows_together = together
++    log.warning("inkling-kernels: conc lanes: %d verify lanes", n)
+diff --git a/omlx_hook/sitecustomize.py b/omlx_hook/sitecustomize.py
+index d45b09b..9f2065f 100644
+--- a/omlx_hook/sitecustomize.py
++++ b/omlx_hook/sitecustomize.py
+@@ -149,3 +149,13 @@ if int(os.environ.get("INKLING_HEAD2", "0") or 0) > 0:   # two-stage verify LM h
+         import sys
+ 
+         print(f"[inkling-kernels] two-stage head disabled: {exc!r}", file=sys.stderr)
++
++if os.environ.get("INKLING_CONC"):   # concurrent requests keep MTP: slice | lanes:N (conc.py; wave gamma, not live)
++    try:
++        import conc
++
++        conc.install(os.environ["INKLING_CONC"])
++    except Exception as exc:
++        import sys
++
++        print(f"[inkling-kernels] concurrent MTP disabled: {exc!r}", file=sys.stderr)
+diff --git a/tools/concurrent_output_check.py b/tools/concurrent_output_check.py
+new file mode 100644
+index 0000000..aa9b5a2
+--- /dev/null
++++ b/tools/concurrent_output_check.py
+@@ -0,0 +1,79 @@
++#!/usr/bin/env python3
++"""Does a concurrent request change another request's output? (wave gamma, question A; FABLE)
++
++Temperature 0, so each request's output is a function of its forwards alone: prompts A and B each
++alone (twice: the repeat shows what "the same" means on this stack), then A and B together. Reports
++whether each output equals its alone output, and where the first difference is.
++
++  python3 fable_greedy.py LABEL [--tokens 400] [--url http://127.0.0.1:8011]
++"""
++import argparse
++import json
++import os
++import sys
++import threading
++import urllib.request
++
++sys.path.insert(0, os.path.expanduser("bench"))
++import chat_bench as cb  # noqa: E402  (reads the API key file; never printed)
++
++MODEL = "mlx-community--Inkling-2-Mini-oQ4e-mtp"
++
++
++def one(url, prompt, n, res, i):
++    body = {"model": MODEL, "max_tokens": n, "temperature": 0.0,
++            "messages": [{"role": "user", "content": prompt}]}
++    req = urllib.request.Request(url + "/v1/chat/completions", data=json.dumps(body).encode(), method="POST",
++                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {cb.KEY}"})
++    with urllib.request.urlopen(req, timeout=1800) as r:
++        d = json.load(r)
++    msg = d["choices"][0]["message"]
++    res[i] = (msg.get("reasoning_content") or "") + "\n#\n" + (msg.get("content") or "")
++
++
++def diff(a, b):
++    if a == b:
++        return "identical"
++    k = next((j for j, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
++    return f"DIFFERS from character {k} of {len(a)}"
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("label")
++    ap.add_argument("--tokens", type=int, default=400)
++    ap.add_argument("--url", default="http://127.0.0.1:8011")
++    ap.add_argument("--stagger", type=float, default=0.0,
++                    help="seconds between request starts (0: together, so prompts may be prefilled as a batch)")
++    ap.add_argument("--trials", type=int, default=1)
++    a = ap.parse_args()
++    assert ":8000" not in a.url
++    import time
++    names = ["code", "prose", "explain"]
++    alone, again = {}, {}
++    for i, nm in enumerate(names):
++        one(a.url, cb.PROMPTS[nm], a.tokens, alone, i)
++        one(a.url, cb.PROMPTS[nm], a.tokens, again, i)
++        print(f"{a.label} {nm}: alone twice: {diff(alone[i], again[i])}", flush=True)
++    same = total = 0
++    for trial in range(a.trials):
++        for group in ((0, 1), (0, 1, 2)):
++            res = {}
++            th = [threading.Thread(target=one, args=(a.url, cb.PROMPTS[names[i]], a.tokens, res, i)) for i in group]
++            for t in th:
++                t.start()
++                if a.stagger:
++                    time.sleep(a.stagger)
++            for t in th:
++                t.join()
++            for i in group:
++                d = diff(alone[i], res[i])
++                same += d == "identical"
++                total += 1
++                print(f"{a.label} {names[i]}: with {len(group) - 1} other request(s)"
++                      f"{f', starts {a.stagger} s apart' if a.stagger else ''}: {d}", flush=True)
++    print(f"{a.label}: {same} of {total} concurrent outputs identical to the request alone "
++          f"(temperature 0, {a.tokens} tokens, stagger {a.stagger} s)", flush=True)
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/short_request_bench.py b/tools/short_request_bench.py
+new file mode 100644
+index 0000000..a5648ae
+--- /dev/null
++++ b/tools/short_request_bench.py
+@@ -0,0 +1,77 @@
++#!/usr/bin/env python3
++"""A short request issued during long ones (wave gamma, question A; FABLE).
++
++LONG long chat requests (1,024 new tokens, chat_bench prompts) start together; DELAY seconds later a
++short request (a LibreChat-style title, max 24 tokens) starts. Reports the short request's time to
++finish, and the long requests' finish times and aggregate tok/s, per round.
++
++  python3 fable_short.py LABEL [--long 2] [--delay 1.0] [--rounds 3] [--url http://127.0.0.1:8011]
++"""
++import argparse
++import json
++import os
++import sys
++import threading
++import time
++import urllib.request
++
++sys.path.insert(0, os.path.expanduser("bench"))
++import chat_bench as cb  # noqa: E402  (reads the API key file; never printed)
++
++MODEL = "mlx-community--Inkling-2-Mini-oQ4e-mtp"
++TITLE = ("Write a title of at most five words for a conversation that starts with this message. "
++         "Reply with the title only.\n\nHow do I rotate a matrix in place in Python?")
++
++
++def one(url, prompt, max_tokens, res, i, extra=None):
++    body = {"model": MODEL, "max_tokens": max_tokens, "temperature": 1.0, "top_p": 0.95,
++            "messages": [{"role": "user", "content": prompt}]}
++    body.update(extra or {})
++    req = urllib.request.Request(url + "/v1/chat/completions", data=json.dumps(body).encode(), method="POST",
++                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {cb.KEY}"})
++    t0 = time.time()
++    with urllib.request.urlopen(req, timeout=1800) as r:
++        d = json.load(r)
++    u = d.get("usage", {})
++    msg = d["choices"][0]["message"]
++    res[i] = {"s": time.time() - t0, "tokens": u.get("completion_tokens", 0),
++              "tps": u.get("generation_tokens_per_second"),
++              "text": ((msg.get("reasoning_content") or "") + (msg.get("content") or ""))[:80]}
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("label")
++    ap.add_argument("--long", type=int, default=2)
++    ap.add_argument("--delay", type=float, default=1.0)
++    ap.add_argument("--rounds", type=int, default=3)
++    ap.add_argument("--url", default="http://127.0.0.1:8011")
++    a = ap.parse_args()
++    assert ":8000" not in a.url, "production is never driven by research tools"
++    names = ["code", "prose", "explain"]
++    one(a.url, cb.PROMPTS["code"], 64, {}, 0)   # warm-up
++    alone = {}
++    one(a.url, TITLE, 24, alone, 0)
++    print(f"{a.label} short request alone: {alone[0]['s']:.2f} s ({alone[0]['tokens']} tokens)", flush=True)
++    for rnd in range(a.rounds):
++        res = {}
++        th = [threading.Thread(target=one, args=(a.url, cb.PROMPTS[names[(i + rnd) % 3]], 1024, res, i))
++              for i in range(a.long)]
++        t0 = time.time()
++        for t in th:
++            t.start()
++        time.sleep(a.delay)
++        short = threading.Thread(target=one, args=(a.url, TITLE, 24, res, "short"))
++        short.start()
++        for t in th + [short]:
++            t.join()
++        wall = time.time() - t0
++        longs = [res[i] for i in range(a.long)]
++        print(f"{a.label} long={a.long} round {rnd}: short request done in {res['short']['s']:.2f} s "
++              f"({res['short']['tokens']} tokens); long requests done at "
++              f"{', '.join(f'{r['s']:.1f}' for r in longs)} s, {sum(r['tokens'] for r in longs) / wall:.0f} tok/s "
++              f"aggregate, per stream {sum(r['tps'] or 0 for r in longs) / a.long:.0f}", flush=True)
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.56.1
+

@@ -1,0 +1,11 @@
+# E79 live: production check after enabling INKLING_PROJ_FUSE=1 (4 Dec), wall-clock aggregate, prefill included
+# previous check (E78): 1 request 191 / 206, 8 311 / 316, 16 408 / 421, 32 493 / 489
+1 requests pass 0: 1024 tokens in 5.3 s, 194.9 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 5.2 s, 197.6 tok/s aggregate (prefill included)
+8 requests pass 0: 8192 tokens in 26.1 s, 313.5 tok/s aggregate (prefill included)
+8 requests pass 1: 8102 tokens in 25.4 s, 319.3 tok/s aggregate (prefill included)
+16 requests pass 0: 16372 tokens in 38.7 s, 422.8 tok/s aggregate (prefill included)
+16 requests pass 1: 16379 tokens in 38.4 s, 426.1 tok/s aggregate (prefill included)
+32 requests pass 0: 32678 tokens in 66.2 s, 493.3 tok/s aggregate (prefill included)
+32 requests pass 1: 32768 tokens in 65.2 s, 502.6 tok/s aggregate (prefill included)
+# no tracebacks; AGXResource 35,225 right after the 32-request passes, 22,614 a minute later (pool released); production RSS 16.7 GB

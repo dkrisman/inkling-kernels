@@ -1,0 +1,30 @@
+3461 shadowed cycles, 10370 rows, 1 server runs, 6 requests; rows per cycle 2/3/4: 1050/1374/1037
+
+== shadow head: exact head again (control)
+            cycles  outcome differs                rate (95% interval)  packet differs    rows  nucleus changed  moved mass/row  inexact kept  dense
+all           3461                0      0.00e+00 (0.0e+00 to 1.1e-03)               0   10370        0 (0.00%)        0.00e+00             0      0
+code           394                0      0.00e+00 (0.0e+00 to 9.3e-03)               0    1310        0 (0.00%)        0.00e+00             0      0
+edit          1462                0      0.00e+00 (0.0e+00 to 2.5e-03)               0    4624        0 (0.00%)        0.00e+00             0      0
+explain        527                0      0.00e+00 (0.0e+00 to 7.0e-03)               0    1440        0 (0.00%)        0.00e+00             0      0
+longctx        526                0      0.00e+00 (0.0e+00 to 7.0e-03)               0    1487        0 (0.00%)        0.00e+00             0      0
+prose          541                0      0.00e+00 (0.0e+00 to 6.8e-03)               0    1472        0 (0.00%)        0.00e+00             0      0
+warm-up         11                0      0.00e+00 (0.0e+00 to 3.3e-01)               0      37        0 (0.00%)        0.00e+00             0      0
+2 rows        1050                0      0.00e+00 (0.0e+00 to 3.5e-03)               0    2100        0 (0.00%)        0.00e+00             0      0
+3 rows        1374                0      0.00e+00 (0.0e+00 to 2.7e-03)               0    4122        0 (0.00%)        0.00e+00             0      0
+4 rows        1037                0      0.00e+00 (0.0e+00 to 3.5e-03)               0    4148        0 (0.00%)        0.00e+00             0      0
+   sanity: logits that differ from the live head's, per row: 0 of the vocabulary
+
+== shadow head: two-stage, about 4096 exact tokens per row
+            cycles  outcome differs                rate (95% interval)  packet differs    rows  nucleus changed  moved mass/row  inexact kept  dense
+all           3461                0      0.00e+00 (0.0e+00 to 1.1e-03)               0   10370        0 (0.00%)        0.00e+00             0      0
+code           394                0      0.00e+00 (0.0e+00 to 9.3e-03)               0    1310        0 (0.00%)        0.00e+00             0      0
+edit          1462                0      0.00e+00 (0.0e+00 to 2.5e-03)               0    4624        0 (0.00%)        0.00e+00             0      0
+explain        527                0      0.00e+00 (0.0e+00 to 7.0e-03)               0    1440        0 (0.00%)        0.00e+00             0      0
+longctx        526                0      0.00e+00 (0.0e+00 to 7.0e-03)               0    1487        0 (0.00%)        0.00e+00             0      0
+prose          541                0      0.00e+00 (0.0e+00 to 6.8e-03)               0    1472        0 (0.00%)        0.00e+00             0      0
+warm-up         11                0      0.00e+00 (0.0e+00 to 3.3e-01)               0      37        0 (0.00%)        0.00e+00             0      0
+2 rows        1050                0      0.00e+00 (0.0e+00 to 3.5e-03)               0    2100        0 (0.00%)        0.00e+00             0      0
+3 rows        1374                0      0.00e+00 (0.0e+00 to 2.7e-03)               0    4122        0 (0.00%)        0.00e+00             0      0
+4 rows        1037                0      0.00e+00 (0.0e+00 to 3.5e-03)               0    4148        0 (0.00%)        0.00e+00             0      0
+   sanity: logits that differ from the live head's, per row: 179998 of the vocabulary
+   certificate: 3461 cycles; a kept token off the exact logit in 0; certificate failed in 0 (0.00e+00 per cycle), of them without such a token 0; such a token with the certificate holding 0; packets that would be used 3461, outcome differs in 0

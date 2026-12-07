@@ -1,0 +1,542 @@
+[
+ {
+  "file": "ablate.py",
+  "line": 27,
+  "target": "omlx.patches.inkling2.model.Inkling2MoE.__call__"
+ },
+ {
+  "file": "ablate.py",
+  "line": 33,
+  "target": "omlx.patches.inkling2.model.Inkling2MoE.__call__"
+ },
+ {
+  "file": "ablate.py",
+  "line": 41,
+  "target": "omlx.patches.inkling2.model.Inkling2MoE.__call__"
+ },
+ {
+  "file": "ablate.py",
+  "line": 43,
+  "target": "omlx.patches.inkling2.kernels.banded_sink_attention"
+ },
+ {
+  "file": "ablate.py",
+  "line": 45,
+  "target": "omlx.patches.inkling2.model.AttnResQuery.__call__"
+ },
+ {
+  "file": "ablate.py",
+  "line": 48,
+  "target": "omlx.patches.inkling2.model._mix_messages"
+ },
+ {
+  "file": "ablate.py",
+  "line": 55,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer.__call__"
+ },
+ {
+  "file": "ablate.py",
+  "line": 64,
+  "target": "omlx.patches.inkling2.kernels.short_conv"
+ },
+ {
+  "file": "ablate.py",
+  "line": 69,
+  "target": "omlx.patches.inkling2.kernels.dynamic_conv"
+ },
+ {
+  "file": "ablate.py",
+  "line": 71,
+  "target": "omlx.patches.inkling2.model.Model.logits_from_hidden"
+ },
+ {
+  "file": "accept.py",
+  "line": 512,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._verify_stochastic"
+ },
+ {
+  "file": "accept.py",
+  "line": 513,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify"
+ },
+ {
+  "file": "attn.py",
+  "line": 169,
+  "target": "omlx.patches.inkling2.kernels._decode_attention"
+ },
+ {
+  "file": "attnfuse.py",
+  "line": 525,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer.__call__"
+ },
+ {
+  "file": "attnres.py",
+  "line": 191,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer._post"
+ },
+ {
+  "file": "chaincost.py",
+  "line": 230,
+  "target": "omlx.custom_kernels.attention.fast.sdpa_decode"
+ },
+ {
+  "file": "chaincost.py",
+  "line": 247,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer.__call__"
+ },
+ {
+  "file": "copyk.py",
+  "line": 80,
+  "target": "omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.propose"
+ },
+ {
+  "file": "copyk.py",
+  "line": 115,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._context_copy_drafts"
+ },
+ {
+  "file": "copyk.py",
+  "line": 129,
+  "target": "omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.observe"
+ },
+ {
+  "file": "copyk.py",
+  "line": 145,
+  "target": "omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.extend"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 268,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer.__call__"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 308,
+  "target": "omlx.speculative.dflash.selection.q_arrays"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 355,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 383,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._call_backbone_captured"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 419,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._verify_stochastic"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 420,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 437,
+  "target": "omlx.patches.inkling2.model.Model.mtp_partial_rollback"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 295,
+  "target": "omlx.speculative.dflash.drafter.DFlashDrafter._proposal_count"
+ },
+ {
+  "file": "depthgate.py",
+  "line": 457,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._log_mtp_stats"
+ },
+ {
+  "file": "draft_bench.py",
+  "line": 59,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._is_greedy"
+ },
+ {
+  "file": "draftfuse.py",
+  "line": 359,
+  "target": "omlx.speculative.dflash.drafter.DFlashDrafter.predraft"
+ },
+ {
+  "file": "draftfuse.py",
+  "line": 361,
+  "target": "omlx.speculative.dflash.drafter.DFlashDrafter.draft"
+ },
+ {
+  "file": "draftfuse.py",
+  "line": 375,
+  "target": "omlx.patches.inkling2.dspark.Inkling2DSparkModel._logits"
+ },
+ {
+  "file": "draftfuse.py",
+  "line": 377,
+  "target": "omlx.speculative.dflash.selection.select_markov"
+ },
+ {
+  "file": "draftfuse.py",
+  "line": 406,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._verify_stochastic"
+ },
+ {
+  "file": "draftfuse.py",
+  "line": 407,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify"
+ },
+ {
+  "file": "draftshort.py",
+  "line": 255,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain"
+ },
+ {
+  "file": "draftw.py",
+  "line": 59,
+  "target": "omlx.patches.inkling2.dspark.load_inkling2_dspark_model"
+ },
+ {
+  "file": "draftw.py",
+  "line": 107,
+  "target": "omlx.patches.inkling2.dspark.wrap_inkling2_dspark"
+ },
+ {
+  "file": "draftw.py",
+  "line": 125,
+  "target": "omlx.speculative.dflash.drafter.DFlashDrafter.bind_uid"
+ },
+ {
+  "file": "draftw.py",
+  "line": 141,
+  "target": "omlx.speculative.dflash.drafter.DFlashDrafter._draft_batched"
+ },
+ {
+  "file": "draftw.py",
+  "line": 50,
+  "target": "omlx.patches.inkling2.dspark.DRAFT_FILENAME"
+ },
+ {
+  "file": "draftw.py",
+  "line": 54,
+  "target": "omlx.patches.inkling2.dspark.DRAFT_FILENAME"
+ },
+ {
+  "file": "fastpath.py",
+  "line": 1163,
+  "target": "omlx.patches.inkling2.model.Inkling2TextModel.__call__"
+ },
+ {
+  "file": "fullproj.py",
+  "line": 303,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer._pre"
+ },
+ {
+  "file": "head2.py",
+  "line": 534,
+  "target": "omlx.patches.inkling2.model.Model.logits_from_hidden"
+ },
+ {
+  "file": "head2.py",
+  "line": 590,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify"
+ },
+ {
+  "file": "head2.py",
+  "line": 604,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._predraft"
+ },
+ {
+  "file": "head2.py",
+  "line": 617,
+  "target": "omlx.speculative.dflash.drafter.DFlashDrafter.adopt_predraft"
+ },
+ {
+  "file": "head2.py",
+  "line": 628,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain"
+ },
+ {
+  "file": "head2.py",
+  "line": 647,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._log_mtp_stats"
+ },
+ {
+  "file": "loopmix.py",
+  "line": 424,
+  "target": "omlx.patches.inkling2.model._mix_messages"
+ },
+ {
+  "file": "loopmsg.py",
+  "line": 167,
+  "target": "omlx.patches.inkling2.model.AttnResQuery.__call__"
+ },
+ {
+  "file": "loopmsg.py",
+  "line": 168,
+  "target": "omlx.patches.inkling2.model.AttnResQuery._ik_loopmsg"
+ },
+ {
+  "file": "loopmsg.py",
+  "line": 169,
+  "target": "omlx.patches.inkling2.model.AttnResQuery._ik_tables"
+ },
+ {
+  "file": "moe.py",
+  "line": 1573,
+  "target": "omlx.patches.inkling2.model.Inkling2MoE.__call__"
+ },
+ {
+  "file": "moe_bench.py",
+  "line": 77,
+  "target": "omlx.patches.inkling2.model.Inkling2MoE.__call__"
+ },
+ {
+  "file": "moe_bench.py",
+  "line": 86,
+  "target": "omlx.patches.inkling2.model.Inkling2MoE.__call__"
+ },
+ {
+  "file": "overlap.py",
+  "line": 52,
+  "target": "omlx.patches.inkling2.model.Inkling2TextModel.cache_layout"
+ },
+ {
+  "file": "overlap.py",
+  "line": 65,
+  "target": "omlx.patches.inkling2.model.Inkling2TextModel.visit_caches"
+ },
+ {
+  "file": "overlap.py",
+  "line": 100,
+  "target": "omlx.patches.inkling2.model.Model.mtp_partial_rollback"
+ },
+ {
+  "file": "overlap.py",
+  "line": 109,
+  "target": "omlx.patches.inkling2.model.Model._omlx_mtp_row_exact_verify"
+ },
+ {
+  "file": "overlap.py",
+  "line": 174,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer.__call__"
+ },
+ {
+  "file": "overlap.py",
+  "line": 176,
+  "target": "omlx.patches.inkling2.model.Inkling2TextModel.__call__"
+ },
+ {
+  "file": "postmix.py",
+  "line": 759,
+  "target": "omlx.patches.inkling2.kernels._ATTN_RES_TG"
+ },
+ {
+  "file": "postmix.py",
+  "line": 762,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer._post"
+ },
+ {
+  "file": "postproj.py",
+  "line": 171,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer._post"
+ },
+ {
+  "file": "preproj.py",
+  "line": 615,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer._pre"
+ },
+ {
+  "file": "probe_cost.py",
+  "line": 135,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer.__call__"
+ },
+ {
+  "file": "replaycap.py",
+  "line": 201,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._verify_stochastic"
+ },
+ {
+  "file": "replaycap.py",
+  "line": 202,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify"
+ },
+ {
+  "file": "replaycap.py",
+  "line": 273,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._resolve_mtp_chain_depth"
+ },
+ {
+  "file": "replaycap.py",
+  "line": 274,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._drafter_for"
+ },
+ {
+  "file": "replaycap.py",
+  "line": 292,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer.__call__"
+ },
+ {
+  "file": "replaycap.py",
+  "line": 218,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._call_backbone_captured"
+ },
+ {
+  "file": "replaycap.py",
+  "line": 229,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain"
+ },
+ {
+  "file": "route.py",
+  "line": 241,
+  "target": "omlx.patches.inkling2.model.Inkling2Layer._post"
+ },
+ {
+  "file": "vattn.py",
+  "line": 293,
+  "target": "omlx.patches.inkling2.kernels.banded_sink_attention"
+ },
+ {
+  "file": "vattn2.py",
+  "line": 237,
+  "target": "omlx.patches.inkling2.model.Inkling2Attention.attend"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 47,
+  "target": "omlx.patches.inkling2.model.Model._omlx_drafter_single_row"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 48,
+  "target": "omlx.patches.inkling2.model.Model._omlx_mtp_independent_verify"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 58,
+  "target": "omlx.patches.inkling2.model.Inkling2TextModel.__call__"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 103,
+  "target": "omlx.patches.mlx_lm_mtp.batch_policy.BatchPolicy.observe_mtp"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 104,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._clip_block_drafts"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 105,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._clip_to_shared_window"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 106,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_batched"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 107,
+  "target": "omlx.patches.mlx_lm_mtp.fused_batch.advance"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 185,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._replace_cache_rows"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 186,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._prepare_mtp_batch_state_for_next"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 187,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_batched"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 188,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._reconcile_mtp_batch_to_standard"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 189,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._drop_mtp_batch_state"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 405,
+  "target": "omlx.patches.inkling2.model.Model.mtp_shared_verify_rows"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 406,
+  "target": "omlx.patches.inkling2.model.Model.mtp_verify_rows_ok"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 407,
+  "target": "omlx.patches.inkling2.model.Model.mtp_verify_rows"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 411,
+  "target": "omlx.patches.mlx_lm_mtp.fused_batch._verify_rows_together"
+ },
+ {
+  "file": "omlx_hook/conc.py",
+  "line": 299,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._verify_stochastic"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 57,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._call_backbone_captured"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 154,
+  "target": "omlx.patches.inkling2.model.Model.mtp_partial_rollback"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 155,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 156,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 157,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._call_backbone_captured"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 241,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 308,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._call_backbone_captured"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 309,
+  "target": "omlx.patches.mlx_lm_mtp.batch_generator._chain_next_drafts"
+ },
+ {
+  "file": "omlx_hook/cycle_probe.py",
+  "line": 328,
+  "target": "omlx.speculative.dflash.drafter.DFlashDrafter.predraft"
+ },
+ {
+  "file": "omlx_hook/inkling_hook.py",
+  "line": 27,
+  "target": "omlx.patches.inkling2.model.Inkling2TextModel.__call__"
+ }
+]

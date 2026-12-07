@@ -1,0 +1,42 @@
+# E86: re-tests after E83-E85 (2026-12-04): depth 3 in batched steps, and the 32-request cap
+# side servers on production settings (incl. E85); logs in ~/src/inkling-research/retest-e86
+
+## INKLING_CONC_BATCH_DEPTH=3 (E67's switch), research/batched/server_arms.sh, interleaved, 2 rounds per arm
+base-a n=8 round 0: wall 22.4 s, aggregate 365.6 tok/s, per stream 49.4 tok/s, distinct-4 min 0.99
+base-a n=16 round 0: wall 29.3 s, aggregate 560.0 tok/s, per stream 38.5 tok/s, distinct-4 min 0.97
+base-a n=32 round 0: wall 47.1 s, aggregate 695.3 tok/s, per stream 24.7 tok/s, distinct-4 min 0.96
+base-a n=8 round 1: wall 22.2 s, aggregate 368.5 tok/s, per stream 49.8 tok/s, distinct-4 min 0.98
+base-a n=16 round 1: wall 29.9 s, aggregate 548.8 tok/s, per stream 37.9 tok/s, distinct-4 min 0.97
+base-a n=32 round 1: wall 47.8 s, aggregate 685.6 tok/s, per stream 24.6 tok/s, distinct-4 min 0.93
+d3-a n=8 round 0: wall 23.1 s, aggregate 354.8 tok/s, per stream 47.5 tok/s, distinct-4 min 0.97
+d3-a n=16 round 0: wall 30.1 s, aggregate 544.3 tok/s, per stream 37.9 tok/s, distinct-4 min 0.98
+d3-a n=32 round 0: wall 47.6 s, aggregate 688.6 tok/s, per stream 24.4 tok/s, distinct-4 min 0.97
+d3-a n=8 round 1: wall 22.4 s, aggregate 366.2 tok/s, per stream 48.9 tok/s, distinct-4 min 0.98
+d3-a n=16 round 1: wall 29.4 s, aggregate 556.9 tok/s, per stream 37.9 tok/s, distinct-4 min 0.98
+d3-a n=32 round 1: wall 47.0 s, aggregate 696.8 tok/s, per stream 24.6 tok/s, distinct-4 min 0.97
+base-b n=8 round 0: wall 22.4 s, aggregate 365.0 tok/s, per stream 49.3 tok/s, distinct-4 min 0.92
+base-b n=16 round 0: wall 29.9 s, aggregate 548.5 tok/s, per stream 38.1 tok/s, distinct-4 min 0.98
+base-b n=32 round 0: wall 46.9 s, aggregate 699.3 tok/s, per stream 24.7 tok/s, distinct-4 min 0.96
+base-b n=8 round 1: wall 22.0 s, aggregate 372.1 tok/s, per stream 49.4 tok/s, distinct-4 min 0.98
+base-b n=16 round 1: wall 29.8 s, aggregate 549.3 tok/s, per stream 37.7 tok/s, distinct-4 min 0.94
+base-b n=32 round 1: wall 47.4 s, aggregate 690.8 tok/s, per stream 24.5 tok/s, distinct-4 min 0.97
+d3-b n=8 round 0: wall 22.8 s, aggregate 359.7 tok/s, per stream 49.5 tok/s, distinct-4 min 0.96
+d3-b n=16 round 0: wall 29.2 s, aggregate 560.7 tok/s, per stream 38.1 tok/s, distinct-4 min 0.91
+d3-b n=32 round 0: wall 48.4 s, aggregate 676.7 tok/s, per stream 24.2 tok/s, distinct-4 min 0.98
+d3-b n=8 round 1: wall 21.6 s, aggregate 380.1 tok/s, per stream 49.9 tok/s, distinct-4 min 0.97
+d3-b n=16 round 1: wall 29.6 s, aggregate 553.7 tok/s, per stream 38.1 tok/s, distinct-4 min 0.98
+d3-b n=32 round 1: wall 47.8 s, aggregate 685.5 tok/s, per stream 24.5 tok/s, distinct-4 min 0.98
+means: 8 requests 367.8 -> 365.2 (-0.7%), 16 551.6 -> 553.9 (+0.4%), 32 692.8 -> 686.9 (-0.8%)
+side-base-a.log: tracebacks 0; accept kernel misses 1 of 54000 (0.00%); accepted 1.060 of 2.00 drafts per cycle (2.060 tokens per cycle)
+side-base-b.log: tracebacks 0; accept kernel misses 5 of 54000 (0.01%); accepted 1.063 of 2.00 drafts per cycle (2.063 tokens per cycle)
+side-d3-a.log: tracebacks 0; accept kernel misses 2 of 54000 (0.00%); accepted 1.076 of 2.08 drafts per cycle (2.076 tokens per cycle)
+side-d3-b.log: tracebacks 0; accept kernel misses 0 of 54000 (0.00%); accepted 1.073 of 2.08 drafts per cycle (2.073 tokens per cycle)
+
+## cap 64 (scheduler.max_concurrent_requests in a side data folder copy, side-bases/cap64-e86), 2 rounds
+e86-cap64 n=32 round 0: wall 49.5 s, aggregate 661.8 tok/s, per stream 23.9 tok/s, distinct-4 min 0.98
+e86-cap64 n=48 round 0: wall 71.9 s, aggregate 684.0 tok/s, per stream 16.6 tok/s, distinct-4 min 0.95
+e86-cap64 n=64 round 0: wall 95.5 s, aggregate 686.2 tok/s, per stream 12.7 tok/s, distinct-4 min 0.95
+e86-cap64 n=32 round 1: wall 46.9 s, aggregate 699.2 tok/s, per stream 24.6 tok/s, distinct-4 min 0.94
+e86-cap64 n=48 round 1: wall 71.7 s, aggregate 685.7 tok/s, per stream 16.6 tok/s, distinct-4 min 0.98
+e86-cap64 n=64 round 1: wall 94.3 s, aggregate 695.0 tok/s, per stream 12.9 tok/s, distinct-4 min 0.90
+means: 32 requests 680.5, 48 684.9, 64 690.6 tok/s (per stream 24.3 / 16.6 / 12.8); no tracebacks

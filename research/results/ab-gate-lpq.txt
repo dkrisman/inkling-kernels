@@ -1,0 +1,27 @@
+# tools/ab_analyze.py and tools/ab_adjust.py on ~/src/inkling-research/ab-gate-lpq (base)
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code     12   202.1 ± 2.0    2.405 ±0.030    11.89 ±0.03      3.2
+base      prose    12   179.3 ± 1.7    2.020 ±0.022    11.26 ±0.02      1.2
+base      explain  12   171.7 ± 1.7    1.936 ±0.024    11.27 ±0.03      0.2
+base      longctx  12   158.4 ± 1.5    1.946 ±0.022    12.27 ±0.06      2.2
+lpq       code     12   205.9 ± 1.9    2.501 ±0.035    12.13 ±0.06      7.4
+lpq       prose    12   179.6 ± 1.1    2.034 ±0.015    11.31 ±0.02      1.3
+lpq       explain  12   174.9 ± 1.6    1.990 ±0.024    11.37 ±0.05      0.8
+lpq       longctx  12   158.2 ± 1.4    1.953 ±0.020    12.33 ±0.03      1.3
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  lpq: tok/s +0.95% ±0.66  (code +1.9, prose +0.2, explain +1.9, longctx -0.2)
+            tok/cycle +1.95% ±0.83  (code +4.0, prose +0.7, explain +2.8, longctx +0.4)
+            ms/cycle +0.99% ±0.25  (code +2.1, prose +0.5, explain +0.9, longctx +0.5)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  base: 34 / 45 / 22%  (23827 cycles)
+  lpq: 35 / 36 / 29%  (23355 cycles)
+
+96 requests, 2 arms, residual sd 0.029 ms/cycle (kept-depth shares from the gate log)
+  covariate s1                 -1.347 ±0.121 ms/cycle per unit
+  covariate s3                 +1.207 ±0.122 ms/cycle per unit
+  covariate copy drafts/cycle  +3.131 ±1.793 ms/cycle per unit
+  covariate copy cycles/cycle  -13.784 ±12.394 ms/cycle per unit
+arm effects on ms per cycle against base (adjusted | unadjusted mean of per-prompt differences):
+  lpq        +0.007 ±0.012 ms  (+0.06% ±0.10)   | unadjusted +0.116 ms

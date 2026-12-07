@@ -1,0 +1,40 @@
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+300 verify rows (100 blocks x 3 rows at 1024+ context, 102 distinct positions), vocabulary 201024
+screen: 4-bit copy of the head; the head's output is mlx.core.bfloat16, the logits after the tail mlx.core.float32
+4-bit screen vs exact logits: rms error 0.342 nats, p99 |error| 0.909, max 2.167; exact logit sd per row 5.41; banned tokens 966
+equal logits: the 64 likeliest tokens of a row hold a median of 39 distinct values; in 36.7% of rows a cut by position falls inside a group of equal logits
+exact nucleus size (ties rule): median 19, p90 169, max 2351
+exact nucleus size (order rule): median 19, p90 161, max 2299
+deepest screen rank of an exact-nucleus token: median 20, p99 797, max 3383
+two-stage head: exact logits for the top M of the screen, screen logits for the rest
+-- top-p as oMLX applies it (equal logits share one fate)
+     M    miss  cutoff  moved mass       max   TV mean    TV max
+   256   7.00%  23.33%    7.50e-04  8.05e-03  1.01e-03  3.03e-02
+  1024   1.00%   4.00%    1.36e-04  7.98e-03  1.79e-04  1.23e-02
+  4096   0.00%   0.67%    1.56e-05  2.74e-03  1.56e-05  2.74e-03
+ 16384   0.00%   0.00%    0.00e+00  0.00e+00  3.59e-17  1.52e-16
+-- top-p cut by position in a sort (this script's first version; not the server's rule)
+     M    miss  cutoff  moved mass       max   TV mean    TV max
+   256   7.00%  43.00%    1.28e-03  1.27e-02  1.25e-03  3.01e-02
+  1024   1.00%  37.33%    9.03e-04  1.82e-02  6.00e-04  1.22e-02
+  4096   0.00%  31.33%    9.13e-04  1.82e-02  4.66e-04  9.08e-03
+ 16384   0.00%  32.00%    1.13e-03  1.82e-02  5.63e-04  9.08e-03
+-- unfiltered distributions (top-p off)
+     M  full KL mean       max  full TV mean       max  |dlogZ| max
+   256      4.05e-04  7.21e-03      1.60e-03  3.02e-02     1.39e-02
+  1024      1.16e-04  3.29e-03      4.21e-04  1.33e-02     5.78e-03
+  4096      1.51e-05  8.23e-04      5.09e-05  2.99e-03     1.31e-03
+ 16384      5.08e-07  4.08e-05      1.54e-06  1.26e-04     5.04e-05
+check against oMLX's apply_top_p on the exact logits: the ties rule gives the same nucleus in 100.0% of rows, the order rule in 63.3%
+oMLX's apply_top_p, exact head vs two-stage at M = 4096: the nucleus differs in 2 of 300 rows (0.67%)
+oMLX's apply_top_p, exact head vs two-stage at M = 16384: the nucleus differs in 0 of 300 rows (0.00%)
+for scale, the screen alone as the head: full KL mean 3.57e-03, filtered TV mean (ties rule) 2.30e-02; the live kernel stack against stock is KL 1.4e-3 (check_logits.py)

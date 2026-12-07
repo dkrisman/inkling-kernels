@@ -1,0 +1,27 @@
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+live      code          12   203.4 ± 2.2    2.453 ±0.036    12.04 ±0.05      4.2
+live      code_fix      12   230.3 ± 3.1    2.905 ±0.053    12.59 ±0.06     14.7
+live      code_go       12   218.0 ± 2.4    2.673 ±0.038    12.24 ±0.04      1.6
+live      code_refactor 12   201.6 ± 2.7    2.422 ±0.043    12.00 ±0.06      6.8
+live      code_rust     12   203.9 ± 1.9    2.433 ±0.026    11.92 ±0.02      1.6
+live      code_sh       12   199.5 ± 2.2    2.387 ±0.030    11.95 ±0.03      1.4
+live      code_sql      12   210.9 ± 2.9    2.571 ±0.042    12.17 ±0.04      1.6
+live      code_ts       12   222.4 ± 3.8    2.739 ±0.062    12.29 ±0.08     12.5
+t4        code          12   205.2 ± 2.2    2.443 ±0.034    11.89 ±0.04      3.2
+t4        code_fix      12   228.0 ± 4.4    2.841 ±0.073    12.43 ±0.09     13.9
+t4        code_go       12   215.1 ± 3.1    2.607 ±0.049    12.10 ±0.06      1.9
+t4        code_refactor 12   201.4 ± 3.2    2.398 ±0.044    11.89 ±0.05      5.7
+t4        code_rust     12   206.5 ± 1.6    2.462 ±0.024    11.91 ±0.03      3.4
+t4        code_sh       12   204.6 ± 2.0    2.431 ±0.032    11.87 ±0.05      3.4
+t4        code_sql      12   207.8 ± 2.4    2.496 ±0.042    11.99 ±0.07      2.0
+t4        code_ts       12   224.1 ± 5.1    2.728 ±0.083    12.14 ±0.10     11.8
+
+vs live (mean of per-prompt ratios; ± is the propagated standard error):
+  t4: tok/s +0.19% ±0.69  (code +0.9, code_fix -1.0, code_go -1.4, code_refactor -0.1, code_rust +1.3, code_sh +2.5, code_sql -1.5, code_ts +0.8)
+            tok/cycle -0.80% ±0.89  (code -0.4, code_fix -2.2, code_go -2.5, code_refactor -1.0, code_rust +1.2, code_sh +1.8, code_sql -2.9, code_ts -0.4)
+            ms/cycle -1.01% ±0.24  (code -1.2, code_fix -1.2, code_go -1.2, code_refactor -0.9, code_rust -0.1, code_sh -0.7, code_sql -1.5, code_ts -1.2)
+  t4, code suite (8 prompts): tok/s +0.19% ±0.69  (code +0.9, code_fix -1.0, code_go -1.4, code_refactor -0.1, code_rust +1.3, code_sh +2.5, code_sql -1.5, code_ts +0.8)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  live: 18 / 31 / 52%  (37979 cycles)
+  t4: 19 / 31 / 50%  (38313 cycles)

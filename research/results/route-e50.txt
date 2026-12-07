@@ -1,0 +1,27 @@
+# E50: routing on/off, 0.8.3 vs 0.8.4 (greedy, clean data folders) and sampled A/B on 0.8.4
+== sampled A/B on 0.8.4, longctx
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+noroute   longctx       12   159.4 ± 1.2    1.965 ±0.017    12.32 ±0.03      2.3
+route     longctx       12   158.2 ± 1.3    1.976 ±0.013    12.48 ±0.10      1.6
+
+vs noroute (mean of per-prompt ratios; ± is the propagated standard error):
+  route: tok/s -0.74% ±1.09  (longctx -0.7)
+            tok/cycle +0.56% ±1.10  (longctx +0.6)
+            ms/cycle +1.36% ±0.83  (longctx +1.4)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  noroute: 35 / 37 / 28%  (6253 cycles)
+  route: 31 / 37 / 33%  (6227 cycles)
+== sampled A/B on 0.8.4, edit
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+noroute   edit           8   224.8 ± 6.3    3.089 ±0.173    13.67 ±0.37     95.5
+route     edit           8   225.7 ± 3.4    3.094 ±0.102    13.68 ±0.26    106.0
+
+vs noroute (mean of per-prompt ratios; ± is the propagated standard error):
+  route: tok/s +0.43% ±3.20  (edit +0.4)
+            tok/cycle +0.16% ±6.49  (edit +0.2)
+            ms/cycle +0.08% ±3.32  (edit +0.1)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  noroute: 15 / 24 / 61%  (10077 cycles)
+  route: 12 / 20 / 68%  (9837 cycles)

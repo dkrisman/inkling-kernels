@@ -1,0 +1,63 @@
+#!/bin/bash
+# oMLX 0.8.5 (or 0.8.4) with the inkling-kernels hook: the configuration every published number was measured with
+# (on 0.8.5).
+#   OMLX_BIN=~/omlx-0.8.5/bin/omlx examples/omlx-inkling.sh [extra omlx serve arguments]
+# Unset INKLING_KERNELS (or drop the PYTHONPATH line) to run stock oMLX. Every switch below is
+# described in README.md and, with its measurement, in NOTES.md.
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+OMLX_BIN=${OMLX_BIN:-$(command -v omlx)}
+WEIGHTS=${INKLING_WEIGHTS:-$HOME/models-intuit}
+
+# The hook: omlx_hook/sitecustomize.py runs at interpreter start and patches oMLX on each Inkling
+# model's first forward.
+export PYTHONPATH="$REPO/omlx_hook${PYTHONPATH:+:$PYTHONPATH}"
+
+# Verify-forward kernels (batch 1, blocks of up to 16 rows; anything else falls back to oMLX's own path).
+export INKLING_KERNELS="loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap"
+export INKLING_MOE_DD=x INKLING_MOE_FAST=1 INKLING_MOE_DD_FAST=1 INKLING_MOE_K1N=1 INKLING_MOE_K1G=2
+export INKLING_MOE_K2E_HALF=4 INKLING_MOE_K1G_V2=1 INKLING_MOE_K2E_V3=1
+export INKLING_PREPROJ_A2=1 INKLING_FULLPROJ_A2=3 INKLING_POSTMIX_OPROJ=1 INKLING_POSTMIX_PR_BF16=1
+export INKLING_ATTNFUSE_ATTN=omlx INKLING_VATTN_ATTN=omlx INKLING_ATTNFUSE_EPI2_SP=4 INKLING_ATTNFUSE_EPI2_TG=256
+export INKLING_LOOPMIX_UPS=4 INKLING_LOOPMIX_UPS_MODE=t INKLING_LAYER0_FUSE=1 INKLING_HOST_DIET=1
+export INKLING_OVERLAP_EARLY=1,2
+
+# The speculative cycle: drafter tail, exact acceptance kernels, two-stage LM head, per-cycle depth gate.
+export INKLING_DRAFT="fuse,head4,fold8,layers4,accept" INKLING_ACCEPT_BLOCK=1 INKLING_HEAD2=4096
+export INKLING_GATE=full INKLING_GATE_SCORE=lpq INKLING_GATE_HMAX=2.78 INKLING_GATE_H3MAX=2.23
+export INKLING_COPY_K=7
+export INKLING_DRAFT_SHORTLIST="$REPO/data/draft-shortlist-32768.npy"
+
+# Drafter checkpoint, used only if present (README: where to get it). One checkpoint for every prompt.
+_d="$WEIGHTS/Inkling-2-Mini-dspark-long-algr/long_trunk.safetensors"
+[ -f "$_d" ] && export INKLING_DSPARK_WEIGHTS="Inkling-2-Mini=$_d"
+
+# Concurrent requests: each request's whole cycle on one of eight lane threads, up to 2 cycles per step; 4+
+# requests verify together in shared forwards (each on its own cache), groups taking turns;
+# from 5 requests, oMLX's own batched MTP, with mid-sized batches' experts padded onto its
+# batched path.
+export INKLING_CONC=cycles:8:2 INKLING_CONC_SHARED=4 INKLING_CONC_BATCH=5 INKLING_EXPERT_PAD=300
+
+# The batched path (5+ requests): the next blocks drafted before acceptance is read, a shared-tile
+# verify attention kernel with 256-key full-attention chunks, split-K experts,
+# split-K router and loop-message matmuls, fused 8-bit attention projections, the fused drafter
+# tail with sparse q for batched drafts, batched drafts without per-request ops, a drafter
+# attention kernel and batched acceptance; the one-kernel router matmul, wide-row in_proj and fewer
+# host ops per batched draft.
+export INKLING_CONC_BATCH_PREDRAFT=1 INKLING_BATCH_KERNELS=attn INKLING_BATCH_ATTN_FULL_CHUNK=256
+export INKLING_EXPERT_SPLITK=1 INKLING_EXPERT_SPLITK_MIN=128 INKLING_EXPERT_SPLITK_FUSE=1
+export INKLING_ROWMM_SPLITK=1 INKLING_PROJ_FUSE=1
+export INKLING_DRAFT_BATCH=1 INKLING_DRAFT_VEC=1 INKLING_DRAFT_ATTN=1 INKLING_ACCEPT_BATCH=1
+export INKLING_ROWMM_KERNEL=1 INKLING_PROJ_WIDE=48 INKLING_DRAFT_HOST=1
+# oMLX 0.8.5: ragged sliding-window rows written with one scatter (steps aside on 0.8.4). On 0.8.5 the batch
+# attention kernel (INKLING_BATCH_KERNELS=attn) steps aside for oMLX's own shared-tile verify.
+export INKLING_RAGGED_WRITE=1
+# oMLX 0.8.5: its own batched predraft, which it leaves off for the DSpark drafter, with that gate lifted on batched steps;
+# it takes the place of INKLING_CONC_BATCH_PREDRAFT there (steps aside on 0.8.4, where bpredraft runs).
+export INKLING_NATIVE_PREDRAFT=1
+
+# MLX command-buffer sizes: fewer GPU idle gaps between buffers.
+export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=4000
+
+# Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
+# (oMLX's default is 8; the flag is saved to oMLX's settings).
+exec "$OMLX_BIN" serve --host 127.0.0.1 --port "${PORT:-8000}" --max-concurrent-requests 32 "$@"

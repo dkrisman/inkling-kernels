@@ -1,0 +1,133 @@
+Waiting for side server on :8011...
+Side server healthy (pid=4197). Running warmup...
+
+=== Tracing prompt: code ===
+  bench: tr-code                code       0     62   1536   0.273    227.5   191.7     21.6
+2733 GPU intervals, 2735 submissions, 100% matched
+steady piece 793 ms, gaps >= 20 us: 101, 34.8 ms (4.39%); all gaps >= 0.5 us 4.50%
+  host committed during the gap: 10.1 ms waiting for the commit, 15.3 ms commit->GPU start
+  committed before the gap began (GPU-side / dependency wait): 9.4 ms; unmatched 0.0 ms
+  commit->start latency in late gaps: median 298 us, p90 366 us
+  small gaps 0.5-20 us: 897, 0.9 ms (0.11%)
+
+alignment: 100.0% of commits inside async_eval/eval calls (next best away from it 70.0%)
+8 cycles in the piece (99.13 ms each); idle >= 20 us per cycle by host phase at gap start:
+  verify_in                                  36 gaps  2043.7 us/cycle
+  (committed before gap) verify_in           49 gaps  1122.2 us/cycle
+  cycle_out                                   7 gaps   640.6 us/cycle
+  predraft_in                                 6 gaps   339.3 us/cycle
+  cycle_in                                    2 gaps   155.7 us/cycle
+  (committed before gap) predraft_in          1 gaps    54.7 us/cycle
+  total 4356 us/cycle
+by position: before verify_in: 2 gaps, 192 us/cycle; first 1.5 ms of verify: 48 gaps, 1561 us/cycle; rest of verify / after: 51 gaps, 2602 us/cycle
+
+-- gap 838 us at 15285 us into the verify call; commit of the resuming buffer at +516 us
+   host    -747 async_eval_in
+   host    +603 async_eval_out
+   host    +918 async_eval_in
+   commits: +516
+
+  gpu_idle: tr-code.xml            idle 4.64% = 557 us/cycle  [0.5-20us 13; 20-1000us 467; 1000-20000us 77]
+all: 4.64%
+
+=== Tracing prompt: prose ===
+  bench: tr-prose               prose      0     49   1536   0.132    372.5   165.9     19.1
+2875 GPU intervals, 2878 submissions, 100% matched
+steady piece 753 ms, gaps >= 20 us: 81, 26.3 ms (3.49%); all gaps >= 0.5 us 3.60%
+  host committed during the gap: 7.3 ms waiting for the commit, 14.5 ms commit->GPU start
+  committed before the gap began (GPU-side / dependency wait): 4.4 ms; unmatched 0.0 ms
+  commit->start latency in late gaps: median 312 us, p90 446 us
+  small gaps 0.5-20 us: 904, 0.8 ms (0.11%)
+
+alignment: 100.0% of commits inside async_eval/eval calls (next best away from it 70.7%)
+2 cycles in the piece (376.63 ms each); idle >= 20 us per cycle by host phase at gap start:
+  verify_in                                  36 gaps  8159.3 us/cycle
+  cycle_out                                   7 gaps  2197.9 us/cycle
+  (committed before gap) verify_in           29 gaps  1653.4 us/cycle
+  (committed before gap) predraft_in          3 gaps   469.9 us/cycle
+  cycle_in                                    1 gaps   304.4 us/cycle
+  predraft_in                                 1 gaps   271.3 us/cycle
+  (committed before gap) predraft_out         4 gaps    75.2 us/cycle
+  total 13131 us/cycle
+by position: before verify_in: 1 gaps, 297 us/cycle; first 1.5 ms of verify: 39 gaps, 6916 us/cycle; rest of verify / after: 41 gaps, 5919 us/cycle
+
+-- gap 373 us at 1565 us into the verify call; commit of the resuming buffer at +61 us
+   host    -600 async_eval_out
+   host    -263 async_eval_in
+   host    +150 async_eval_out
+   host    +318 async_eval_in
+   commits: -684 +61
+
+  gpu_idle: tr-prose.xml           idle 5.37% = 644 us/cycle  [0.5-20us 13; 20-1000us 507; 1000-20000us 124]
+all: 5.37%
+
+=== Tracing prompt: longctx ===
+  bench: tr-longctx             longctx    0  11027   1486   0.175  62912.6   151.3     20.7
+2593 GPU intervals, 2595 submissions, 100% matched
+steady piece 608 ms, gaps >= 20 us: 63, 23.9 ms (3.93%); all gaps >= 0.5 us 4.01%
+  host committed during the gap: 8.0 ms waiting for the commit, 12.8 ms commit->GPU start
+  committed before the gap began (GPU-side / dependency wait): 3.1 ms; unmatched 0.0 ms
+  commit->start latency in late gaps: median 281 us, p90 393 us
+  small gaps 0.5-20 us: 643, 0.5 ms (0.08%)
+
+alignment: 100.0% of commits inside async_eval/eval calls (next best away from it 71.4%)
+17 cycles in the piece (35.79 ms each); idle >= 20 us per cycle by host phase at gap start:
+  verify_in                                  35 gaps   901.5 us/cycle
+  cycle_out                                   6 gaps   249.4 us/cycle
+  (committed before gap) verify_in           20 gaps   182.2 us/cycle
+  cycle_in                                    2 gaps    71.9 us/cycle
+  total 1405 us/cycle
+by position: before verify_in: 2 gaps, 89 us/cycle; first 1.5 ms of verify: 34 gaps, 733 us/cycle; rest of verify / after: 27 gaps, 583 us/cycle
+
+-- gap 526 us at 3603 us into the verify call; commit of the resuming buffer at +266 us
+   host    +350 async_eval_out
+   host    +503 async_eval_in
+   commits: +266
+
+  gpu_idle: tr-longctx.xml         idle 5.35% = 642 us/cycle  [0.5-20us 11; 20-1000us 468; 1000-20000us 164]
+all: 5.35%
+
+=== Host Event Breakdown (code, ~221 steady cycles) ===
+  cycle        calls/cyc= 2.33  wall=30486.1 us/cyc  cpu=22007.5 us/cyc
+  verify       calls/cyc= 2.33  wall=18566.1 us/cyc  cpu=18079.9 us/cyc
+  predraft     calls/cyc= 2.33  wall= 2894.9 us/cyc  cpu= 2731.4 us/cyc
+  chain        calls/cyc= 0.00  wall=    0.0 us/cyc  cpu=    0.0 us/cyc
+  rollback     calls/cyc= 1.72  wall=  367.0 us/cyc  cpu=  362.3 us/cyc
+  async_eval   calls/cyc=37.29  wall=12870.2 us/cyc  cpu=12530.7 us/cyc
+  eval         calls/cyc= 0.08  wall=  126.0 us/cyc  cpu=   30.5 us/cyc
+
+=== Host Event Breakdown (prose, ~72 steady cycles) ===
+  cycle        calls/cyc= 8.90  wall=108569.1 us/cyc  cpu=82179.5 us/cyc
+  verify       calls/cyc= 8.90  wall=68572.0 us/cyc  cpu=67155.0 us/cyc
+  predraft     calls/cyc= 8.90  wall=10611.7 us/cyc  cpu=10293.2 us/cyc
+  chain        calls/cyc= 0.00  wall=    0.0 us/cyc  cpu=    0.0 us/cyc
+  rollback     calls/cyc= 8.35  wall= 1479.6 us/cyc  cpu= 1478.1 us/cyc
+  async_eval   calls/cyc=142.47  wall=47300.5 us/cyc  cpu=46496.2 us/cyc
+  eval         calls/cyc= 0.19  wall=  362.2 us/cyc  cpu=   63.6 us/cyc
+
+=== Host Event Breakdown (longctx, ~185 steady cycles) ===
+  cycle        calls/cyc= 3.38  wall=45390.2 us/cyc  cpu=31987.9 us/cyc
+  verify       calls/cyc= 3.38  wall=26832.3 us/cyc  cpu=26163.3 us/cyc
+  predraft     calls/cyc= 3.38  wall= 4176.6 us/cyc  cpu= 3917.2 us/cyc
+  chain        calls/cyc= 0.00  wall=    0.0 us/cyc  cpu=    0.0 us/cyc
+  rollback     calls/cyc= 2.86  wall=  682.7 us/cyc  cpu=  680.4 us/cyc
+  async_eval   calls/cyc=54.08  wall=18872.1 us/cyc  cpu=18305.7 us/cyc
+  eval         calls/cyc= 2.92  wall=  454.1 us/cyc  cpu=   98.7 us/cyc
+  log: inkling-kernels: drafter shortlist from data/draft-shortlist-32768.npy (+2048 history slots)
+  log: inkling-kernels: depth gate active (full: blocks start 4 rows wide, keep d2 iff H0 + H1 <= 2.80, d3 iff + H2 <= 1.70, decided after visit 2)
+  log: 2026-11-29 04:58:28,146 - inkling_kernels - WARNING - inkling-kernels: drafter shortlist 32768 static + 2048 history slots of 201024
+  log: 2026-11-29 04:58:30,415 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[0] finish=length tokens=16 cycles=4 tok/cycle=4.00 accept=10/11 (90.9%) depth[d1=4/4,d2=3/4,d3=3/3] emits[init=2,draft=10,bonus=3,verify=1] timing[backbone=73.3ms mtp=280.5ms sample=0.1ms cache=0.4ms]
+  log: 2026-11-29 04:58:32,083 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[1] finish=length tokens=256 cycles=122 tok/cycle=2.10 accept=121/229 (52.8%) depth[d1=71/120,d2=38/71,d3=12/38] copy=11/14 in 2 emits[init=2,draft=132,bonus=13,verify=109] timing[backbone=1386.9ms mtp=7.2ms sample=3.3ms cache=20.8ms]
+  log: 2026-11-29 04:58:32,272 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[2] finish=length tokens=16 cycles=4 tok/cycle=4.00 accept=10/11 (90.9%) depth[d1=4/4,d2=3/4,d3=3/3] emits[init=2,draft=10,bonus=3,verify=1] timing[backbone=51.6ms mtp=1.2ms sample=0.1ms cache=0.3ms]
+  log: 2026-11-29 04:58:40,537 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[3] finish=length tokens=1536 cycles=612 tok/cycle=2.51 accept=922/1368 (67.4%) depth[d1=456/611,d2=301/456,d3=165/301] copy=0/7 in 1 emits[init=2,draft=922,bonus=165,verify=447] timing[backbone=7729.0ms mtp=36.2ms sample=18.2ms cache=114.2ms]
+  log: 2026-11-29 04:58:48,465 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[4] finish=length tokens=16 cycles=4 tok/cycle=4.00 accept=10/12 (83.3%) depth[d1=4/4,d2=4/4,d3=2/4] emits[init=2,draft=10,bonus=2,verify=2] timing[backbone=50.2ms mtp=4.8ms sample=0.1ms cache=0.6ms]
+  log: 2026-11-29 04:58:49,832 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[5] finish=length tokens=256 cycles=113 tok/cycle=2.27 accept=130/230 (56.5%) depth[d1=74/111,d2=45/74,d3=11/45] copy=11/14 in 2 emits[init=2,draft=141,bonus=12,verify=101] timing[backbone=1271.8ms mtp=5.2ms sample=3.1ms cache=16.0ms]
+  log: 2026-11-29 04:59:05,373 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[6] finish=length tokens=16 cycles=5 tok/cycle=3.20 accept=9/13 (69.2%) depth[d1=4/5,d2=4/4,d3=1/4] emits[init=2,draft=9,bonus=1,verify=4] timing[backbone=61.1ms mtp=2.5ms sample=0.2ms cache=1.1ms]
+  log: 2026-11-29 04:59:14,741 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[7] finish=length tokens=1536 cycles=753 tok/cycle=2.04 accept=773/1470 (52.6%) depth[d1=479/751,d2=240/479,d3=54/240] copy=8/14 in 2 emits[init=2,draft=781,bonus=55,verify=698] timing[backbone=8882.6ms mtp=41.2ms sample=21.0ms cache=158.6ms]
+  log: 2026-11-29 04:59:21,481 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[8] finish=length tokens=16 cycles=5 tok/cycle=3.20 accept=9/12 (75.0%) depth[d1=4/5,d2=3/4,d3=2/3] emits[init=2,draft=9,bonus=2,verify=3] timing[backbone=60.8ms mtp=4.8ms sample=0.2ms cache=0.8ms]
+  log: 2026-11-29 04:59:22,845 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[9] finish=length tokens=256 cycles=112 tok/cycle=2.29 accept=139/235 (59.1%) depth[d1=78/111,d2=46/78,d3=15/46] copy=3/7 in 1 emits[init=2,draft=142,bonus=15,verify=97] timing[backbone=1273.7ms mtp=5.2ms sample=3.1ms cache=17.7ms]
+  log: 2026-11-29 04:59:39,820 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[10] finish=length tokens=16 cycles=6 tok/cycle=2.67 accept=8/13 (61.5%) depth[d1=4/6,d2=3/4,d3=1/3] emits[init=2,draft=8,bonus=1,verify=5] timing[backbone=70.0ms mtp=5.2ms sample=0.2ms cache=1.4ms]
+  log: 2026-11-29 04:59:43,363 - inkling_kernels - WARNING - inkling-kernels: depth gate (full) kept 1/2/3 drafts in 607/909/484 of 2000 cycles, mean H0+H1 2.07; drafts accepted per cycle by depth 0.423/1.127/2.223; dense redraws 0
+  log: 2026-11-29 04:59:49,795 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[11] finish=stop tokens=1487 cycles=725 tok/cycle=2.05 accept=745/1368 (54.5%) depth[d1=421/721,d2=226/421,d3=98/226] copy=15/28 in 4 emits[init=2,draft=760,bonus=100,verify=625] timing[backbone=9396.4ms mtp=43.0ms sample=20.9ms cache=173.7ms]
+  log: 2026-11-29 04:59:55,726 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[12] finish=length tokens=16 cycles=5 tok/cycle=3.20 accept=9/13 (69.2%) depth[d1=4/5,d2=4/4,d3=1/4] emits[init=2,draft=9,bonus=1,verify=4] timing[backbone=62.2ms mtp=4.9ms sample=0.2ms cache=1.1ms]
+  log: 2026-11-29 04:59:57,161 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[13] finish=length tokens=256 cycles=117 tok/cycle=2.19 accept=134/229 (58.5%) depth[d1=72/116,d2=41/72,d3=21/41] copy=3/7 in 1 emits[init=2,draft=137,bonus=21,verify=96] timing[backbone=1336.5ms mtp=5.4ms sample=3.1ms cache=19.7ms]

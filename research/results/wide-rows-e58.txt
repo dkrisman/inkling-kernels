@@ -1,0 +1,87 @@
+# E58 raw output (research/wide-rows/*, 2026-12-03, ctx 1024, live env; chaincost base = synced ms/block)
+
+## head-1.txt
+=== rows 4 head2 chunk 4
+calls per block: {'lmhead': 1}
+base 12.12 ms/block synced, 11.67 pipelined (median of rounds)
+lmhead   calls   1  dep -0.15  dup-dep +0.56 ms/block  ->  560.8 us/call
+=== rows 4 head2 chunk 8
+calls per block: {'lmhead': 1}
+base 12.07 ms/block synced, 11.69 pipelined (median of rounds)
+lmhead   calls   1  dep -0.09  dup-dep +0.61 ms/block  ->  608.9 us/call
+=== rows 8 head2 chunk 4
+calls per block: {'lmhead': 1}
+base 19.27 ms/block synced, 18.82 pipelined (median of rounds)
+lmhead   calls   1  dep -0.04  dup-dep +0.53 ms/block  ->  533.6 us/call
+=== rows 8 head2 chunk 8
+calls per block: {'lmhead': 1}
+base 19.50 ms/block synced, 19.03 pipelined (median of rounds)
+lmhead   calls   1  dep +0.01  dup-dep +0.75 ms/block  ->  746.3 us/call
+=== rows 12 head2 chunk 4
+calls per block: {'lmhead': 1}
+base 27.33 ms/block synced, 26.80 pipelined (median of rounds)
+lmhead   calls   1  dep +0.11  dup-dep +0.60 ms/block  ->  597.1 us/call
+=== rows 12 head2 chunk 8
+calls per block: {'lmhead': 1}
+base 27.56 ms/block synced, 26.96 pipelined (median of rounds)
+lmhead   calls   1  dep +0.11  dup-dep +0.78 ms/block  ->  777.7 us/call
+=== rows 16 head2 chunk 4
+calls per block: {'lmhead': 1}
+base 33.30 ms/block synced, 32.77 pipelined (median of rounds)
+lmhead   calls   1  dep +0.07  dup-dep +0.76 ms/block  ->  756.3 us/call
+=== rows 16 head2 chunk 8
+calls per block: {'lmhead': 1}
+base 33.71 ms/block synced, 33.14 pipelined (median of rounds)
+lmhead   calls   1  dep +0.11  dup-dep +1.12 ms/block  -> 1122.0 us/call
+AGXResource AGXResource = 7328
+
+## arms-2.txt
+rows 8 rep 1 base: base 19.88 ms/block synced, 19.41 pipelined (median of rounds)
+rows 8 rep 1 head: base 19.30 ms/block synced, 18.84 pipelined (median of rounds)
+rows 8 rep 1 a2w8: base 31.68 ms/block synced, 31.10 pipelined (median of rounds)
+rows 8 rep 1 a2w6: base 19.25 ms/block synced, 18.82 pipelined (median of rounds)
+rows 8 rep 1 lm8: base 33.02 ms/block synced, 32.42 pipelined (median of rounds)
+rows 8 rep 1 all: base 32.77 ms/block synced, 32.15 pipelined (median of rounds)
+rows 12 rep 1 base: base 28.32 ms/block synced, 27.79 pipelined (median of rounds)
+rows 12 rep 1 head: base 27.38 ms/block synced, 26.85 pipelined (median of rounds)
+rows 12 rep 1 a2w8: base 36.00 ms/block synced, 35.36 pipelined (median of rounds)
+rows 12 rep 1 a2w6: base 36.03 ms/block synced, 35.37 pipelined (median of rounds)
+rows 12 rep 1 lm8: base 36.87 ms/block synced, 36.17 pipelined (median of rounds)
+rows 12 rep 1 all: base 36.82 ms/block synced, 36.15 pipelined (median of rounds)
+rows 16 rep 1 base: base 34.77 ms/block synced, 34.20 pipelined (median of rounds)
+rows 16 rep 1 head: base 33.37 ms/block synced, 32.80 pipelined (median of rounds)
+rows 16 rep 1 a2w8: base 54.41 ms/block synced, 53.73 pipelined (median of rounds)
+rows 16 rep 1 a2w6: base 39.95 ms/block synced, 39.36 pipelined (median of rounds)
+rows 16 rep 1 lm8: base 55.26 ms/block synced, 54.64 pipelined (median of rounds)
+rows 16 rep 1 all: base 55.36 ms/block synced, 54.51 pipelined (median of rounds)
+AGXResource AGXResource = 6297
+
+## arms-3.txt
+rows 8 rep 1 head: base 19.33 ms/block synced, 18.91 pipelined (median of rounds)
+rows 8 rep 1 a2w6x1: base 19.31 ms/block synced, 18.88 pipelined (median of rounds)
+rows 8 rep 1 lm2: base 19.32 ms/block synced, 18.92 pipelined (median of rounds)
+rows 8 rep 1 lm4: base 19.64 ms/block synced, 19.21 pipelined (median of rounds)
+rows 12 rep 1 head: base 27.39 ms/block synced, 26.87 pipelined (median of rounds)
+rows 12 rep 1 a2w6x1: base 28.30 ms/block synced, 27.76 pipelined (median of rounds)
+rows 12 rep 1 lm2: base 27.43 ms/block synced, 26.90 pipelined (median of rounds)
+rows 12 rep 1 lm4: base 27.63 ms/block synced, 27.09 pipelined (median of rounds)
+rows 16 rep 1 head: base 33.36 ms/block synced, 32.83 pipelined (median of rounds)
+rows 16 rep 1 a2w6x1: base 34.43 ms/block synced, 33.87 pipelined (median of rounds)
+rows 16 rep 1 lm2: base 33.35 ms/block synced, 32.83 pipelined (median of rounds)
+rows 16 rep 1 lm4: base 33.50 ms/block synced, 32.96 pipelined (median of rounds)
+AGXResource AGXResource = 6804
+
+## arms-4.txt
+rows 6 rep 1 base: base 17.09 ms/block synced, 16.61 pipelined (median of rounds)
+rows 6 rep 1 head: base 16.53 ms/block synced, 16.06 pipelined (median of rounds)
+rows 6 rep 1 headop: base 16.31 ms/block synced, 15.82 pipelined (median of rounds)
+rows 8 rep 1 base: base 19.90 ms/block synced, 19.44 pipelined (median of rounds)
+rows 8 rep 1 head: base 19.32 ms/block synced, 18.88 pipelined (median of rounds)
+rows 8 rep 1 headop: base 19.08 ms/block synced, 18.64 pipelined (median of rounds)
+rows 6 rep 2 base: base 17.11 ms/block synced, 16.59 pipelined (median of rounds)
+rows 6 rep 2 head: base 16.53 ms/block synced, 16.06 pipelined (median of rounds)
+rows 6 rep 2 headop: base 16.24 ms/block synced, 15.77 pipelined (median of rounds)
+rows 8 rep 2 base: base 19.92 ms/block synced, 19.43 pipelined (median of rounds)
+rows 8 rep 2 head: base 19.34 ms/block synced, 18.88 pipelined (median of rounds)
+rows 8 rep 2 headop: base 19.09 ms/block synced, 18.65 pipelined (median of rounds)
+AGXResource AGXResource = 6824

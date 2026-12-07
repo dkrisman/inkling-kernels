@@ -1,0 +1,5 @@
+ctx 65536 ours-0.8.4 (vattn on long): 3-row blocks (oMLX verify wrapper): 13.60 ms/block (sync, median)
+ctx 131072 ours-0.8.4 (vattn on long): 3-row blocks (oMLX verify wrapper): 16.73 ms/block (sync, median)
+ctx 131072 stock-0.8.4: 3-row blocks (oMLX verify wrapper): 19.62 ms/block (sync, median)
+ctx 131072 ours-0.8.3: TypeError: __call__(): incompatible function arguments. The following argument types are supported:
+logits: patched  vs stock: top-1 agree 100.0%, KL mean 4.94e-04 max 1.06e-02, |dlogp(ref token)| m

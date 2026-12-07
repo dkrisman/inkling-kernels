@@ -1,0 +1,55 @@
+# E83: batched DSpark draft tail (draftbatch.py, INKLING_DRAFT_BATCH=1), 2026-12-04
+
+## test_draftbatch.py
+row-by-row equality: ok (4 trials x 7 rows: flat / peaked / long-tailed / -inf padded logits, per-row top-p 0.5-1.0 and temperature 0.6-1.3)
+8 rows, one draft position: 8 single-request samplers 0.34 ms, batched 0.41 ms
+16 rows, one draft position: 16 single-request samplers 0.99 ms, batched 0.24 ms
+32 rows, one draft position: 32 single-request samplers 0.97 ms, batched 0.37 ms
+PASS
+
+## INKLING_DRAFT_BATCH=1 test_bpredraft.py 12 16 (greedy; predraft vs the normal draft, both through the batched tail)
+12 requests, 16 rounds: 416 of 416 checks equal; predraft adopted 15, dropped 1 (expected 15 / 1)
+PASS
+
+## research/batched/draft_cost.py (one sampled batched predraft, real drafter, host graph / GPU after it)
+stock tail:   8 requests 15.77 ms (5.34 / 10.43); 16 29.41 (11.87 / 17.54); 32 55.15 (22.76 / 32.39)
+batched tail: 8 requests  7.45 ms (2.21 /  5.24); 16 11.44 ( 3.52 /  7.92); 32 20.08 ( 6.79 / 13.29)
+
+## side server, INKLING_PREDRAFT_PROF=1 (synced phases, ms per step) with INKLING_DRAFT_BATCH=1 (E82 stock in brackets)
+inkling-kernels: predraft profile: 400 steps, 32.0 requests; ms per step (synced): forward 60.0, (acceptance host) 0.5, acceptance 3.7, (draft host) 10.2, draft 24.2, settle 0.1, row cycles 0.9, rollback 1.1, adopt 6.3, total 107.1
+inkling-kernels: predraft profile: 400 steps, 8.0 requests; ms per step (synced): forward 36.3, (acceptance host) 0.2, acceptance 1.1, (draft host) 3.0, draft 8.2, settle 0.0, row cycles 0.4, rollback 0.8, adopt 1.7, total 51.7
+inkling-kernels: predraft profile: acceptance path for row 0: drafts (2,), q SparseDraftQ ids (2, 32), lp (3, 201024), nucleus True, accept kernel True
+(E82 stock: 32 requests acceptance 16.0, draft 40.6 (host 19.3), adopt 6.4; 8 requests acceptance 5.6, draft 13.0, adopt 1.8)
+
+## research/batched/server_arms.sh (production settings, interleaved, 2 rounds per arm)
+base-a n=8 round 0: wall 26.9 s, aggregate 303.3 tok/s, per stream 40.7 tok/s, distinct-4 min 0.99
+base-a n=16 round 0: wall 39.7 s, aggregate 412.8 tok/s, per stream 28.1 tok/s, distinct-4 min 0.93
+base-a n=32 round 0: wall 68.7 s, aggregate 477.1 tok/s, per stream 16.4 tok/s, distinct-4 min 0.95
+base-a n=8 round 1: wall 26.4 s, aggregate 309.9 tok/s, per stream 40.9 tok/s, distinct-4 min 0.86
+base-a n=16 round 1: wall 40.7 s, aggregate 398.5 tok/s, per stream 27.2 tok/s, distinct-4 min 0.97
+base-a n=32 round 1: wall 68.8 s, aggregate 476.6 tok/s, per stream 16.5 tok/s, distinct-4 min 0.97
+dbatch-a n=8 round 0: wall 24.3 s, aggregate 336.9 tok/s, per stream 45.1 tok/s, distinct-4 min 0.98
+dbatch-a n=16 round 0: wall 33.7 s, aggregate 485.8 tok/s, per stream 33.0 tok/s, distinct-4 min 0.99
+dbatch-a n=32 round 0: wall 55.7 s, aggregate 588.4 tok/s, per stream 20.7 tok/s, distinct-4 min 0.96
+dbatch-a n=8 round 1: wall 24.2 s, aggregate 339.1 tok/s, per stream 45.3 tok/s, distinct-4 min 0.98
+dbatch-a n=16 round 1: wall 33.3 s, aggregate 492.3 tok/s, per stream 33.4 tok/s, distinct-4 min 0.97
+dbatch-a n=32 round 1: wall 56.4 s, aggregate 581.5 tok/s, per stream 20.2 tok/s, distinct-4 min 0.98
+base-b n=8 round 0: wall 27.0 s, aggregate 303.7 tok/s, per stream 40.8 tok/s, distinct-4 min 0.99
+base-b n=16 round 0: wall 40.2 s, aggregate 407.4 tok/s, per stream 27.6 tok/s, distinct-4 min 0.98
+base-b n=32 round 0: wall 68.3 s, aggregate 479.4 tok/s, per stream 16.6 tok/s, distinct-4 min 0.99
+base-b n=8 round 1: wall 27.6 s, aggregate 296.8 tok/s, per stream 39.5 tok/s, distinct-4 min 0.99
+base-b n=16 round 1: wall 40.2 s, aggregate 407.9 tok/s, per stream 27.8 tok/s, distinct-4 min 0.98
+base-b n=32 round 1: wall 69.0 s, aggregate 474.9 tok/s, per stream 16.5 tok/s, distinct-4 min 0.98
+dbatch-b n=8 round 0: wall 24.1 s, aggregate 339.5 tok/s, per stream 45.8 tok/s, distinct-4 min 0.98
+dbatch-b n=16 round 0: wall 34.1 s, aggregate 480.9 tok/s, per stream 33.3 tok/s, distinct-4 min 0.97
+dbatch-b n=32 round 0: wall 56.1 s, aggregate 584.4 tok/s, per stream 20.5 tok/s, distinct-4 min 0.98
+dbatch-b n=8 round 1: wall 24.4 s, aggregate 336.2 tok/s, per stream 45.0 tok/s, distinct-4 min 0.98
+dbatch-b n=16 round 1: wall 33.7 s, aggregate 486.9 tok/s, per stream 33.4 tok/s, distinct-4 min 0.98
+dbatch-b n=32 round 1: wall 56.3 s, aggregate 582.4 tok/s, per stream 20.5 tok/s, distinct-4 min 0.93
+means: 8 requests 303.4 -> 337.9 (+11.4%), 16 406.7 -> 486.5 (+19.6%), 32 477.0 -> 584.2 (+22.5%)
+side-base-a.log: tracebacks 0; accept kernel misses 73 of 54000 (0.14%); accepted 1.044 of 2.00 drafts per cycle (2.044 tokens per cycle)
+side-base-b.log: tracebacks 0; accept kernel misses 77 of 54000 (0.14%); accepted 1.037 of 2.00 drafts per cycle (2.037 tokens per cycle)
+side-dbatch-a.log: tracebacks 0; accept kernel misses 1 of 54000 (0.00%); accepted 1.056 of 2.00 drafts per cycle (2.056 tokens per cycle)
+  batched draft tail: 2000 drafts, 16.1 rows each, 0 fallbacks
+side-dbatch-b.log: tracebacks 0; accept kernel misses 2 of 54000 (0.00%); accepted 1.054 of 2.00 drafts per cycle (2.054 tokens per cycle)
+  batched draft tail: 2000 drafts, 15.9 rows each, 0 fallbacks

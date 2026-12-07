@@ -1,0 +1,5 @@
+code.xml               idle 4.95% = 594 us/cycle  [0.5-20us 12; 20-1000us 479; 1000-20000us 103]
+prose.xml              idle 4.98% = 597 us/cycle  [0.5-20us 14; 20-1000us 562; 1000-20000us 22]
+explain.xml            idle 4.35% = 522 us/cycle  [0.5-20us 12; 20-1000us 462; 1000-20000us 48]
+longctx.xml            idle 4.35% = 522 us/cycle  [0.5-20us 11; 20-1000us 469; 1000-20000us 42]
+all: 4.66%

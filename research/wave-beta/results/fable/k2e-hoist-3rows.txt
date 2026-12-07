@@ -1,0 +1,4 @@
+r1 live:  11.73 ms/block (sync, median)
+r1 hoist:  12.36 ms/block (sync, median)
+r2 live:  11.71 ms/block (sync, median)
+r2 hoist:  12.33 ms/block (sync, median)

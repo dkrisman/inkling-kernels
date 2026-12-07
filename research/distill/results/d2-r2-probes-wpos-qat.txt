@@ -1,0 +1,28 @@
+385 heldout sequences, 64 anchors each
+== ~/src/inkling-research/distill/train-p-B/step-2000/mtp.safetensors
+   all         a1 0.6720  a2 0.5775  a3 0.5169  tokens/cycle (depth 3) 2.4266
+   chat        a1 0.6346  a2 0.5432  a3 0.4792  tokens/cycle (depth 3) 2.2842
+   code        a1 0.6960  a2 0.5985  a3 0.5395  tokens/cycle (depth 3) 2.5017
+   explain     a1 0.5509  a2 0.4500  a3 0.3961  tokens/cycle (depth 3) 2.0440
+   longctx     a1 0.6327  a2 0.5438  a3 0.4812  tokens/cycle (depth 3) 2.2894
+   math        a1 0.7764  a2 0.6947  a3 0.6453  tokens/cycle (depth 3) 2.8124
+   prose       a1 0.5858  a2 0.4588  a3 0.4033  tokens/cycle (depth 3) 2.1055
+   structured  a1 0.7584  a2 0.6659  a3 0.5932  tokens/cycle (depth 3) 2.6924
+== ~/src/inkling-research/distill/train-p-C/step-2000/mtp.safetensors
+   all         a1 0.6726  a2 0.5786  a3 0.5180  tokens/cycle (depth 3) 2.4296
+   chat        a1 0.6354  a2 0.5442  a3 0.4798  tokens/cycle (depth 3) 2.2892
+   code        a1 0.6956  a2 0.5993  a3 0.5397  tokens/cycle (depth 3) 2.5021
+   explain     a1 0.5517  a2 0.4517  a3 0.3971  tokens/cycle (depth 3) 2.0471
+   longctx     a1 0.6331  a2 0.5460  a3 0.4831  tokens/cycle (depth 3) 2.2927
+   math        a1 0.7768  a2 0.6951  a3 0.6470  tokens/cycle (depth 3) 2.8147
+   prose       a1 0.5873  a2 0.4608  a3 0.4062  tokens/cycle (depth 3) 2.1113
+   structured  a1 0.7593  a2 0.6664  a3 0.5946  tokens/cycle (depth 3) 2.6964
+== ~/src/inkling-research/distill/train-p-D/step-2000/mtp.safetensors
+   all         a1 0.6722  a2 0.5781  a3 0.5176  tokens/cycle (depth 3) 2.4280
+   chat        a1 0.6349  a2 0.5439  a3 0.4799  tokens/cycle (depth 3) 2.2872
+   code        a1 0.6954  a2 0.5993  a3 0.5398  tokens/cycle (depth 3) 2.5011
+   explain     a1 0.5511  a2 0.4512  a3 0.3964  tokens/cycle (depth 3) 2.0452
+   longctx     a1 0.6333  a2 0.5439  a3 0.4817  tokens/cycle (depth 3) 2.2907
+   math        a1 0.7767  a2 0.6947  a3 0.6469  tokens/cycle (depth 3) 2.8140
+   prose       a1 0.5861  a2 0.4572  a3 0.4028  tokens/cycle (depth 3) 2.1054
+   structured  a1 0.7590  a2 0.6664  a3 0.5942  tokens/cycle (depth 3) 2.6948

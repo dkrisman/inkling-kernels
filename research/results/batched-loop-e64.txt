@@ -1,0 +1,18 @@
+[gpulock] lead: GPU acquired after 0m00s
+== B=8 batch_kernels=none
+RESULT mode=batch B=8 R=3 ctx=1024: 46.50 ms/cycle (p25 46.41, p75 46.71; 5.81 per request)
+== B=8 batch_kernels=loop
+RESULT mode=batch B=8 R=3 ctx=1024: 45.66 ms/cycle (p25 45.48, p75 45.80; 5.71 per request)
+== B=16 batch_kernels=none
+RESULT mode=batch B=16 R=3 ctx=1024: 56.24 ms/cycle (p25 55.93, p75 56.50; 3.51 per request)
+== B=16 batch_kernels=loop
+RESULT mode=batch B=16 R=3 ctx=1024: 56.30 ms/cycle (p25 56.02, p75 56.60; 3.52 per request)
+== B=24 batch_kernels=none
+RESULT mode=batch B=24 R=3 ctx=1024: 64.65 ms/cycle (p25 64.40, p75 64.96; 2.69 per request)
+== B=24 batch_kernels=loop
+RESULT mode=batch B=24 R=3 ctx=1024: 65.49 ms/cycle (p25 65.19, p75 65.81; 2.73 per request)
+== B=32 batch_kernels=none
+RESULT mode=batch B=32 R=3 ctx=1024: 71.48 ms/cycle (p25 71.26, p75 71.67; 2.23 per request)
+== B=32 batch_kernels=loop
+RESULT mode=batch B=32 R=3 ctx=1024: 73.25 ms/cycle (p25 73.01, p75 73.60; 2.29 per request)
+[gpulock] lead: GPU released after 1m14s

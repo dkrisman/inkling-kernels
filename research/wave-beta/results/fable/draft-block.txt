@@ -1,0 +1,20 @@
+=== FABLE_DRAFT_BLOCK=0
+inkling-kernels: drafter shortlist from data/draft-shortlist-32768.npy (+2048 history slots)
+inkling-kernels: drafter shortlist 32768 static + 2048 history slots of 201024
+predraft stub=- draft=fuse,head4,fold8,layers4: build 0.89 ms, synced 2.04 ms, synced-build 1.16 ms
+=== FABLE_DRAFT_BLOCK=5
+inkling-kernels: drafter shortlist from data/draft-shortlist-32768.npy (+2048 history slots)
+inkling-kernels: drafter shortlist 32768 static + 2048 history slots of 201024
+drafter block_size 5 (trained 8), depth 2
+predraft stub=- draft=fuse,head4,fold8,layers4: build 0.81 ms, synced 1.93 ms, synced-build 1.12 ms
+=== FABLE_DRAFT_BLOCK=4
+inkling-kernels: drafter shortlist from data/draft-shortlist-32768.npy (+2048 history slots)
+inkling-kernels: drafter shortlist 32768 static + 2048 history slots of 201024
+drafter block_size 4 (trained 8), depth 2
+predraft stub=- draft=fuse,head4,fold8,layers4: build 0.80 ms, synced 1.89 ms, synced-build 1.09 ms
+=== stub sample (block 8)
+predraft stub=sample draft=fuse,head4,fold8,layers4: build 0.89 ms, synced 2.06 ms, synced-build 1.16 ms
+=== stub markov (block 8)
+predraft stub=markov draft=fuse,head4,fold8,layers4: build 0.90 ms, synced 2.08 ms, synced-build 1.18 ms
+=== stub head (block 8)
+predraft stub=head draft=fuse,head4,fold8,layers4: build 0.90 ms, synced 2.06 ms, synced-build 1.15 ms

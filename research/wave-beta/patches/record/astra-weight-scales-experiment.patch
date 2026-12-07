@@ -1,0 +1,244 @@
+diff --git a/moe.py b/moe.py
+index 0dbf608..8a79d55 100644
+--- a/moe.py
++++ b/moe.py
+@@ -51,12 +51,28 @@ def _e4m3_table() -> str:
+ 
+ 
+ K1_PROBE = int(os.environ.get("INKLING_MOE_K1_PROBE", "0"))
++PACK_K1 = int(os.environ.get("INKLING_MOE_PACK_K1", "0"))  # packed code words per tile, 8 or 16
++PACK_K2 = int(os.environ.get("INKLING_MOE_PACK_K2", "0"))
+ _HEADER = f"""
+ #define FP4_FAST {FP4_FAST}
+ constant float E4M3[256] = {{ {_e4m3_table()} }};
+ constant float E2M1[16] = {{ 0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f,
+                              -0.0f, -0.5f, -1.0f, -1.5f, -2.0f, -3.0f, -4.0f, -6.0f }};
+ 
++// A packed tile has N weight words followed by N/8 words of the original scale bytes.
++template <int N>
++inline uint weight_offset(uint v) {{
++    if constexpr (N > 0) return (v / N) * (N + N / 8) + v % N;
++    else return v;
++}}
++template <int N>
++inline uint scale_byte(const device uint* row, const device uchar* scales, uint v) {{
++    if constexpr (N > 0) {{
++        uint sw = row[(v / N) * (N + N / 8) + N + (v % N) / 8];
++        return (sw >> (8 * ((v / 2) & 3u))) & 255u;
++    }} else return scales[v / 2];
++}}
++
+ // dot of 8 activations with 8 packed 4-bit codes (low nibble first).
+ // FAST: E2M1 -> FP16 bits ((mag << 9) | (sign << 12)) is the value * 2^-14 exactly (normals and
+ // the 0.5 subnormal), two codes per half2; the caller folds 2^14 into the group scale.
+@@ -346,18 +362,19 @@ _K1G_SOURCE = """
+     }
+     if (leader != rk) return;
+     const size_t rg = (size_t)e * 2 * I + 2 * i;
+-    const device uint32_t* wg = w + rg * (H / 8);
+-    const device uint32_t* wu = wg + H / 8;
++    constexpr uint pitch = H / 8 + (PACK ? H / 64 : 0);
++    const device uint32_t* wg = w + rg * pitch;
++    const device uint32_t* wu = wg + pitch;
+     const device uint8_t* sg8 = s8 + rg * (H / 16);
+     const device uint8_t* su8 = sg8 + H / 16;
+     float cg[ROWS], cu[ROWS];
+     for (uint q = 0; q < ROWS; ++q) { cg[q] = 0.0f; cu[q] = 0.0f; }
+     for (uint v = lane; v < H / 8; v += 32) {
+-        const uint32_t qg = wg[v], qu = wu[v];
++        const uint32_t qg = wg[weight_offset<PACK>(v)], qu = wu[weight_offset<PACK>(v)];
+         float sgv, suv, bgv = 0.0f, buv = 0.0f;
+         if (MODE == 0) {
+-            sgv = float(as_type<half>(ushort((uint(sg8[v / 2]) << 7) + 0x2000u)));
+-            suv = float(as_type<half>(ushort((uint(su8[v / 2]) << 7) + 0x2000u)));
++            sgv = float(as_type<half>(ushort((scale_byte<PACK>(wg, sg8, v) << 7) + 0x2000u)));
++            suv = float(as_type<half>(ushort((scale_byte<PACK>(wu, su8, v) << 7) + 0x2000u)));
+         } else {
+             const size_t gi = rg * (H / 64) + v / 8;
+             sgv = float(sb[gi]); bgv = float(bb[gi]);
+@@ -691,6 +708,28 @@ _k2 = mx.fast.metal_kernel(
+     header=_HEADER,
+ )
+ 
++def _pack_projection(projection, words):
++    if words not in (8, 16) or projection.mode != "nvfp4" or projection.group_size != 16:
++        return None
++    w, s = projection.weight, projection.scales
++    if (w.dtype != mx.uint32 or s.dtype != mx.uint8 or w.shape[-1] % words
++            or s.shape != (*w.shape[:-1], w.shape[-1] // 2)):
++        return None
++    tiles = w.reshape(*w.shape[:-1], -1, words)
++    scales = s.view(mx.uint32).reshape(*tiles.shape[:-1], words // 8)
++    packed = mx.concatenate([tiles, scales], axis=-1).reshape(*w.shape[:-1], -1)
++    mx.eval(packed)
++    return w, s, packed, words
++
++
++def _prepared_weight(experts, name, projection, words):
++    bundle = experts.__dict__.get(name)
++    if (bundle is not None and bundle[0] is projection.weight
++            and bundle[1] is projection.scales and bundle[3] == words):
++        return bundle[2], words
++    return projection.weight, 0
++
++
+ def _prepare(experts):
+     """Per-model constants: placeholder buffers for unused kernel inputs and the
+     SwiGLU caps. Built and evaluated on the thread that runs the model: MLX
+@@ -708,6 +747,10 @@ def _prepare(experts):
+         plain = all(p.mode == "nvfp4" and mx.min(p.scales).item() >= 8 and mx.max(p.scales).item() <= 126
+                     for p in (experts.w13, experts.w2))
+         object.__setattr__(experts, "_plain_scales", plain)
++        if PACK_K1 and plain and FP4_FAST:
++            object.__setattr__(experts, "_packed_w13", _pack_projection(experts.w13, PACK_K1))
++        if PACK_K2 and FP4_FAST:
++            object.__setattr__(experts, "_packed_w2", _pack_projection(experts.w2, PACK_K2))
+     return held
+ 
+ 
+@@ -742,9 +785,13 @@ def fused_experts(experts, x, inds, weights, stage=None):
+     # the LUT-free kernels: NVFP4 with plain scale bytes, or affine 4-bit (INKLING_MOE_K1_AFFINE=0: K1)
+     plain = FP4_FAST and (experts.__dict__.get("_plain_scales") if mode1 == 0 else K1_AFFINE)
+     if K1G and plain and K1G <= rows and rows * k <= 32:
++        w13, pack = _prepared_weight(experts, "_packed_w13", experts.w13, PACK_K1) if PACK_K1 else (experts.w13.weight, 0)
++        if pack:
++            s8 = dummies[mx.uint8]
+         act = _k1g(
+-            inputs=[xr, inds, experts.w13.weight, s8, sb, bb, gs, caps],
+-            template=[("T", dtype), ("MODE", mode1), ("H", h), ("I", i), ("K", k), ("ROWS", rows), ("TG", K1N_TG)],
++            inputs=[xr, inds, w13, s8, sb, bb, gs, caps],
++            template=[("T", dtype), ("MODE", mode1), ("H", h), ("I", i), ("K", k), ("ROWS", rows), ("TG", K1N_TG),
++                      ("PACK", pack)],
+             grid=(-(-sg * 32 // K1N_TG) * K1N_TG, 1, 1),
+             threadgroup=(K1N_TG, 1, 1),
+             output_shapes=[(rows, k, i)],
+@@ -804,14 +851,14 @@ def _k2e_source(g: int, half: bool = False) -> str:
+     L.append("    for (uint oi = 0; oi < O; oi += %d) {" % step)
+     for j in J:
+         L.append(f"        const size_t row{j} = (size_t)e * H + o0 + oi + {base}{j};")
+-        L.append(f"        const device uint32_t* w{j} = w + row{j} * (I / 8);")
++        L.append(f"        const device uint32_t* w{j} = w + row{j} * (I / 8 + (PACK ? I / 64 : 0));")
+         L.append(f"        float c{j} = 0.0f;")
+     L.append(f"        for (uint v = {lanev}; v < I / 8; v += {16 if half else 32}) {{")
+     L.append("            const device T* xp = a + v * 8;")
+-    L.append("            " + " ".join(f"const uint32_t q{j} = w{j}[v];" for j in J))
++    L.append("            " + " ".join(f"const uint32_t q{j} = w{j}[weight_offset<PACK>(v)];" for j in J))
+     L.append("            if (MODE == 0) {")
+     for j in J:
+-        L.append(f"                c{j} += dot8_fp4(xp, q{j}, lut2) * SC8(s8[row{j} * (I / 16) + v / 2]);")
++        L.append(f"                c{j} += dot8_fp4(xp, q{j}, lut2) * SC8(scale_byte<PACK>(w{j}, s8 + row{j} * (I / 16), v));")
+     L.append("            } else {")
+     L.append("                const uint gi = v / 8;")
+     for j in J:
+@@ -1064,12 +1111,17 @@ def fused_experts_conv(experts, x, inds, weights, cw, state, cscale, residual):
+             and (not K2E_HALF or (i // 8) % 16 == 0) and rows * k * 32 <= 1024
+             and (kc - 1 + rows) * K2E_O <= rows * k * 32):
+         nt = rows * k * 32
++        pack = 0
++        if PACK_K2 and not K2E_PROBE:
++            ins[2], pack = _prepared_weight(experts, "_packed_w2", experts.w2, PACK_K2)
++            if pack:
++                ins[3] = dummies[mx.uint8]
+         out, xp = _k2e(
+             inputs=ins,
+             template=[("T", dtype), ("MODE", mode2), ("H", h), ("I", i), ("K", k), ("ROWS", rows),
+                       ("O", K2E_O), ("KC", kc), ("CW", cw.dtype),
+                       ("PLAIN", bool(K2E_PLAIN and FP4_FAST and mode2 == 0 and experts.__dict__.get("_plain_scales"))),
+-                      ("PROBE", K2E_PROBE)],
++                      ("PROBE", K2E_PROBE), ("PACK", pack)],
+             grid=(h // K2E_O * nt, 1, 1), threadgroup=(nt, 1, 1),
+             output_shapes=[(1, rows, h), (1, kc - 1 + rows, h)],
+             output_dtypes=[dtype, mx.float32],
+diff --git a/test_packlayout.py b/test_packlayout.py
+new file mode 100644
+index 0000000..4068ec8
+--- /dev/null
++++ b/test_packlayout.py
+@@ -0,0 +1,87 @@
++"""Check packed physical weights, active dispatch and every verify logit across rollbacks."""
++from collections import Counter
++import sys
++import os
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++import decode_bench as db
++import moe
++import mlx.core as mx
++import numpy as np
++from mlx_lm.models.cache import make_prompt_cache
++from omlx.patches.mlx_lm_mtp import batch_generator as bg
++
++
++def check_weight_bytes(model, chosen):
++    for projection, field, words in zip(("w13", "w2"), ("_packed_w13", "_packed_w2"), chosen):
++        total, count = 0, 0
++        for layer in model.model.layers:
++            ex = layer.mlp.experts
++            held = ex.__dict__.get(field)
++            if held is None:
++                assert getattr(ex, projection).mode == "affine"
++                continue
++            w, scales, packed, packed_words = held
++            assert words == packed_words
++            tiles = packed.reshape(*w.shape[:-1], -1, words + words // 8)
++            stored_weights = tiles[..., :words].reshape(w.shape)
++            stored_scales = tiles[..., words:].view(mx.uint8).reshape(scales.shape)
++            assert mx.array_equal(stored_weights, w).item()
++            assert mx.array_equal(stored_scales, scales).item()
++            total += packed.nbytes
++            count += 1
++        assert count == 20
++        print(projection, "layers", count, "exact packed bytes", total, flush=True)
++
++
++def verify(model, ids, width, knobs):
++    moe.PACK_K1, moe.PACK_K2 = knobs
++    cache = make_prompt_cache(model)
++    mx.eval(model(mx.array([ids[:1024]]), cache=cache))
++    values = []
++    start = 1024
++    for block in range(12):
++        inputs = mx.array([ids[start:start + width]])
++        out = bg._call_backbone_captured(model, inputs, cache, n_confirmed=1, capture_layer_ids=None)[0]
++        values.append(np.asarray(out.view(mx.uint8)))
++        keep = 1 + block % width
++        assert model.mtp_partial_rollback(cache, keep - 1, width - 1)
++        start += keep
++    return np.concatenate(values, axis=1)
++
++
++def main():
++    chosen = moe.PACK_K1, moe.PACK_K2
++    assert all(x in (8, 16) for x in chosen)
++    mx.set_cache_limit(2 * 1024**3)
++    mx.disable_compile()
++    model, tokenizer = db.load()
++    db.install_kernels(model, os.environ["LIVE_KERNELS"])
++    check_weight_bytes(model, chosen)
++
++    calls = Counter()
++    def counted(kernel, name):
++        def run(*args, **kwargs):
++            params = dict(kwargs["template"])
++            calls[name, params["ROWS"], params["MODE"], params["PACK"]] += 1
++            return kernel(*args, **kwargs)
++        return run
++
++    moe._k1g = counted(moe._k1g, "k1g")
++    moe._k2e = counted(moe._k2e, "k2e")
++    ids = tokenizer.encode((HERE / "NOTES.md").read_text())[:1250]
++    for width in (2, 3, 4):
++        ref = verify(model, ids, width, (0, 0))
++        got = verify(model, ids, width, chosen)
++        assert np.array_equal(ref, got)
++        for name, words in zip(("k1g", "k2e"), chosen):
++            assert calls[name, width, 0, words] == 44 * 12, (name, width, calls)
++        print(f"width {width}: {12 * width} rows, identical logits; packed K1G and K2E on 44/48 visits",
++              flush=True)
++    print("PASS")
++
++
++if __name__ == "__main__":
++    main()

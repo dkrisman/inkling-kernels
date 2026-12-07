@@ -1,0 +1,8 @@
+== live
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 99.6%, KL mean 1.31e-03 max 2.41e-02, |dlogp(ref token)| mean 1.29e-02 max 2.21e-01
+patched  vs stock: top-1 agree 98.8%, KL mean 1.31e-03 max 5.71e-02, |dlogp(ref token)| mean 1.16e-02 max 3.40e-01
+== t4
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 99.6%, KL mean 1.31e-03 max 2.41e-02, |dlogp(ref token)| mean 1.29e-02 max 2.21e-01
+patched  vs stock: top-1 agree 99.2%, KL mean 1.46e-03 max 5.60e-02, |dlogp(ref token)| mean 1.23e-02 max 3.48e-01

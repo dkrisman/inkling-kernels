@@ -1,0 +1,16 @@
+== en INKLING_LOOPMIX_UPS=4
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 94.0%, KL mean 7.52e-02 max 3.34e+00, |dlogp(ref token)| mean 2.20e-01 max 6.35e+00
+patched  vs stock: top-1 agree 98.9%, KL mean 3.46e-02 max 2.35e+00, |dlogp(ref token)| mean 1.51e-01 max 1.93e+00
+== es INKLING_LOOPMIX_UPS=0
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 99.2%, KL mean 3.50e-03 max 9.68e-02, |dlogp(ref token)| mean 5.20e-02 max 1.01e+00
+patched  vs stock: top-1 agree 98.0%, KL mean 1.18e-02 max 1.85e+00, |dlogp(ref token)| mean 5.73e-02 max 2.24e+00
+== de INKLING_LOOPMIX_UPS=0
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 97.6%, KL mean 9.91e-03 max 2.95e-01, |dlogp(ref token)| mean 7.11e-02 max 9.15e-01
+patched  vs stock: top-1 agree 97.2%, KL mean 2.02e-02 max 2.57e+00, |dlogp(ref token)| mean 9.64e-02 max 2.61e+00
+== ar INKLING_LOOPMIX_UPS=0
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 96.5%, KL mean 9.52e-03 max 1.04e+00, |dlogp(ref token)| mean 7.97e-02 max 1.40e+00
+patched  vs stock: top-1 agree 97.5%, KL mean 1.68e-02 max 2.56e+00, |dlogp(ref token)| mean 8.62e-02 max 1.23e+00

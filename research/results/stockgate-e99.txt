@@ -1,0 +1,60 @@
+# E99: stock oMLX 0.8.5 vs stock 0.8.5 with only the batched predraft gate removed (stocklift/ = nativepre.install()), no hook
+# side server, production's settings, 2 rounds alternated, 4 runs per level per arm (stock-ab.sh)
+  n=8   stock  237.6- 243.4 ( 240.0)   lifted  235.7- 240.9 ( 238.6)   -0.6%
+  n=16  stock  284.7- 286.2 ( 285.3)   lifted  271.2- 281.8 ( 276.9)   -2.9%
+  n=32  stock  372.8- 376.3 ( 374.2)   lifted  356.7- 366.3 ( 360.1)   -3.8%
+# main's gate (f7a8136f, from #5941):
+#       can_batch_predraft = (
+#           drafter is not None
+#           and captured is not None
+#           and callable(getattr(drafter, "predraft_batch", None))
+#           and (
+#               not getattr(drafter, "context_copy", False)
+#               or not any(
+#                   state.copy_drafts or 0 < bg._tokens_to_commit_boundary(row) <= depth + 1
+#                   for _, row, state in rows
+#               )
+#           )
+#       )
+# raw
+[gpulock] lead: GPU acquired after 0m00s
+##### stock-r1 start 00:14:57 
+e99-stock-r1 n=8 round 0: wall 34.0 s, aggregate 241.2 tok/s, per stream 32.5 tok/s, distinct-4 min 0.98
+e99-stock-r1 n=16 round 0: wall 57.4 s, aggregate 285.4 tok/s, per stream 19.5 tok/s, distinct-4 min 0.95
+e99-stock-r1 n=32 round 0: wall 87.1 s, aggregate 376.3 tok/s, per stream 13.2 tok/s, distinct-4 min 0.98
+e99-stock-r1 n=8 round 1: wall 34.5 s, aggregate 237.6 tok/s, per stream 32.3 tok/s, distinct-4 min 0.96
+e99-stock-r1 n=16 round 1: wall 57.6 s, aggregate 284.7 tok/s, per stream 19.4 tok/s, distinct-4 min 0.97
+e99-stock-r1 n=32 round 1: wall 87.6 s, aggregate 374.2 tok/s, per stream 13.1 tok/s, distinct-4 min 0.97
+research/omlx-0.8.5-predraft/stock-ab.sh: line 8: 82098 Terminated: 15          env -u PYTHONPATH ${pp:+PYTHONPATH=$pp} nohup $B85 serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### stock-r1 end 00:21:06 errors 0 hook 0 AGX 6121
+##### lifted-r1 start 00:21:13 E99 stocklift: True
+e99-lifted-r1 n=8 round 0: wall 34.2 s, aggregate 239.6 tok/s, per stream 32.5 tok/s, distinct-4 min 0.99
+e99-lifted-r1 n=16 round 0: wall 58.1 s, aggregate 281.8 tok/s, per stream 19.2 tok/s, distinct-4 min 0.97
+e99-lifted-r1 n=32 round 0: wall 91.9 s, aggregate 356.7 tok/s, per stream 12.5 tok/s, distinct-4 min 0.96
+e99-lifted-r1 n=8 round 1: wall 34.4 s, aggregate 238.0 tok/s, per stream 31.6 tok/s, distinct-4 min 0.98
+e99-lifted-r1 n=16 round 1: wall 59.7 s, aggregate 274.4 tok/s, per stream 18.5 tok/s, distinct-4 min 0.98
+e99-lifted-r1 n=32 round 1: wall 89.5 s, aggregate 366.3 tok/s, per stream 12.7 tok/s, distinct-4 min 0.92
+research/omlx-0.8.5-predraft/stock-ab.sh: line 8: 85545 Terminated: 15          env -u PYTHONPATH ${pp:+PYTHONPATH=$pp} nohup $B85 serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### lifted-r1 end 00:27:34 errors 0 hook 1 AGX 5696
+##### lifted-r2 start 00:27:41 E99 stocklift: True
+e99-lifted-r2 n=8 round 0: wall 34.8 s, aggregate 235.7 tok/s, per stream 32.2 tok/s, distinct-4 min 0.97
+e99-lifted-r2 n=16 round 0: wall 58.5 s, aggregate 280.1 tok/s, per stream 18.9 tok/s, distinct-4 min 0.98
+e99-lifted-r2 n=32 round 0: wall 91.2 s, aggregate 359.2 tok/s, per stream 12.5 tok/s, distinct-4 min 0.97
+e99-lifted-r2 n=8 round 1: wall 34.0 s, aggregate 240.9 tok/s, per stream 32.2 tok/s, distinct-4 min 0.99
+e99-lifted-r2 n=16 round 1: wall 60.4 s, aggregate 271.2 tok/s, per stream 18.6 tok/s, distinct-4 min 0.94
+e99-lifted-r2 n=32 round 1: wall 91.3 s, aggregate 358.4 tok/s, per stream 12.5 tok/s, distinct-4 min 0.94
+research/omlx-0.8.5-predraft/stock-ab.sh: line 8: 88837 Terminated: 15          env -u PYTHONPATH ${pp:+PYTHONPATH=$pp} nohup $B85 serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### lifted-r2 end 00:34:03 errors 0 hook 1 AGX 5780
+##### stock-r2 start 00:34:10 
+e99-stock-r2 n=8 round 0: wall 33.7 s, aggregate 243.4 tok/s, per stream 33.0 tok/s, distinct-4 min 0.97
+e99-stock-r2 n=16 round 0: wall 57.2 s, aggregate 286.2 tok/s, per stream 19.4 tok/s, distinct-4 min 0.96
+e99-stock-r2 n=32 round 0: wall 87.7 s, aggregate 373.7 tok/s, per stream 13.1 tok/s, distinct-4 min 0.98
+e99-stock-r2 n=8 round 1: wall 34.5 s, aggregate 237.7 tok/s, per stream 31.9 tok/s, distinct-4 min 0.90
+e99-stock-r2 n=16 round 1: wall 57.5 s, aggregate 284.8 tok/s, per stream 19.2 tok/s, distinct-4 min 0.98
+e99-stock-r2 n=32 round 1: wall 87.9 s, aggregate 372.8 tok/s, per stream 13.1 tok/s, distinct-4 min 0.95
+research/omlx-0.8.5-predraft/stock-ab.sh: line 8: 91937 Terminated: 15          env -u PYTHONPATH ${pp:+PYTHONPATH=$pp} nohup $B85 serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### stock-r2 end 00:40:21 errors 0 hook 0 AGX 5707
+##### test_nativepre, stock drafter
+12 requests, 16 rounds: 416 of 416 checks equal; predraft adopted 15, dropped 1 (expected 15 / 1)
+PASS
+[gpulock] lead: GPU released after 26m12s

@@ -1,0 +1,9 @@
+rows 1 ours-0.8.3: sync: 8.53 ms/step (117.3 tok/s) = build 5.03 ms + eval/wait 3.46 ms  [ctx 1024, 200 steps]
+rows 1 ours-0.8.4: sync: 8.49 ms/step (117.7 tok/s) = build 4.95 ms + eval/wait 3.56 ms  [ctx 1024, 200 steps]
+rows 1 stock-0.8.4: sync: 10.41 ms/step (96.1 tok/s) = build 7.47 ms + eval/wait 2.93 ms  [ctx 1024, 200 steps]
+rows 3 ours-0.8.3: 3-row blocks (oMLX verify wrapper): 11.09 ms/block (sync, median)
+rows 3 ours-0.8.4: 3-row blocks (oMLX verify wrapper): 11.07 ms/block (sync, median)
+rows 3 stock-0.8.4: 3-row blocks (oMLX verify wrapper): 14.05 ms/block (sync, median)
+rows 4 ours-0.8.3: 4-row blocks (oMLX verify wrapper): 12.32 ms/block (sync, median)
+rows 4 ours-0.8.4: 4-row blocks (oMLX verify wrapper): 12.34 ms/block (sync, median)
+rows 4 stock-0.8.4: 4-row blocks (oMLX verify wrapper): 15.79 ms/block (sync, median)

@@ -1,0 +1,8 @@
+code     cycles=169 settle_calls=56 cycle_ms=13.112 GPU_busy_ms=12.471 process_gap_pct=4.89 verify_CPU_ms=8.235 gaps_ge_20us=236
+  microseconds per cycle process_gap=641.49 overlap_other=18.82 small=13.12 late=255.86 restart=267.55 queued=104.96 unmatched=0.0 early_verify=271.89 later_verify=169.21 outside_verify=187.27
+prose    cycles=181 settle_calls=7 cycle_ms=12.243 GPU_busy_ms=11.636 process_gap_pct=4.96 verify_CPU_ms=8.077 gaps_ge_20us=305
+  microseconds per cycle process_gap=607.0 overlap_other=16.07 small=13.96 late=171.12 restart=281.78 queued=140.15 unmatched=0.0 early_verify=279.33 later_verify=168.72 outside_verify=144.99
+explain  cycles=177 settle_calls=22 cycle_ms=12.414 GPU_busy_ms=11.874 process_gap_pct=4.35 verify_CPU_ms=7.886 gaps_ge_20us=248
+  microseconds per cycle process_gap=539.87 overlap_other=2.64 small=12.79 late=175.83 restart=253.04 queued=98.21 unmatched=0.0 early_verify=235.3 later_verify=141.62 outside_verify=150.16
+longctx  cycles=166 settle_calls=33 cycle_ms=13.373 GPU_busy_ms=12.804 process_gap_pct=4.25 verify_CPU_ms=8.208 gaps_ge_20us=236
+  microseconds per cycle process_gap=568.31 overlap_other=6.57 small=12.54 late=190.38 restart=252.35 queued=113.03 unmatched=0.0 early_verify=257.61 later_verify=126.26 outside_verify=171.89

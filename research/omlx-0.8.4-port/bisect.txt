@@ -1,0 +1,9 @@
+loopmix   top-1 agree 54.7%, KL mean 1.62e+00 max 9.20e+00, |dlogp(ref token)| mean 1.71e+00 max 9.39e+00
+moe       top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+preproj   top-1 agree 100.0%, KL mean 5.28e-04 max 1.07e-02, |dlogp(ref token)| mean 6.12e-03 max 1.18e-01
+vattn     top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+attnres   top-1 agree 100.0%, KL mean 5.77e-04 max 1.04e-02, |dlogp(ref token)| mean 5.75e-03 max 8.69e-02
+postmix   top-1 agree 100.0%, KL mean 4.88e-04 max 5.10e-03, |dlogp(ref token)| mean 7.36e-03 max 1.11e-01
+fullproj  top-1 agree 100.0%, KL mean 4.99e-04 max 1.09e-02, |dlogp(ref token)| mean 5.70e-03 max 8.38e-02
+attnfuse  top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+overlap   top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00

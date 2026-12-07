@@ -1,0 +1,830 @@
+diff --git a/depthgate.py b/depthgate.py
+index 37c3bc0..3f2c8c3 100644
+--- a/depthgate.py
++++ b/depthgate.py
+@@ -56,7 +56,7 @@ import mlx.core as mx
+ log = logging.getLogger("inkling_kernels")
+ 
+ MODE = os.environ.get("INKLING_GATE", "")
+-K = 3 if MODE == "full" else 2                         # drafts a gated block starts with
++K = 4 if MODE == "full4" else (3 if MODE == "full" else 2)   # drafts a gated block starts with
+ SCORE_MODE = os.environ.get("INKLING_GATE_SCORE", "ent")   # ent | lpq (0.5 * -log q_i(d_i) + 0.5 * H(q_i) on prefix) | lin
+ # lin (tools/gate_fit.py prints the line): keep d2 iff a . (H0, H1, NL0) <= t2, d3 iff also
+ # b . (H0, H1, H2, NL0, NL1) <= t3, NL_i = -log q_i(d_i). Format "a0,a1,a2,t2;b0,b1,b2,b3,b4,t3".
+@@ -70,15 +70,22 @@ if SCORE_MODE == "lin":
+     except Exception:  # noqa: BLE001
+         raise ValueError("INKLING_GATE_SCORE=lin needs INKLING_GATE_LIN='a0,a1,a2,t2;b0,b1,b2,b3,b4,t3'")
+ NOPAD_LOGITS = os.environ.get("INKLING_GATE_NOPAD_LOGITS", "0") == "1"
+-_DEF_HMAX = ("2.6" if SCORE_MODE == "lpq" else "2.8") if K == 3 else ("2.05" if SCORE_MODE == "lpq" else "2.2")
++_DEF_HMAX = ("2.6" if SCORE_MODE == "lpq" else "2.8") if K >= 3 else ("2.05" if SCORE_MODE == "lpq" else "2.2")
+ _DEF_H3MAX = "1.6" if SCORE_MODE == "lpq" else "1.7"
++_DEF_H4MAX = "0.95" if SCORE_MODE == "lpq" else "1.05"
+ HMAX = float(os.environ.get("INKLING_GATE_HMAX", _DEF_HMAX))
+ H3MAX = float(os.environ.get("INKLING_GATE_H3MAX", _DEF_H3MAX))
++H4MAX = float(os.environ.get("INKLING_GATE_H4MAX", _DEF_H4MAX))
++# Burst-confidence EMA for full4: draft 4th token only when rolling EMA of (s3 <= EMA_SIG) >= EMA_THR
++# (default requires 2 consecutive confident cycles: 0.5*0 + 0.5 = 0.50 >= 0.45 -> no single-cycle false alarms!)
++EMA_THR = float(os.environ.get("INKLING_GATE_EMA", "0.45" if MODE == "full4" else "0"))
++EMA_ALPHA = float(os.environ.get("INKLING_GATE_EMA_ALPHA", "0.55"))
++EMA_SIG = float(os.environ.get("INKLING_GATE_EMA_SIG", "0.80"))
+ GATE_VISIT = max(1, min(5, int(os.environ.get("INKLING_GATE_VISIT", "2"))))
+ _F = os.environ.get("INKLING_GATE_FORCE", "")
+ FORCE = {"narrow": 1, "wide": K}.get(_F, int(_F) if _F.isdigit() else 0)
+ FORCE = min(FORCE, K)
+-STATS = {"armed": 0, "kept": [0, 0, 0, 0], "acc": [0, 0, 0, 0], "miss": 0, "hsum": 0.0, "repaired": 0}
++STATS = {"armed": 0, "widen4": 0, "kept": [0] * (K + 1), "acc": [0] * (K + 1), "miss": 0, "hsum": 0.0, "repaired": 0}
+ 
+ _SCORES: dict = {}     # id(q._logq[K-1]) -> [logq array (kept alive), score vector, scheduled]
+ _ORDER: list = []
+@@ -95,56 +102,74 @@ def entropies(logqs):
+ 
+ 
+ def prefix_scores(q):
+-    """[H_0..H_{K-1}, -log q_0(d_0)..-log q_{K-1}(d_{K-1})] when drawn tokens are attached, else H."""
+-    ent = entropies(q._logq[:K])
++    """[H_0..H_{kc-1}, -log q_0(d_0)..-log q_{kc-1}(d_{kc-1})] when drawn tokens are attached, else H."""
++    kc = min(K, len(q._logq))
++    ent = entropies(q._logq[:kc])
+     toks = getattr(q, "_tokens", None)
+-    if SCORE_MODE not in ("lpq", "lin") or not isinstance(toks, list) or len(toks) < K:
++    if SCORE_MODE not in ("lpq", "lin") or not isinstance(toks, list) or len(toks) < kc:
+         return ent
+-    ids = mx.stack(q._ids[:K]).astype(mx.int32)
+-    lq = mx.stack(q._logq[:K]).astype(mx.float32)
+-    tok = mx.stack([t.reshape(-1)[0].astype(mx.int32) for t in toks[:K]])[:, None]
++    ids = mx.stack(q._ids[:kc]).astype(mx.int32)
++    lq = mx.stack(q._logq[:kc]).astype(mx.float32)
++    tok = mx.stack([t.reshape(-1)[0].astype(mx.int32) for t in toks[:kc]])[:, None]
+     live = mx.isfinite(lq) & (ids == tok)
+     nlpq = -mx.sum(mx.where(live, lq, 0.0), axis=-1)
+     return mx.concatenate([ent, nlpq], axis=0)
+ 
+ 
+-def kept_drafts(h) -> int:
+-    """Drafts to verify from [H0..H_{K-1}] (or + [-log q_0(d_0)..] in lpq prefix-surprise mode).
++def _s3_score(h, kc: int) -> float:
++    if len(h) >= 2 * kc and SCORE_MODE == "lpq" and kc >= 3:
++        return 0.5 * (h[kc] + h[0]) + 0.5 * (h[kc + 1] + h[1]) + h[2]
++    return h[0] + h[1] + (h[2] if len(h) > 2 else 0.0)
++
++
++def kept_drafts(h, kc: int | None = None) -> int:
++    """Drafts to verify from [H0..H_{kc-1}] (or + [-log q_0(d_0)..] in lpq prefix-surprise mode).
+     In lpq mode, deciding j >= 2 reads only (H0, H1, -log q_0(d_0)); deciding j >= 3 reads only
+     (H0, H1, H2, -log q_0(d_0), -log q_1(d_1)), keeping every decision strictly prefix-measurable.
+     """
++    kc = K if kc is None else kc
+     if FORCE:
+-        return FORCE
+-    if len(h) >= 2 * K and LIN is not None and K == 3:
++        return min(FORCE, kc)
++    if len(h) >= 2 * kc and LIN is not None and kc == 3:
+         (a0, a1, a2, t2), (b0, b1, b2, b3, b4, t3) = LIN
+-        if a0 * h[0] + a1 * h[1] + a2 * h[K] > t2:          # reads H0, H1, -log q_0(d_0)
++        if a0 * h[0] + a1 * h[1] + a2 * h[kc] > t2:          # reads H0, H1, -log q_0(d_0)
+             return 1
+-        if b0 * h[0] + b1 * h[1] + b2 * h[2] + b3 * h[K] + b4 * h[K + 1] > t3:   # + H2, -log q_1(d_1)
++        if b0 * h[0] + b1 * h[1] + b2 * h[2] + b3 * h[kc] + b4 * h[kc + 1] > t3:   # + H2, -log q_1(d_1)
+             return 2
+         return 3
+-    if len(h) >= 2 * K and SCORE_MODE == "lpq":
+-        u0 = 0.5 * h[K] + 0.5 * h[0]
++    if len(h) >= 2 * kc and SCORE_MODE == "lpq":
++        u0 = 0.5 * h[kc] + 0.5 * h[0]
+         if u0 + h[1] > HMAX:
+             return 1
+-        if K < 3:
++        if kc < 3:
+             return 2
+-        u1 = 0.5 * h[K + 1] + 0.5 * h[1]
++        u1 = 0.5 * h[kc + 1] + 0.5 * h[1]
+         if u0 + u1 + h[2] > H3MAX:
+             return 2
+-        return 3
++        if kc < 4:
++            return 3
++        u2 = 0.5 * h[kc + 2] + 0.5 * h[2]
++        if u0 + u1 + u2 + h[3] > H4MAX:
++            return 3
++        return 4
+     s2 = h[0] + h[1]
+     if s2 > HMAX:
+         return 1
+-    if K < 3 or s2 + h[2] > H3MAX:
++    h2 = h[2] if len(h) > 2 else 0.0
++    if kc < 3 or s2 + h2 > H3MAX:
+         return 2
+-    return 3
++    h3 = h[3] if len(h) > 3 else 0.0
++    if kc < 4 or s2 + h2 + h3 > H4MAX:
++        return 3
++    return 4
+ 
+ 
+ def _score_entry(q):
+-    key = id(q._logq[K - 1])
++    kc = min(K, len(q._logq))
++    key = id(q._logq[kc - 1])
+     entry = _SCORES.get(key)
+-    if entry is None or entry[0] is not q._logq[K - 1]:
+-        entry = [q._logq[K - 1], prefix_scores(q), False]
++    if entry is None or entry[0] is not q._logq[kc - 1]:
++        entry = [q._logq[kc - 1], prefix_scores(q), False]
+         _SCORES[key] = entry
+         _ORDER.append(key)
+         while len(_ORDER) > 16:
+@@ -154,21 +179,27 @@ def _score_entry(q):
+ 
+ def _gateable_q(q) -> bool:
+     lq = getattr(q, "_logq", None)
+-    return isinstance(lq, list) and len(lq) == K and len(getattr(q, "_ids", ())) == K
++    if not isinstance(lq, list) or len(getattr(q, "_ids", ())) != len(lq):
++        return False
++    if MODE == "full4" and EMA_THR > 0 and not FORCE:
++        return len(lq) in (3, 4)
++    return len(lq) == K
+ 
+ 
+-def relay_packet(packet, drafts, j):
+-    """j-draft packet [m, d_1..d_j, res_0..res_{j-1}, bonus, exact] -> the K-draft layout (m <= j)."""
++def relay_packet(packet, drafts, j, kc: int | None = None):
++    """j-draft packet [m, d_1..d_j, res_0..res_{j-1}, bonus, exact] -> the kc-draft layout (m <= j)."""
++    kc = K if kc is None else kc
+     d = drafts.astype(mx.int32).reshape(-1)
+     bonus = packet[1 + 2 * j:2 + 2 * j]
+-    return mx.concatenate([packet[0:1], d, packet[1 + j:1 + 2 * j], *([bonus] * (K - j)), bonus,
++    return mx.concatenate([packet[0:1], d, packet[1 + j:1 + 2 * j], *([bonus] * (kc - j)), bonus,
+                            packet[2 + 2 * j:3 + 2 * j]])
+ 
+ 
+-def relay_host(vals, drafts_host, j):
+-    """Host j-draft tokens [m, d_1..d_j, res_0..res_{j-1}, bonus] -> the K-draft layout."""
++def relay_host(vals, drafts_host, j, kc: int | None = None):
++    """Host j-draft tokens [m, d_1..d_j, res_0..res_{j-1}, bonus] -> the kc-draft layout."""
++    kc = K if kc is None else kc
+     bonus = vals[1 + 2 * j]
+-    return [vals[0], *drafts_host[:K], *vals[1 + j:1 + 2 * j], *([bonus] * (K - j)), bonus]
++    return [vals[0], *drafts_host[:kc], *vals[1 + j:1 + 2 * j], *([bonus] * (kc - j)), bonus]
+ 
+ 
+ def pad_rows(a, n):
+@@ -202,10 +233,13 @@ def _arm(bg, gen_batch, state, kw):
+     if any(v is not None and v is not False and v != 0.0 for v in kw.values()):
+         return None                                   # shared / deferred / precomputed verifies
+     drafts, q = getattr(state, "drafts", None), getattr(state, "draft_accept_lps", None)
+-    if drafts is None or int(drafts.shape[0]) != K or getattr(state, "copy_drafts", False):
++    if drafts is None or getattr(state, "copy_drafts", False):
+         return None
+     if getattr(state, "controller", None) is not None or not _gateable_q(q):
+         return None
++    kc = len(q._logq)
++    if int(drafts.shape[0]) != kc:
++        return None
+     if int(getattr(state, "depth", 0) or 0) != 2:
+         return None
+     if len(getattr(gen_batch, "uids", ())) != 1 or bg._is_greedy(gen_batch):
+@@ -218,7 +252,7 @@ def _arm(bg, gen_batch, state, kw):
+     if not entry[2] and not FORCE:                    # a draft that was not predrafted: schedule now
+         mx.async_eval(entry[1])
+         entry[2] = True
+-    return {"score": entry[1], "active": False, "used": False, "visit": 0, "j": K,
++    return {"score": entry[1], "active": False, "used": False, "visit": 0, "k": kc, "j": kc,
+             "h": None, "m": None, "cache": gen_batch.prompt_cache, "state": state, "depth": None}
+ 
+ 
+@@ -226,9 +260,10 @@ def _log_stats() -> None:
+     a = STATS["armed"]
+     if a and a % 2000 == 0:
+         kept, acc = STATS["kept"], STATS["acc"]
+-        log.warning("inkling-kernels: depth gate (%s) kept 1/2/3 drafts in %s of %d cycles, mean H0+H1 %.2f; "
++        lbl = "/".join(str(i) for i in range(1, K + 1))
++        log.warning("inkling-kernels: depth gate (%s) kept %s drafts in %s of %d cycles, mean H0+H1 %.2f; "
+                     "drafts accepted per cycle by depth %s; dense redraws %d",
+-                    MODE, "/".join(str(x) for x in kept[1:K + 1]), a, STATS["hsum"] / a,
++                    MODE, lbl, "/".join(str(x) for x in kept[1:K + 1]), a, STATS["hsum"] / a,
+                     "/".join(f"{acc[i] / max(kept[i], 1):.3f}" for i in range(1, K + 1)), STATS["miss"])
+ 
+ 
+@@ -249,17 +284,24 @@ def _install_layer_hook() -> None:
+         if c["visit"] != GATE_VISIT:
+             return out
+         c["active"] = False                           # one decision per verify forward
+-        if out.ndim != 3 or int(out.shape[0]) != 1 or int(out.shape[1]) != K + 1:
++        kc = c.get("k", K)
++        if out.ndim != 3 or int(out.shape[0]) != 1 or int(out.shape[1]) != kc + 1:
+             return out
+         if FORCE:
+-            j = FORCE
++            j = min(FORCE, kc)
+         else:
+             hv = c["score"].tolist()                  # waits for the drafter only; visits are queued
+             c["h"] = hv[0] + hv[1]
+-            j = kept_drafts(hv)
++            j = kept_drafts(hv, kc)
++            if MODE == "full4" and EMA_THR > 0 and c.get("state") is not None:
++                st = c["state"]
++                s3v = _s3_score(hv, kc)
++                ema = EMA_ALPHA * float(getattr(st, "_ik_ema", 0.0)) + (1.0 - EMA_ALPHA) * (1.0 if s3v <= EMA_SIG else 0.0)
++                st._ik_ema = ema
++                st._ik_next_k = 4 if ema >= EMA_THR else 3
+         c["j"] = j
+-        if j < K:
+-            _PENDING.update(wide=GATE_VISIT, drop=K - j, cache=c["cache"])
++        if j < kc:
++            _PENDING.update(wide=GATE_VISIT, drop=kc - j, k=kc, cache=c["cache"])
+             out = out[:, :j + 1]
+             for i in range(len(blocks)):              # blocks completed so far (layer 0's)
+                 blocks[i] = blocks[i][:, :j + 1]
+@@ -278,7 +320,7 @@ def activate() -> None:
+     from omlx.speculative.dflash import drafter as DR
+     from omlx.speculative.dflash import selection as SEL
+ 
+-    if _STATE["on"] or MODE not in ("1", "full"):
++    if _STATE["on"] or MODE not in ("1", "full", "full4"):
+         return
+     _STATE["on"] = True
+ 
+@@ -290,6 +332,8 @@ def activate() -> None:
+             n = orig_count(self, state)
+             if getattr(state, "controller", None) is not None or n != 2 or getattr(state, "_ik_nogate", False):
+                 return n
++            if MODE == "full4" and EMA_THR > 0 and not FORCE:
++                return min(int(getattr(state, "_ik_next_k", 3)), self.block_size - 1)
+             return min(K, self.block_size - 1)
+ 
+         DR.DFlashDrafter._proposal_count = proposal_count
+@@ -323,9 +367,10 @@ def activate() -> None:
+         c = _CYC = _arm(bg, gen_batch, state, kw)
+         if c is not None:
+             _install_layer_hook()
+-            if K > 2:                                 # keep all K drafts through oMLX's clip
++            kc_arm = c.get("k", K)
++            if kc_arm > 2:                            # keep all kc_arm drafts through oMLX's clip
+                 c["depth"] = state.depth
+-                state.depth = K
++                state.depth = kc_arm
+         try:
+             return orig_cycle(gen_batch, state, **kw)
+         except BaseException:
+@@ -347,6 +392,8 @@ def activate() -> None:
+                     state.depth = c["depth"]
+                 if c["used"]:
+                     STATS["armed"] += 1
++                    if c.get("k", K) == 4:
++                        STATS["widen4"] += 1
+                     STATS["hsum"] += c["h"] or 0.0
+                     STATS["kept"][c["j"]] += 1
+                     STATS["acc"][c["j"]] += c["m"] or 0
+@@ -354,12 +401,13 @@ def activate() -> None:
+ 
+     bg._run_verify_cycle_chain = cycle
+ 
+-    # 3. the verify forward: arm the layer hook, then present a narrowed result as K + 1 rows
++    # 3. the verify forward: arm the layer hook, then present a narrowed result as kc + 1 rows
+     orig_backbone = bg._call_backbone_captured
+ 
+     def backbone(model, inputs, cache, n_confirmed=0, capture_layer_ids=None):
+         c = _CYC
+-        if c is None or c["used"] or tuple(inputs.shape) != (1, K + 1) or not capture_layer_ids:
++        kc = c.get("k", K) if c is not None else K
++        if c is None or c["used"] or tuple(inputs.shape) != (1, kc + 1) or not capture_layer_ids:
+             return orig_backbone(model, inputs, cache, n_confirmed=n_confirmed,
+                                  capture_layer_ids=capture_layer_ids)
+         if c["depth"] is not None:                    # past the clip: copy proposals see depth 2
+@@ -371,9 +419,9 @@ def activate() -> None:
+                                 capture_layer_ids=capture_layer_ids)
+         finally:
+             c["active"] = False
+-        if c["j"] >= K:
++        if c["j"] >= kc:
+             return res
+-        n = K - c["j"]
++        n = kc - c["j"]
+         logits, hidden, rollback_state, captured = res
+         if captured is not None:
+             captured = [pad_rows(x, n) for x in captured]
+@@ -382,22 +430,24 @@ def activate() -> None:
+ 
+     bg._call_backbone_captured = backbone
+ 
+-    # 4. acceptance: j drafts on rows 0..j, re-laid as the K-draft packet
++    # 4. acceptance: j drafts on rows 0..j, re-laid as the kc-draft packet
+     orig_verify = bg._verify_stochastic
+     orig_settle = bg._settled_verify
+ 
+     def verify(sampler, combined_lp, drafts, draft_accept_lps, *, allow_nucleus=True):
+         c = _CYC
+-        if c is None or c["j"] >= K or not c["used"]:
++        kc = c.get("k", K) if c is not None else K
++        if c is None or c["j"] >= kc or not c["used"]:
+             return orig_verify(sampler, combined_lp, drafts, draft_accept_lps, allow_nucleus=allow_nucleus)
+         j = c["j"]
+         one = orig_verify(sampler, combined_lp[:j + 1], drafts[:j], draft_accept_lps[:j],
+                           allow_nucleus=allow_nucleus)
+-        return relay_packet(one, drafts, j)
++        return relay_packet(one, drafts, j, kc)
+ 
+     def settle(host, sampler, combined_lp, drafts, draft_accept_lps):
+         c = _CYC
+-        if c is None or c["j"] >= K or not c["used"]:
++        kc = c.get("k", K) if c is not None else K
++        if c is None or c["j"] >= kc or not c["used"]:
+             out = orig_settle(host, sampler, combined_lp, drafts, draft_accept_lps)
+             if c is not None:
+                 c["m"] = int(out[0])
+@@ -410,7 +460,7 @@ def activate() -> None:
+             STATS["miss"] += 1
+             vals = bg._stochastic_verify_tokens(
+                 sampler, combined_lp[:j + 1], drafts[:j], draft_accept_lps[:j]).tolist()
+-            out = relay_host(vals, packet[1:1 + K], j)
++            out = relay_host(vals, packet[1:1 + kc], j, kc)
+         if int(out[0]) > j:
+             raise RuntimeError("depth gate: a narrowed cycle accepted more drafts than it verified")
+         c["m"] = int(out[0])
+@@ -427,8 +477,9 @@ def activate() -> None:
+             return orig_rollback(self, cache, accepted, num_drafts)
+         pend = dict(_PENDING)
+         _PENDING.clear()
+-        j = K - pend["drop"]
+-        if int(num_drafts) != K or int(accepted) > j:
++        kc = pend.get("k", K)
++        j = kc - pend["drop"]
++        if int(num_drafts) != kc or int(accepted) > j:
+             raise RuntimeError("depth gate: unexpected rollback (%r of %r)" % (accepted, num_drafts))
+         unwiden(self.model.visit_caches(cache), pend["wide"], self.args.text.sconv_kernel_size - 1,
+                 windows, pend["drop"])
+@@ -448,8 +499,12 @@ def activate() -> None:
+                 d = [a - b for a, b in zip(kept, last["kept"])]
+                 last["kept"] = kept
+                 tokens = stats.init_emits + stats.draft_emits + stats.bonus_emits + stats.verify_emits
+-                log.warning("inkling-kernels gatemix: kept %d/%d/%d tokens=%d cycles=%d", d[1], d[2],
+-                            d[3] if len(d) > 3 else 0, tokens, stats.cycles)
++                if K >= 4:
++                    log.warning("inkling-kernels gatemix: kept %d/%d/%d tokens=%d cycles=%d kept4=%d", d[1], d[2],
++                                d[3], tokens, stats.cycles, d[4])
++                else:
++                    log.warning("inkling-kernels gatemix: kept %d/%d/%d tokens=%d cycles=%d", d[1], d[2],
++                                d[3] if len(d) > 3 else 0, tokens, stats.cycles)
+             except Exception:  # noqa: BLE001 (logging only)
+                 pass
+             return orig_log(uid, stats, finish_reason)
+@@ -458,12 +513,14 @@ def activate() -> None:
+     if LIN is not None:
+         rule = "linear score %s (H0, H1, -log q0(d0) | + H2, -log q1(d1))" % _LIN
+     elif SCORE_MODE == "lpq":
+-        rule = ("keep d2 iff u0 + H1 <= %.2f, d3 iff u0 + u1 + H2 <= %.2f, u_i = (H_i - log q_i(d_i)) / 2"
+-                % (HMAX, H3MAX))
++        rule = ("keep d2 iff u0 + H1 <= %.2f, d3 iff u0 + u1 + H2 <= %.2f%s, u_i = (H_i - log q_i(d_i)) / 2"
++                % (HMAX, H3MAX, f", d4 iff + u2 + H3 <= {H4MAX:.2f}" if K >= 4 else ""))
+     else:
+-        rule = "keep d2 iff H0 + H1 <= %.2f%s" % (HMAX, f", d3 iff + H2 <= {H3MAX:.2f}" if K > 2 else "")
++        rule = ("keep d2 iff H0 + H1 <= %.2f%s%s"
++                % (HMAX, f", d3 iff + H2 <= {H3MAX:.2f}" if K > 2 else "",
++                   f", d4 iff + H3 <= {H4MAX:.2f}" if K >= 4 else ""))
+     log.warning("inkling-kernels: depth gate active (%s: blocks start %d rows wide, %s, decided after visit %d%s)",
+-                "full" if K > 2 else "narrow-only", K + 1, rule, GATE_VISIT,
++                MODE if K >= 4 else ("full" if K > 2 else "narrow-only"), K + 1, rule, GATE_VISIT,
+                 f", forced {FORCE} drafts" if FORCE else "")
+ 
+ 
+diff --git a/draftw.py b/draftw.py
+index e81a293..bcd69f7 100644
+--- a/draftw.py
++++ b/draftw.py
+@@ -58,3 +58,85 @@ def activate(spec: str | None = None) -> None:
+ 
+     ds.load_inkling2_dspark_model = load
+     _DONE = True
++
++
++_LONG_DONE = False
++LONG_STATS = {"short": 0, "long": 0}
++
++
++def activate_long(spec: str | None = None) -> None:
++    """Per-request drafter trunk routing: INKLING_DSPARK_LONG_WEIGHTS='<min_prompt_toks>:<path>'.
++    Requests whose initial prompt length >= min_prompt_toks draft with the alternate 3-layer trunk
++    while sharing target head4, embed, and markov_head (+0.13 GB RAM, zero shortlist rebuilds)."""
++    global _LONG_DONE
++    spec = spec or os.environ.get("INKLING_DSPARK_LONG_WEIGHTS", "")
++    min_s, _, wpath = spec.partition(":")
++    if _LONG_DONE or not min_s or not wpath:
++        return
++    min_toks = int(min_s)
++    weights = Path(os.path.expanduser(wpath))
++    if not weights.is_file():
++        return
++    import mlx.core as mx
++    import mlx.nn as nn
++    from omlx.patches.inkling2 import dspark as ds
++    from omlx.speculative.dflash import drafter as DR
++
++    orig_wrap = ds.wrap_inkling2_dspark
++
++    def wrap(model, source_path, depth=None, fixed=False):
++        drafter = orig_wrap(model, source_path, depth, fixed)
++        alt = ds.Inkling2DSparkModel(model.config)
++        alt.load_weights(list(mx.load(str(weights)).items()), strict=True)
++        nn.quantize(alt, **ds._DRAFT_QUANT,
++                    class_predicate=lambda p, m: isinstance(m, nn.Linear) and p.startswith("layers."))
++        alpha = mx.softmax(alt.fuse_weight.astype(mx.float32), axis=-1).astype(mx.bfloat16)
++        for idx, layer in enumerate(alt.layers):
++            layer.self_attn._alpha = alpha[idx]
++            layer.self_attn._mix_weight = layer.dflare_norm.weight
++        a_last = alpha[-1]
++        mx.eval(alt.parameters(), alpha, [l.self_attn._alpha for l in alt.layers], a_last, alt.mask_embed)
++        drafter._ik_trunks = (
++            (model.layers, model.norm, drafter.mask_embedding, model.markov_head._alpha),
++            (alt.layers, alt.norm, alt.mask_embed, a_last),
++        )
++        log.warning("inkling-kernels: per-request long-context drafter trunk from %s (prompt >= %d tokens)",
++                    weights, min_toks)
++        return drafter
++
++    ds.wrap_inkling2_dspark = wrap
++
++    orig_bind_uid = DR.DFlashDrafter.bind_uid
++
++    def bind_uid(self, request_id, uid):
++        out = orig_bind_uid(self, request_id, uid)
++        row = self._rows.get(uid)
++        if row is not None and hasattr(self, "_ik_trunks"):
++            # At bind_uid time row.fed + row.pending_len (+ restored) is the prompt token count
++            plen = int(row.fed) + int(row.pending_len) + (0 if row.restored is None else int(row.restored.shape[1]))
++            if row.end is not None:
++                plen = max(plen, int(row.end))
++            row._ik_long = plen >= min_toks
++            LONG_STATS["long" if row._ik_long else "short"] += 1
++            log.warning("inkling-kernels: drafter route uid=%s prompt_len=%d -> %s",
++                        uid, plen, "long_trunk" if row._ik_long else "base_trunk")
++        return out
++
++    DR.DFlashDrafter.bind_uid = bind_uid
++
++    orig_db = DR.DFlashDrafter._draft_batched
++
++    def _draft_batched(self, rows, counts=None, commit=True):
++        trunks = getattr(self, "_ik_trunks", None)
++        if trunks is None or len(rows) != 1 or not getattr(rows[0][1], "_ik_long", False):
++            return orig_db(self, rows, counts=counts, commit=commit)
++        base_t, long_t = trunks
++        m = self.model
++        m.layers, m.norm, self.mask_embedding, m.markov_head._alpha = long_t
++        try:
++            return orig_db(self, rows, counts=counts, commit=commit)
++        finally:
++            m.layers, m.norm, self.mask_embedding, m.markov_head._alpha = base_t
++
++    DR.DFlashDrafter._draft_batched = _draft_batched
++    _LONG_DONE = True
+diff --git a/fullproj.py b/fullproj.py
+index c63dbf4..8c13ae7 100644
+--- a/fullproj.py
++++ b/fullproj.py
+@@ -55,7 +55,10 @@ _PROJ2 = {}
+ 
+ 
+ def _proj2(length: int):
+-    x = (0 if length >= 4 else 1) if preproj._A2_X == "auto" else int(preproj._A2_X)
++    if preproj._A2_X in ("auto", "1at5"):
++        x = 0 if length == 4 else 1
++    else:
++        x = int(preproj._A2_X)
+     k = _PROJ2.get(x)
+     if k is None:
+         k = _PROJ2[x] = mx.fast.metal_kernel(
+@@ -222,10 +225,11 @@ def fused_project(layer, xq, xk, xv, ks, vs, tau):
+         n = xq.shape[1]
+         if A2_MIN and n >= A2_MIN and hidden % 64 == 0 and 64 % preproj.A2_RPT == 0:
+             tg2 = -(-(hidden // 16) // 32) * 32
++            ju = 1 if n >= 5 else preproj.A2_JU
+             return _proj2(n)(
+                 inputs=[f32(xq), f32(xk), f32(xv), *P["nw32"], P["w"], P["ws"], P["wb"]],
+                 template=[("L", n), ("H", hidden), ("NROWS", nrows), ("TG", tg2), ("RPT", preproj.A2_RPT),
+-                          ("JU", preproj.A2_JU), ("C0", P["c0"]), ("C1", P["c1"]), ("C2", P["c2"])],
++                          ("JU", ju), ("C0", P["c0"]), ("C1", P["c1"]), ("C2", P["c2"])],
+                 grid=(nrows // preproj.A2_RPT * tg2, 1, 1), threadgroup=(tg2, 1, 1),
+                 output_shapes=[(b, n, nrows)], output_dtypes=[mx.bfloat16])[0]
+         return _proj(
+@@ -235,7 +239,7 @@ def fused_project(layer, xq, xk, xv, ks, vs, tau):
+             grid=(nrows // (preproj._ATG // 32 * preproj._RPS) * preproj._ATG, 1, 1),
+             threadgroup=(preproj._ATG, 1, 1),
+             output_shapes=[(b, n, nrows)], output_dtypes=[mx.bfloat16])[0]
+-    c = preproj.A_ROWS
++    c = preproj.A2_ROWS if (A2_MIN and length >= A2_MIN and hidden % 64 == 0 and 64 % preproj.A2_RPT == 0) else preproj.A_ROWS
+     y = proj(xq, xk, xv) if length <= c else mx.concatenate(
+         [proj(xq[:, i:i + c], xk[:, i:i + c], xv[:, i:i + c]) for i in range(0, length, c)], axis=1)
+     tau_v = mx.ones((length,), dtype=mx.float32) if tau is None else tau.reshape(-1).astype(mx.float32)
+diff --git a/head2.py b/head2.py
+index 0b5232a..21bfacc 100644
+--- a/head2.py
++++ b/head2.py
+@@ -56,7 +56,8 @@ SCREEN_GS = int(os.environ.get("INKLING_HEAD2_GS", "64"))
+ GEOM = int(os.environ.get("INKLING_HEAD2_G", "4"))               # K-res tokens per simdgroup: 4, 8, 16 or 32
+ WHEN = os.environ.get("INKLING_HEAD2_WHEN", "cycle")              # cycle: eligible verify cycles only; always: benches
+ MARGIN = float(os.environ.get("INKLING_HEAD2_MARGIN", "1e-3"))    # K-cert slack in nats (a large value flags every cycle: tests)
+-ROWS_OK = (2, 3, 4)
++MAX_ROWS_OK = int(os.environ.get("INKLING_HEAD2_MAX_ROWS", "4"))
++ROWS_OK = tuple(range(2, MAX_ROWS_OK + 1))
+ NBINS = 4096                                                      # histogram bins over [LO, LO + NBINS / SCALE)
+ STATS = {"two_stage": 0, "stock": 0, "sampler": 0, "redrawn": 0, "overflow": 0, "flagged": 0, "uncertified": 0,
+          "redrafted": 0}
+@@ -630,23 +631,25 @@ def activate(when: str | None = None) -> bool:
+         orig_log = getattr(bg, "_log_mtp_stats", None)
+         if orig_log is not None:                          # one line per request, next to oMLX's MTP line
+             last = dict(STATS)
+-            keys = ("two_stage", 2, 3, 4, "stock", "sampler", "redrawn", "overflow", "flagged", "uncertified",
++            keys = ("two_stage", *ROWS_OK, "stock", "sampler", "redrawn", "overflow", "flagged", "uncertified",
+                     "redrafted")
++            rows_lbl = "/".join(str(r) for r in ROWS_OK)
+ 
+             def log_stats(*a, **k):
+                 d = {key: STATS.get(key, 0) - last.get(key, 0) for key in keys}
+                 last.update(STATS)
+-                log.warning("inkling-kernels: head2 request: two-stage on %d blocks (2/3/4 rows: %d/%d/%d), exact head "
++                rows_cnt = "/".join(str(d[r]) for r in ROWS_OK)
++                log.warning("inkling-kernels: head2 request: two-stage on %d blocks (%s rows: %s), exact head "
+                             "on %d calls (%d of them for the sampler or logits processors); redrawn from the exact "
+                             "head %d (acceptance overflow %d, nucleus past the exact set %d, no certificate %d), "
+                             "next block drafted again %d",
+-                            d["two_stage"], d[2], d[3], d[4], d["stock"], d["sampler"], d["redrawn"], d["overflow"],
++                            d["two_stage"], rows_lbl, rows_cnt, d["stock"], d["sampler"], d["redrawn"], d["overflow"],
+                             d["flagged"], d["uncertified"], d["redrafted"])
+                 return orig_log(*a, **k)
+ 
+             bg._log_mtp_stats = log_stats
+-    log.warning("inkling-kernels: two-stage LM head on 2-4 row verify blocks (about %d exact tokens per row, "
+-                "%d-bit screen, %s)", TARGET, SCREEN_BITS,
++    log.warning("inkling-kernels: two-stage LM head on 2-%d row verify blocks (about %d exact tokens per row, "
++                "%d-bit screen, %s)", MAX_ROWS_OK, TARGET, SCREEN_BITS,
+                 "sampled top-p-only requests, certified" if serving else "every block, no certificate")
+     return True
+ 
+diff --git a/moe.py b/moe.py
+index ce7c71c..a25f94f 100644
+--- a/moe.py
++++ b/moe.py
+@@ -347,11 +347,14 @@ _K1G_SOURCE = """
+     const uint i = gsg % I;
+     const uint rk = gsg / I;
+     const uint e = inds[rk];
+-    const bool hit = lane < S && inds[min(lane, S - 1)] == e;
+     uint slot[ROWS];
+     uint leader = NONE;
+     for (uint q = 0; q < ROWS; ++q) {
+-        slot[q] = simd_min((hit && lane / K == q) ? lane : NONE);
++        uint cand = NONE;
++        for (uint p = lane; p < S; p += 32) {
++            if (inds[p] == e && p / K == q) cand = min(cand, p);
++        }
++        slot[q] = simd_min(cand);
+         leader = min(leader, slot[q]);
+     }
+     if (leader != rk) return;
+@@ -436,6 +439,7 @@ _K1G_SOURCE = """
+     }
+ """
+ K1G = int(os.environ.get("INKLING_MOE_K1G", "0"))            # smallest block on K1G (0: off)
++K1G_MAX = int(os.environ.get("INKLING_MOE_K1G_MAX", "32"))   # max rows * K on K1G / K2F (32 = 4 rows; 64 = 8 rows)
+ K1_AFFINE = os.environ.get("INKLING_MOE_K1_AFFINE", "1") != "0"   # K1N / K1G on affine 4-bit experts too
+ 
+ _K1R_SOURCE = """
+@@ -789,7 +793,7 @@ def fused_experts(experts, x, inds, weights, stage=None):
+     sg = rows * k * i
+     # the LUT-free kernels: NVFP4 with plain scale bytes, or affine 4-bit (INKLING_MOE_K1_AFFINE=0: K1)
+     plain = FP4_FAST and (experts.__dict__.get("_plain_scales") if mode1 == 0 else K1_AFFINE)
+-    if K1G and plain and K1G <= rows and rows * k <= 32:
++    if K1G and plain and K1G <= rows and rows * k <= K1G_MAX and rows <= 32:
+         k1g_fn = _k1g
+         if _k1g_sch is not None and mode1 == 0:
+             k1g_fn, s8 = _k1g_sch, _scales_h(experts.w13, "_s16")
+@@ -992,11 +996,14 @@ _K2F_SOURCE = """
+     const uint rk = gsg / NB;
+     const uint o0 = (gsg % NB) * OB;
+     const uint e = inds[rk];
+-    const bool hit = lane < S && inds[min(lane, S - 1)] == e;
+     uint slot[ROWS];
+     uint leader = NONE;
+     for (uint q = 0; q < ROWS; ++q) {
+-        slot[q] = simd_min((hit && lane / K == q) ? lane : NONE);
++        uint cand = NONE;
++        for (uint p = lane; p < S; p += 32) {
++            if (inds[p] == e && p / K == q) cand = min(cand, p);
++        }
++        slot[q] = simd_min(cand);
+         leader = min(leader, slot[q]);
+     }
+     if (leader != rk) return;
+@@ -1078,14 +1085,56 @@ def _k2f_conv(experts, act, inds, rwf, cw, state, cscale_arr, residual, dtype, s
+     return out, xp
+ 
+ 
++def _k2e_pair_source(g: int) -> str:
++    """K2E for 5..8 rows: two (r, k) slots per 32-lane simdgroup (16 lanes per slot, 640..1024 threads).
++    Bit-identical to _k2e_half because each 16-lane half walks the same v = hl, hl+16, ... words and
++    reduces with the same 4-step simd_shuffle_xor(8/4/2/1) tree."""
++    J = range(g)
++    L = ["    if (rk_raw < uint(ROWS * K)) {"]
++    L.append("    for (uint oi = 0; oi < O; oi += %d) {" % g)
++    for j in J:
++        L.append(f"        const size_t row{j} = (size_t)e * H + o0 + oi + {j};")
++        L.append(f"        const device uint32_t* w{j} = w + row{j} * (I / 8);")
++        L.append(f"        float c{j} = 0.0f;")
++    L.append("        for (uint v = hl; v < I / 8; v += 16) {")
++    L.append("            const device T* xp = a + v * 8;")
++    L.append("            " + " ".join(f"const uint32_t q{j} = w{j}[v];" for j in J))
++    L.append("            if (MODE == 0) {")
++    for j in J:
++        L.append(f"                c{j} += dot8_fp4(xp, q{j}, lut2) * SC8(s8[row{j} * (I / 16) + v / 2]);")
++    L.append("            } else {")
++    L.append("                const uint gi = v / 8;")
++    for j in J:
++        L.append(f"                const float2 d{j} = dot8_int4(xp, q{j});")
++        L.append(f"                c{j} += float(sb[row{j} * (I / 64) + gi]) * d{j}.x + float(bb[row{j} * (I / 64) + gi]) * d{j}.y;")
++    L.append("            }")
++    L.append("        }")
++    for j in J:
++        L.append(f"        {{ float z = c{j}; z += simd_shuffle_xor(z, 8); z += simd_shuffle_xor(z, 4); "
++                 f"z += simd_shuffle_xor(z, 2); z += simd_shuffle_xor(z, 1); "
++                 f"if (hl == 0) zk[r][k][oi + {j}] = float(T(z)); }}")
++    L.append("    }")
++    L.append("    }")
++    body = (_K2E_BODY
++            .replace("constexpr uint NT = ROWS * K * 32;", "constexpr uint NT = ((ROWS * K + 1) / 2) * 32;")
++            .replace("const uint r = sg / K;\n    const uint k = sg % K;\n    const uint o0 = threadgroup_position_in_grid.x * O;\n    const uint rk = r * K + k;",
++                     "const uint rk_raw = sg * 2 + hs;\n    const uint rk = min(rk_raw, uint(ROWS * K - 1));\n    const uint r = rk / uint(K);\n    const uint k = rk % uint(K);\n    const uint o0 = threadgroup_position_in_grid.x * O;")
++            .replace("if (lane == 0) cf[r][k] = coef;", "if (hl == 0 && rk_raw < uint(ROWS * K)) cf[r][k] = coef;")
++            .replace("@LOOP@", "\n".join(L)))
++    assert "rk_raw" in body and "((ROWS * K + 1) / 2) * 32" in body
++    return body
++
++
+ DD_ROWS = int(os.environ.get("INKLING_MOE_DD_ROWS", "5"))   # smallest block on the moe_dd path (with INKLING_MOE_DD)
+ DD_K1 = os.environ.get("INKLING_MOE_DD_K1", "1") != "0"     # 0: live K1 in front of moe_dd's K2
+ K2E_O = int(os.environ.get("INKLING_MOE_K2E_O", "8"))      # >0: expert-major K2C with O channels per TG (0: K2C)
+ K2E_G = int(os.environ.get("INKLING_MOE_K2E_G", "2"))
+ K2E_HALF = int(os.environ.get("INKLING_MOE_K2E_HALF", "0"))   # >0: 16-lane rows for blocks with rows >= K2E_HALF (1 = all, 4 = 4+ rows)
++K2E_PAIR = int(os.environ.get("INKLING_MOE_K2E_PAIR", "0"))   # >0: 2 slots per simdgroup (16 lanes/slot) for rows >= K2E_PAIR (5..8 rows)
+ K2E_PLAIN = os.environ.get("INKLING_MOE_K2E_PLAIN", "0") == "1"   # LUT-free scale decode (plain NVFP4 scales)
+ _k2e = None
+ _k2e_half = None
++_k2e_pair = None
+ if K2E_O:
+     _k2e = mx.fast.metal_kernel(
+         name="inkling_moe_w2_sum_conv_em",
+@@ -1102,6 +1151,14 @@ if K2E_O:
+             source=_k2e_source(K2E_G, True),
+             header=_HEADER,
+         )
++    if K2E_PAIR:
++        _k2e_pair = mx.fast.metal_kernel(
++            name="inkling_moe_w2_sum_conv_em_pair",
++            input_names=["act", "inds", "w", "s8", "sb", "bb", "gscale", "rw", "cw", "state", "residual", "cscale"],
++            output_names=["out", "xp"],
++            source=_k2e_pair_source(K2E_G),
++            header=_HEADER,
++        )
+ 
+ # INKLING_MOE_K2E_W8=1 (E36, a cost test): K2E reads an 8-bit copy of the NVFP4 w2 codes (2 * E2M1 per
+ # byte, built once per layer: +0.34 GB per NVFP4 layer) instead of decoding nibbles. Bit-identical;
+@@ -1183,10 +1240,23 @@ def fused_experts_conv(experts, x, inds, weights, cw, state, cscale, residual):
+         return dd.k2x_conv(experts, act, inds, rwf, cw, state, consts[1], residual, dtype)
+     if dd is not None and dd.MODE_DD == "all":
+         return dd.k2_conv(experts, act, inds, rwf, cw, state, consts[1], residual, dtype)
+-    if (K2F and K2F <= rows and rows * k <= 32 and FP4_FAST and mode2 == 0 and experts.__dict__.get("_plain_scales")
++    if (K2F and K2F <= rows and rows * k <= K1G_MAX and rows <= 32 and FP4_FAST and mode2 == 0 and experts.__dict__.get("_plain_scales")
+             and h % K2F_OB == 0 and K2F_OB % K2F_G == 0 and h % 32 == 0):
+         return _k2f_conv(experts, act, inds, rwf, cw, state, consts[1], residual, dtype, s8, gs)
+     ins = [act, inds, experts.w2.weight, s8, sb, bb, gs, rwf, cw, state, residual, consts[1]]
++    if (K2E_PAIR and rows >= K2E_PAIR and _k2e_pair is not None and not experts.__dict__.get("_k2e_no_half")
++            and h % K2E_O == 0 and K2E_O % K2E_G == 0 and (i // 8) % 16 == 0
++            and ((rows * k + 1) // 2) * 32 <= 1024 and (kc - 1 + rows) * K2E_O <= ((rows * k + 1) // 2) * 32):
++        nt = ((rows * k + 1) // 2) * 32
++        plain = bool(K2E_PLAIN and FP4_FAST and mode2 == 0 and experts.__dict__.get("_plain_scales"))
++        return _k2e_pair(
++            inputs=ins,
++            template=[("T", dtype), ("MODE", mode2), ("H", h), ("I", i), ("K", k), ("ROWS", rows),
++                      ("O", K2E_O), ("KC", kc), ("CW", cw.dtype), ("PLAIN", plain), ("PROBE", K2E_PROBE)],
++            grid=(h // K2E_O * nt, 1, 1), threadgroup=(nt, 1, 1),
++            output_shapes=[(1, rows, h), (1, kc - 1 + rows, h)],
++            output_dtypes=[dtype, mx.float32],
++        )
+     use_half = bool(K2E_HALF and rows >= K2E_HALF and _k2e_half is not None
+                     and not experts.__dict__.get("_k2e_no_half"))
+     if (_k2e is not None and h % K2E_O == 0 and K2E_O % (K2E_G * (2 if use_half else 1)) == 0
+diff --git a/omlx_hook/sitecustomize.py b/omlx_hook/sitecustomize.py
+index d45b09b..4808126 100644
+--- a/omlx_hook/sitecustomize.py
++++ b/omlx_hook/sitecustomize.py
+@@ -42,14 +42,17 @@ if os.environ.get("INKLING_PROBE_GC"):
+ 
+         print(f"[inkling-kernels] gc probe disabled: {exc!r}", file=sys.stderr)
+ 
+-if os.environ.get("INKLING_DSPARK_WEIGHTS"):   # another DSpark drafter checkpoint (draftw.py)
++if os.environ.get("INKLING_DSPARK_WEIGHTS") or os.environ.get("INKLING_DSPARK_LONG_WEIGHTS"):   # another DSpark drafter checkpoint (draftw.py)
+     try:
+         import sys
+ 
+         sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+         import draftw
+ 
+-        draftw.activate()
++        if os.environ.get("INKLING_DSPARK_WEIGHTS"):
++            draftw.activate()
++        if os.environ.get("INKLING_DSPARK_LONG_WEIGHTS"):
++            draftw.activate_long()
+     except Exception as exc:
+         import sys
+ 
+diff --git a/preproj.py b/preproj.py
+index bf03f2a..c1a9a40 100644
+--- a/preproj.py
++++ b/preproj.py
+@@ -31,6 +31,8 @@ import mlx.core as mx
+ 
+ MAX_ROWS = int(__import__("os").environ.get("INKLING_WIDE_ROWS", "16"))   # kernel B / B' rows (INKLING_WIDE_ROWS=4: old limit)
+ A_ROWS = 4   # kernel A stages its rows in threadgroup memory: wider blocks run in chunks
++A2_ROWS = int(__import__("os").environ.get("INKLING_PREPROJ_A2_ROWS", str(A_ROWS)))   # kernel A2 uses registers/small TG: up to 8 rows
++ROW_EXACT_BUDGET = int(__import__("os").environ.get("INKLING_ROW_EXACT_BUDGET", "0"))
+ _TG = 256
+ _SG = _TG // 32
+ # kernel A geometry (experiment knobs): threads per threadgroup and output rows per simdgroup;
+@@ -370,7 +372,10 @@ def _init_diet_refs():
+ 
+ 
+ def _proj2(length: int):
+-    x = (0 if length >= 4 else 1) if _A2_X == "auto" else int(_A2_X)
++    if _A2_X in ("auto", "1at5"):
++        x = 0 if length == 4 else 1
++    else:
++        x = int(_A2_X)
+     k = _PROJ2.get(x)
+     if k is None:
+         k = _PROJ2[x] = mx.fast.metal_kernel(
+@@ -413,7 +418,7 @@ def project_a(layer, xq, xk, xv):
+         if pf is not None:
+             w, ws, wb, nrows, c0, c1, c2, nw32, a2_ok = pf
+             b, length, hidden = xq.shape
+-            if length <= A_ROWS and a2_ok and length >= A2_MIN:
++            if length <= A2_ROWS and a2_ok and length >= A2_MIN:
+                 xq = xq if xq.dtype == mx.float32 else xq.astype(mx.float32)
+                 xk = xk if xk.dtype == mx.float32 else xk.astype(mx.float32)
+                 xv = xv if xv.dtype == mx.float32 else xv.astype(mx.float32)
+@@ -421,8 +426,9 @@ def project_a(layer, xq, xk, xv):
+                 cached = _A2_TPL.get(key)
+                 if cached is None:
+                     tg2 = -(-(hidden // 16) // 32) * 32
++                    ju = 1 if length >= 5 else A2_JU
+                     tpl = [("L", length), ("H", hidden), ("NROWS", nrows), ("TG", tg2), ("RPT", A2_RPT),
+-                           ("JU", A2_JU), ("C0", c0), ("C1", c1), ("C2", c2)]
++                           ("JU", ju), ("C0", c0), ("C1", c1), ("C2", c2)]
+                     cached = (tpl, (-(-nrows // A2_RPT) * tg2, 1, 1), (tg2, 1, 1), _proj2(length))
+                     _A2_TPL[key] = cached
+                 tpl, grid, tg, kfn = cached
+@@ -438,15 +444,18 @@ def project_a(layer, xq, xk, xv):
+     f32 = lambda x: x if x.dtype == mx.float32 else x.astype(mx.float32)
+     nrows = p.weight.shape[0]
+     rpt = _ATG // 32 * _RPS
+-    if length > A_ROWS:   # rows are independent: chunks give the same values
+-        parts = [project_a(layer, xq[:, i:i + A_ROWS], xk[:, i:i + A_ROWS], xv[:, i:i + A_ROWS])
+-                 for i in range(0, length, A_ROWS)]
++    can_a2 = bool(A2_MIN and length >= A2_MIN and hidden % 64 == 0 and all(c % A2_RPT == 0 for c in (c0, c1, c2)))
++    chunk = A2_ROWS if can_a2 else A_ROWS
++    if length > chunk:   # rows are independent: chunks give the same values
++        parts = [project_a(layer, xq[:, i:i + chunk], xk[:, i:i + chunk], xv[:, i:i + chunk])
++                 for i in range(0, length, chunk)]
+         return mx.concatenate(parts, axis=1)
+-    if A2_MIN and length >= A2_MIN and hidden % 64 == 0 and all(c % A2_RPT == 0 for c in (c0, c1, c2)):
++    if can_a2:
+         tg2 = -(-(hidden // 16) // 32) * 32
++        ju = 1 if length >= 5 else A2_JU
+         return _proj2(length)(
+             inputs=[f32(xq), f32(xk), f32(xv), layer._preproj_nw32, p.weight, p.scales, p.biases],
+-            template=[("L", length), ("H", hidden), ("NROWS", nrows), ("TG", tg2), ("RPT", A2_RPT), ("JU", A2_JU),
++            template=[("L", length), ("H", hidden), ("NROWS", nrows), ("TG", tg2), ("RPT", A2_RPT), ("JU", ju),
+                       ("C0", c0), ("C1", c1), ("C2", c2)],
+             grid=(-(-nrows // A2_RPT) * tg2, 1, 1),
+             threadgroup=(tg2, 1, 1),
+@@ -610,6 +619,9 @@ def install_text_model(text_model) -> int:
+ 
+     if not getattr(text_model.args, "loop_config", None):
+         return 0
++    if ROW_EXACT_BUDGET > 0:
++        from omlx.patches import row_exact_qmv as RQ
++        RQ._ROW_VALUES_BUDGET = ROW_EXACT_BUDGET
+     if _ORIG_PRE is None:
+         _ORIG_PRE = M.Inkling2Layer._pre
+         M.Inkling2Layer._pre = _pre_fused
+diff --git a/test_head2.py b/test_head2.py
+index 479e504..fa7f097 100644
+--- a/test_head2.py
++++ b/test_head2.py
+@@ -61,7 +61,7 @@ cache = make_prompt_cache(model)
+ mx.eval(model(mx.array([toks[:1024]]), cache=cache))
+ M.Model.logits_from_hidden = capture
+ pos, sets = 1024, {}
+-for rows in (3, 4, 2):
++for rows in H2.ROWS_OK:
+     caps.clear()
+     for _ in range(BLOCKS):
+         out = bg._call_backbone_captured(model, mx.array([toks[pos:pos + rows]]), cache, n_confirmed=1,

@@ -1,0 +1,38 @@
+Safety checks PASS: :8011 free, this repository clean (ab68831).
+test_depthgate_unit.py (GATE=1, SCORE=ent): PASS
+test_depthgate_unit.py (GATE=1, SCORE=lpq): PASS
+test_depthgate_unit.py (GATE=full, SCORE=ent): PASS
+test_depthgate_unit.py (GATE=full, SCORE=lpq): PASS
+
+--- test_depthgate.py ---
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+4 rows narrowed to 2 vs a 2-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+4 rows narrowed to 3 vs a 3-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+PASS
+
+--- check_logits.py (--steps 128, LIVE_KERNELS + INKLING_LAYER0_FUSE=1) ---
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 100.0%, KL mean 5.37e-04 max 1.05e-02, |dlogp(ref token)| mean 6.22e-03 max 6.21e-02
+patched  vs stock: top-1 agree 99.2%, KL mean 4.53e-04 max 5.00e-03, |dlogp(ref token)| mean 5.00e-03 max 6.15e-02
+
+--- Subprocess inmodel_ab (2 rounds x 250 steps, real text) ---
+  rows=4 r1 live   : 13.150 ms/block
+  rows=4 r1 layer0 : 13.110 ms/block
+  rows=4 r2 layer0 : 13.120 ms/block
+  rows=4 r2 live   : 13.180 ms/block
+  => rows=4 mean: live=13.165 ms, layer0=13.115 ms (delta=-0.050 ms)
+  rows=3 r1 live   : 11.760 ms/block
+  rows=3 r1 layer0 : 11.650 ms/block
+  rows=3 r2 layer0 : 11.660 ms/block
+  rows=3 r2 live   : 11.700 ms/block
+  => rows=3 mean: live=11.730 ms, layer0=11.655 ms (delta=-0.075 ms)
+
+ALL STEP 6 VERIFICATIONS PASSED!

@@ -1,0 +1,69 @@
+# E108: production switched to E51 as the only drafter (6 Dec 2026, oMLX 0.8.5).
+# chat_bench on production (:8000), 3 runs per prompt, 1,024 new tokens, temperature 1.0; decode tok/s.
+# before: Intuit's checkpoint + E51's trunk routed for single requests of 1,024+ tokens; after: E51 only, no routing.
+# prompt    before (runs)            mean    after (runs)             mean    change
+code        194.3 / 212.0 / 209.4    205.2  199.6 / 218.8 / 200.6    206.3  +0.5%
+prose       177.1 / 177.4 / 179.9    178.1  168.4 / 172.8 / 173.5    171.6  -3.7%
+explain     168.8 / 174.7 / 171.6    171.7  178.0 / 179.8 / 175.0    177.6  +3.4%
+longctx     163.3 / 173.5 / 166.9    167.9  167.0 / 171.8 / 163.4    167.4  -0.3%
+mean                                 180.7                           180.7  -0.0%
+
+# repeat on the switched server, 6 more runs each (the 3-run swings on prose and explain are run-to-run noise;
+# E107's 12-run side A/B: prose -0.9%, explain +0.4%):
+#   prose   172.9 / 181.5 / 185.1 / 173.7 / 181.8 / 175.4   mean 178.4 (9 runs after: 176.1; before 178.1)
+#   explain 173.4 / 174.5 / 176.5 / 165.8 / 180.9 / 171.4   mean 173.8 (9 runs after: 175.1; before 171.7)
+
+# server log after the restart: 'DSpark drafter weights from .../Inkling-2-Mini-dspark-long-algr/long_trunk.safetensors';
+# 0 'drafter route' lines (routing not installed); native predraft on; 0 Traceback/ERROR lines. AGXResource 6403 after the run.
+
+## raw: before
+[gpulock] lead: GPU acquired after 0m00s
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e108-before            code       0     62   1024   0.043   1436.5   194.3     21.0
+e108-before            code       1     62   1024   0.038   1614.4   212.0     20.3
+e108-before            code       2     62   1024    0.04   1540.4   209.4     20.2
+e108-before            prose      0     49   1024   0.044   1116.3   177.1     20.4
+e108-before            prose      1     49   1024   0.039   1241.1   177.4     20.8
+e108-before            prose      2     49   1024    0.04   1231.2   179.9     20.1
+e108-before            explain    0     54   1024   0.042   1275.2   168.8     20.2
+e108-before            explain    1     54   1024   0.038   1424.5   174.7     20.3
+e108-before            explain    2     54   1024   0.039   1401.8   171.6     20.2
+e108-before            longctx    0  11027   1024   0.139  79200.6   163.3     22.5
+e108-before            longctx    1  11027   1024   0.126  87189.1   173.5     22.1
+e108-before            longctx    2  11027   1024   0.127  87000.7   166.9     21.5
+[gpulock] lead: GPU released after 1m09s
+
+## raw: after
+[gpulock] lead: GPU acquired after 0m00s
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e108-after             code       0     62   1024   0.041   1523.8   199.6     19.9
+e108-after             code       1     62   1024   0.038   1621.6   218.8     20.3
+e108-after             code       2     62   1024   0.041   1529.4   200.6     19.9
+e108-after             prose      0     49   1024    0.04   1212.7   168.4     20.6
+e108-after             prose      1     49   1024   0.038   1303.1   172.8     20.2
+e108-after             prose      2     49   1024   0.038   1295.8   173.5     20.1
+e108-after             explain    0     54   1024   0.042   1285.8   178.0     20.2
+e108-after             explain    1     54   1024   0.038   1419.5   179.8     20.1
+e108-after             explain    2     54   1024    0.04   1361.3   175.0     20.6
+e108-after             longctx    0  11027   1024   0.132  83286.0   167.0     21.2
+e108-after             longctx    1  11027   1024   0.123  89749.5   171.8     21.3
+e108-after             longctx    2  11027   1024   0.123  89880.4   163.4     21.3
+[gpulock] lead: AGXResource grew 5044 -> 7852 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 1m09s
+
+## raw: after, repeat
+[gpulock] lead: GPU acquired after 0m00s
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e108-after2            prose      0     49   1024   0.042   1158.2   172.9     20.6
+e108-after2            prose      1     49   1024   0.038   1293.6   181.5     22.4
+e108-after2            prose      2     49   1024   0.037   1307.0   185.1     20.2
+e108-after2            prose      3     49   1024   0.041   1195.6   173.7     20.1
+e108-after2            prose      4     49   1024   0.039   1267.0   181.8     20.0
+e108-after2            prose      5     49   1024   0.038   1284.9   175.4     19.9
+e108-after2            explain    0     54   1024   0.044   1230.6   173.4     20.3
+e108-after2            explain    1     54   1024   0.038   1424.3   174.5     20.1
+e108-after2            explain    2     54   1024   0.038   1411.0   176.5     20.5
+e108-after2            explain    3     54   1024   0.039   1390.2   165.8     20.2
+e108-after2            explain    4     54   1024   0.038   1412.7   180.9     19.8
+e108-after2            explain    5     54   1024    0.04   1361.9   171.4     20.1
+[gpulock] lead: GPU released after 1m10s

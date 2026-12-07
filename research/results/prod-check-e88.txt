@@ -1,0 +1,15 @@
+# E88 live: production check after INKLING_CONC_BATCH=5 (5 Dec), wall-clock aggregate, prefill included.
+# Previous check (E87): 1 request 174 / 200, 8 383 / 393, 16 589 / 581, 32 738 / 744 (6 requests not checked before;
+# side servers E88: 256 tok/s on cycles, 319 batched)
+1 requests pass 0: 1024 tokens in 5.3 s, 193.0 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 4.8 s, 212.3 tok/s aggregate (prefill included)
+6 requests pass 0: 5961 tokens in 19.1 s, 311.5 tok/s aggregate (prefill included)
+6 requests pass 1: 6144 tokens in 18.3 s, 335.2 tok/s aggregate (prefill included)
+8 requests pass 0: 8192 tokens in 20.3 s, 403.9 tok/s aggregate (prefill included)
+8 requests pass 1: 8192 tokens in 20.3 s, 404.0 tok/s aggregate (prefill included)
+16 requests pass 0: 16384 tokens in 28.3 s, 579.1 tok/s aggregate (prefill included)
+16 requests pass 1: 16384 tokens in 28.0 s, 584.6 tok/s aggregate (prefill included)
+32 requests pass 0: 32336 tokens in 43.8 s, 738.0 tok/s aggregate (prefill included)
+32 requests pass 1: 32117 tokens in 44.1 s, 728.7 tok/s aggregate (prefill included)
+# batched MTP entered at 5 requests (log); no tracebacks; AGXResource 25,140 right after the 32-request passes, 23,420 a
+# minute later; RSS 16.6 GB

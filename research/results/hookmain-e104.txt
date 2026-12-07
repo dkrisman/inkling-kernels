@@ -1,0 +1,114 @@
+# E104: the hook with production's switches: oMLX 0.8.5 (production) vs oMLX main 4fb81c92 (#6045, #6074 in) vs main
+# with its relaxed predraft gate lifted (INKLING_NATIVE_PREDRAFT_LIFT=1). Side server, 2 rounds, order reversed in round 2
+# (research/omlx-main-hook/ab.sh). Single requests: chat_bench code/prose/explain x 2 runs per round (TG tok/s):
+  code     p085 199-208 (203.8)   main 204-211 (208.1) +2.1%   lift 194-214 (204.5) +0.3%
+  prose    p085 178-180 (179.1)   main 173-176 (173.9) -2.9%   lift 173-182 (177.3) -1.0%
+  explain  p085 175-188 (180.5)   main 166-183 (178.1) -1.3%   lift 175-181 (178.4) -1.1%
+  mean     p085 187.8             main 186.7 -0.6%             lift 186.8 -0.5%
+# concurrency, 4 runs per level per arm (aggregate tok/s):
+  n=6   p085 343-361 (353)   main 350-354 (351) -0.5%   lift 344-349 (347) -1.9%
+  n=8   p085 416-438 (429)   main 407-424 (418) -2.6%   lift 422-427 (425) -1.0%
+  n=16  p085 607-625 (617)   main 611-624 (619) +0.3%   lift 608-624 (616) -0.1%
+  n=32  p085 738-764 (749)   main 742-754 (748) -0.2%   lift 747-755 (751) +0.2%
+# errors 0 in all six arm-rounds; acceptance 2.06-2.08 tokens per cycle in every arm; accept kernel misses 1-6 of 60,000.
+# smoke before (research/omlx-main-hook/smoke.sh, one cold run): every hook piece installs; raggedwin steps aside (#6045).
+# raw log:
+[gpulock] lead: GPU acquired after 0m00s
+##### p085-r1 start 06:01:11
+e104-p085-r1           code       0     62   1024   0.154    401.8   204.8     39.3
+e104-p085-r1           code       1     62   1024   0.097    639.6   204.2     38.1
+e104-p085-r1           prose      0     49   1024   0.122    400.3   178.9     39.0
+e104-p085-r1           prose      1     49   1024   0.094    518.8   180.5     38.8
+e104-p085-r1           explain    0     54   1024   0.126    429.7   184.0     36.6
+e104-p085-r1           explain    1     54   1024   0.096    560.2   174.9     36.8
+e104-p085-r1 n=6 round 0: wall 17.5 s, aggregate 351.9 tok/s, per stream 63.1 tok/s, distinct-4 min 0.98
+e104-p085-r1 n=8 round 0: wall 19.7 s, aggregate 416.2 tok/s, per stream 57.2 tok/s, distinct-4 min 0.97
+e104-p085-r1 n=16 round 0: wall 27.0 s, aggregate 607.4 tok/s, per stream 43.0 tok/s, distinct-4 min 0.98
+e104-p085-r1 n=32 round 0: wall 44.4 s, aggregate 737.5 tok/s, per stream 27.3 tok/s, distinct-4 min 0.95
+e104-p085-r1 n=6 round 1: wall 17.9 s, aggregate 343.0 tok/s, per stream 62.6 tok/s, distinct-4 min 0.97
+e104-p085-r1 n=8 round 1: wall 18.7 s, aggregate 437.6 tok/s, per stream 57.6 tok/s, distinct-4 min 0.96
+e104-p085-r1 n=16 round 1: wall 26.4 s, aggregate 620.1 tok/s, per stream 43.2 tok/s, distinct-4 min 0.93
+e104-p085-r1 n=32 round 1: wall 42.9 s, aggregate 764.1 tok/s, per stream 27.9 tok/s, distinct-4 min 0.97
+##### p085-r1 end 06:05:28 errors 0 AGX 9547 native: on for the DSpark drafter (context_copy gate lifted on batch | accept kernel misses 4 of 62000 (0.01%); accepted 1.066 of 2.02 drafts per cycle (2.066 tokens per cycle)
+##### main-r1 start 06:05:36
+e104-main-r1           code       0     62   1024   0.163    380.7   211.0     39.1
+e104-main-r1           code       1     62   1024   0.096    642.6   207.3     38.7
+e104-main-r1           prose      0     49   1024   0.123    399.8   173.7     37.0
+e104-main-r1           prose      1     49   1024   0.099    496.1   176.1     36.8
+e104-main-r1           explain    0     54   1024   0.131    413.4   183.4     38.4
+e104-main-r1           explain    1     54   1024   0.098    551.6   180.7     36.7
+e104-main-r1 n=6 round 0: wall 17.2 s, aggregate 350.7 tok/s, per stream 62.9 tok/s, distinct-4 min 0.99
+e104-main-r1 n=8 round 0: wall 20.1 s, aggregate 406.8 tok/s, per stream 56.1 tok/s, distinct-4 min 0.97
+e104-main-r1 n=16 round 0: wall 26.8 s, aggregate 611.2 tok/s, per stream 43.0 tok/s, distinct-4 min 0.93
+e104-main-r1 n=32 round 0: wall 44.1 s, aggregate 742.4 tok/s, per stream 27.3 tok/s, distinct-4 min 0.96
+e104-main-r1 n=6 round 1: wall 17.3 s, aggregate 354.1 tok/s, per stream 63.6 tok/s, distinct-4 min 0.99
+e104-main-r1 n=8 round 1: wall 19.3 s, aggregate 423.8 tok/s, per stream 57.0 tok/s, distinct-4 min 0.97
+e104-main-r1 n=16 round 1: wall 26.4 s, aggregate 621.3 tok/s, per stream 43.3 tok/s, distinct-4 min 0.98
+e104-main-r1 n=32 round 1: wall 43.4 s, aggregate 754.2 tok/s, per stream 27.5 tok/s, distinct-4 min 0.97
+##### main-r1 end 06:09:54 errors 0 AGX 9066 native: already on for context-copy drafters between copies (E99) | accept kernel misses 3 of 62000 (0.00%); accepted 1.059 of 2.02 drafts per cycle (2.059 tokens per cycle)
+##### lift-r1 start 06:10:03
+e104-lift-r1           code       0     62   1024   0.194    320.1   214.3     39.4
+e104-lift-r1           code       1     62   1024   0.096    643.2   210.8     39.1
+e104-lift-r1           prose      0     49   1024   0.125    391.6   182.1     36.5
+e104-lift-r1           prose      1     49   1024   0.097    506.7   173.2     40.1
+e104-lift-r1           explain    0     54   1024   0.128    421.2   181.0     36.1
+e104-lift-r1           explain    1     54   1024   0.097    557.1   174.8     36.3
+e104-lift-r1 n=6 round 0: wall 17.7 s, aggregate 347.0 tok/s, per stream 62.4 tok/s, distinct-4 min 0.95
+e104-lift-r1 n=8 round 0: wall 19.3 s, aggregate 423.8 tok/s, per stream 57.8 tok/s, distinct-4 min 0.98
+e104-lift-r1 n=16 round 0: wall 26.2 s, aggregate 624.4 tok/s, per stream 43.5 tok/s, distinct-4 min 0.98
+e104-lift-r1 n=32 round 0: wall 43.4 s, aggregate 754.6 tok/s, per stream 27.9 tok/s, distinct-4 min 0.93
+e104-lift-r1 n=6 round 1: wall 17.7 s, aggregate 346.2 tok/s, per stream 63.2 tok/s, distinct-4 min 0.97
+e104-lift-r1 n=8 round 1: wall 19.2 s, aggregate 427.0 tok/s, per stream 57.1 tok/s, distinct-4 min 0.98
+e104-lift-r1 n=16 round 1: wall 26.4 s, aggregate 620.2 tok/s, per stream 43.2 tok/s, distinct-4 min 0.96
+e104-lift-r1 n=32 round 1: wall 43.9 s, aggregate 746.7 tok/s, per stream 27.5 tok/s, distinct-4 min 0.98
+##### lift-r1 end 06:14:19 errors 0 AGX 8864 native: on for the DSpark drafter on every batched step (main's rela | accept kernel misses 6 of 62000 (0.01%); accepted 1.069 of 2.02 drafts per cycle (2.069 tokens per cycle)
+##### lift-r2 start 06:14:28
+e104-lift-r2           code       0     62   1024   0.141    439.8   198.5     38.0
+e104-lift-r2           code       1     62   1024   0.094    658.9   194.4     37.9
+e104-lift-r2           prose      0     49   1024   0.125    392.7   175.5     36.6
+e104-lift-r2           prose      1     49   1024   0.095    513.5   178.6     36.3
+e104-lift-r2           explain    0     54   1024   0.129    418.6   180.9     36.2
+e104-lift-r2           explain    1     54   1024   0.098    552.8   177.1     37.2
+e104-lift-r2 n=6 round 0: wall 17.8 s, aggregate 344.3 tok/s, per stream 62.6 tok/s, distinct-4 min 0.98
+e104-lift-r2 n=8 round 0: wall 19.2 s, aggregate 427.2 tok/s, per stream 58.2 tok/s, distinct-4 min 0.94
+e104-lift-r2 n=16 round 0: wall 27.0 s, aggregate 607.7 tok/s, per stream 43.2 tok/s, distinct-4 min 0.96
+e104-lift-r2 n=32 round 0: wall 43.5 s, aggregate 753.6 tok/s, per stream 27.7 tok/s, distinct-4 min 0.92
+e104-lift-r2 n=6 round 1: wall 17.6 s, aggregate 348.6 tok/s, per stream 62.6 tok/s, distinct-4 min 0.99
+e104-lift-r2 n=8 round 1: wall 19.4 s, aggregate 421.8 tok/s, per stream 56.4 tok/s, distinct-4 min 0.98
+e104-lift-r2 n=16 round 1: wall 26.8 s, aggregate 611.9 tok/s, per stream 43.2 tok/s, distinct-4 min 0.98
+e104-lift-r2 n=32 round 1: wall 43.9 s, aggregate 747.2 tok/s, per stream 27.6 tok/s, distinct-4 min 0.94
+##### lift-r2 end 06:18:47 errors 0 AGX 8909 native: on for the DSpark drafter on every batched step (main's rela | accept kernel misses 4 of 62000 (0.01%); accepted 1.061 of 2.02 drafts per cycle (2.061 tokens per cycle)
+##### main-r2 start 06:18:55
+e104-main-r2           code       0     62   1024   0.143    432.3   209.7     38.0
+e104-main-r2           code       1     62   1024   0.094    661.2   204.2     36.8
+e104-main-r2           prose      0     49   1024   0.122    402.6   172.9     36.9
+e104-main-r2           prose      1     49   1024   0.097    503.5   173.1     36.7
+e104-main-r2           explain    0     54   1024   0.127    424.9   181.9     36.1
+e104-main-r2           explain    1     54   1024   0.098    552.6   166.4     36.4
+e104-main-r2 n=6 round 0: wall 17.5 s, aggregate 350.9 tok/s, per stream 62.5 tok/s, distinct-4 min 0.98
+e104-main-r2 n=8 round 0: wall 19.1 s, aggregate 423.4 tok/s, per stream 57.7 tok/s, distinct-4 min 0.99
+e104-main-r2 n=16 round 0: wall 26.4 s, aggregate 619.9 tok/s, per stream 43.3 tok/s, distinct-4 min 0.98
+e104-main-r2 n=32 round 0: wall 44.2 s, aggregate 741.5 tok/s, per stream 27.6 tok/s, distinct-4 min 0.95
+e104-main-r2 n=6 round 1: wall 17.6 s, aggregate 350.1 tok/s, per stream 63.5 tok/s, distinct-4 min 0.99
+e104-main-r2 n=8 round 1: wall 19.5 s, aggregate 419.3 tok/s, per stream 56.8 tok/s, distinct-4 min 0.98
+e104-main-r2 n=16 round 1: wall 26.3 s, aggregate 624.0 tok/s, per stream 43.5 tok/s, distinct-4 min 0.97
+e104-main-r2 n=32 round 1: wall 43.5 s, aggregate 752.6 tok/s, per stream 27.9 tok/s, distinct-4 min 0.98
+##### main-r2 end 06:23:13 errors 0 AGX 9124 native: already on for context-copy drafters between copies (E99) | accept kernel misses 1 of 60000 (0.00%); accepted 1.075 of 2.02 drafts per cycle (2.075 tokens per cycle)
+##### p085-r2 start 06:23:21
+e104-p085-r2           code       0     62   1024    0.14    442.0   198.6     38.0
+e104-p085-r2           code       1     62   1024   0.096    645.7   207.8     36.4
+e104-p085-r2           prose      0     49   1024   0.124    395.8   179.3     36.3
+e104-p085-r2           prose      1     49   1024   0.045   1080.4   177.6     36.5
+e104-p085-r2           explain    0     54   1024   0.129    417.1   188.5     36.6
+e104-p085-r2           explain    1     54   1024   0.096    561.6   174.6     36.3
+e104-p085-r2 n=6 round 0: wall 17.0 s, aggregate 361.4 tok/s, per stream 63.8 tok/s, distinct-4 min 0.99
+e104-p085-r2 n=8 round 0: wall 18.9 s, aggregate 433.7 tok/s, per stream 58.6 tok/s, distinct-4 min 0.97
+e104-p085-r2 n=16 round 0: wall 26.2 s, aggregate 624.8 tok/s, per stream 43.9 tok/s, distinct-4 min 0.96
+e104-p085-r2 n=32 round 0: wall 44.2 s, aggregate 741.7 tok/s, per stream 27.4 tok/s, distinct-4 min 0.98
+e104-p085-r2 n=6 round 1: wall 17.2 s, aggregate 356.5 tok/s, per stream 65.0 tok/s, distinct-4 min 0.99
+e104-p085-r2 n=8 round 1: wall 19.1 s, aggregate 429.6 tok/s, per stream 57.1 tok/s, distinct-4 min 0.99
+e104-p085-r2 n=16 round 1: wall 26.5 s, aggregate 615.6 tok/s, per stream 43.2 tok/s, distinct-4 min 0.97
+e104-p085-r2 n=32 round 1: wall 43.5 s, aggregate 752.2 tok/s, per stream 27.6 tok/s, distinct-4 min 0.96
+##### p085-r2 end 06:27:37 errors 0 AGX 8826 native: on for the DSpark drafter (context_copy gate lifted on batch | accept kernel misses 1 of 60000 (0.00%); accepted 1.074 of 2.02 drafts per cycle (2.074 tokens per cycle)
+[gpulock] lead: AGXResource grew 6269 -> 8847 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 26m34s

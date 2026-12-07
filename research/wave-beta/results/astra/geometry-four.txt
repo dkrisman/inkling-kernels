@@ -1,0 +1,11 @@
+nsg16 unit and rollback: PASS
+nsg8 unit and rollback: PASS
+nsg16o4 unit and rollback: PASS
+round=1 arm=live rows=4 ms_per_block=13.23
+round=1 arm=nsg16 rows=4 ms_per_block=13.39
+round=1 arm=nsg8 rows=4 ms_per_block=13.37
+round=1 arm=nsg16o4 rows=4 ms_per_block=13.25
+round=2 arm=nsg16o4 rows=4 ms_per_block=13.24
+round=2 arm=nsg8 rows=4 ms_per_block=13.38
+round=2 arm=nsg16 rows=4 ms_per_block=13.33
+round=2 arm=live rows=4 ms_per_block=13.15

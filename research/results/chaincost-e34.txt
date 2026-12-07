@@ -1,0 +1,51 @@
+# tools/chain_live.sh {3,4} projA2,k1g,k2e,sdpad,pr,p1,attnres,lmdown,lmup,oproj,epi2,fpA2,fpB,lmhead '' '' 2   (E25 production stack, 1k context)
+=== rows 3
+calls per block: {'projA2': 40, 'k1g': 48, 'k2e': 48, 'sdpad': 8, 'pr': 48, 'p1': 24, 'attnres': 8, 'lmdown': 48, 'lmup': 48, 'oproj': 48, 'epi2': 40, 'fpA2': 8, 'fpB': 8, 'lmhead': 1}
+base 11.24 ms/block synced, 11.22 pipelined (median of rounds)
+projA2   calls  40  dep +0.29  dup-dep +0.99 ms/block  ->   24.7 us/call   cold   36.5 us/call
+k1g      calls  48  dep +0.29  dup-dep +2.10 ms/block  ->   43.7 us/call   cold   59.4 us/call
+k2e      calls  48  dep +0.34  dup-dep +1.47 ms/block  ->   30.7 us/call   cold   35.6 us/call
+sdpad    calls   8  dep +0.14  dup-dep +0.29 ms/block  ->   35.6 us/call
+pr       calls  48  dep +0.31  dup-dep +0.48 ms/block  ->   10.1 us/call
+p1       calls  24  dep +0.29  dup-dep +0.16 ms/block  ->    6.7 us/call
+attnres  calls   8  dep +0.24  dup-dep +0.04 ms/block  ->    5.6 us/call
+lmdown   calls  48  dep +0.51  dup-dep +0.20 ms/block  ->    4.1 us/call
+lmup     calls  48  dep +0.34  dup-dep +0.43 ms/block  ->    8.9 us/call
+oproj    calls  48  dep +0.29  dup-dep +0.62 ms/block  ->   12.9 us/call
+epi2     calls  40  dep +0.31  dup-dep +0.54 ms/block  ->   13.5 us/call
+fpA2     calls   8  dep +0.40  dup-dep +0.20 ms/block  ->   24.6 us/call   cold   23.6 us/call
+fpB      calls   8  dep +0.46  dup-dep -0.11 ms/block  ->  -13.2 us/call
+lmhead   calls   1  dep +0.28  dup-dep +0.56 ms/block  ->  561.4 us/call
+=== rows 4
+calls per block: {'projA2': 40, 'k1g': 48, 'k2e': 2, 'sdpad': 8, 'pr': 48, 'p1': 24, 'attnres': 8, 'lmdown': 48, 'lmup': 48, 'oproj': 48, 'epi2': 40, 'fpA2': 8, 'fpB': 8, 'lmhead': 1}
+base 12.60 ms/block synced, 12.43 pipelined (median of rounds)
+projA2   calls  40  dep +0.38  dup-dep +1.10 ms/block  ->   27.5 us/call   cold   34.9 us/call
+k1g      calls  48  dep +0.39  dup-dep +2.60 ms/block  ->   54.2 us/call   cold   69.4 us/call
+k2e      calls   2  dep +0.34  dup-dep +0.06 ms/block  ->   32.4 us/call   cold   20.2 us/call
+sdpad    calls   8  dep +0.23  dup-dep +0.38 ms/block  ->   48.0 us/call
+pr       calls  48  dep +0.42  dup-dep +0.44 ms/block  ->    9.3 us/call
+p1       calls  24  dep +0.41  dup-dep +0.17 ms/block  ->    7.1 us/call
+attnres  calls   8  dep +0.33  dup-dep +0.06 ms/block  ->    7.0 us/call
+lmdown   calls  48  dep +0.61  dup-dep +0.14 ms/block  ->    3.0 us/call
+lmup     calls  48  dep +0.43  dup-dep +0.45 ms/block  ->    9.3 us/call
+oproj    calls  48  dep +0.26  dup-dep +0.85 ms/block  ->   17.8 us/call
+epi2     calls  40  dep +0.37  dup-dep +0.65 ms/block  ->   16.3 us/call
+fpA2     calls   8  dep +0.43  dup-dep +0.23 ms/block  ->   28.5 us/call   cold   21.0 us/call
+fpB      calls   8  dep +0.45  dup-dep -0.10 ms/block  ->  -12.9 us/call
+lmhead   calls   1  dep +0.35  dup-dep +0.56 ms/block  ->  564.2 us/call
+
+# tools/chain_live.sh {3,4} k2e,k2eh,oproj,k1g '' '' 3   (k2eh: the 16-lane K2E that 4-row blocks use after visit 2)
+=== rows 3
+calls per block: {'k2e': 48, 'k2eh': 0, 'oproj': 48, 'k1g': 48}
+base 11.38 ms/block synced, 11.11 pipelined (median of rounds)
+k2e      calls  48  dep +0.18  dup-dep +1.45 ms/block  ->   30.2 us/call   cold   37.0 us/call
+k2eh     calls   0  dep +0.09  dup-dep -0.04 ms/block  ->    nan us/call
+oproj    calls  48  dep +0.15  dup-dep +0.64 ms/block  ->   13.4 us/call
+k1g      calls  48  dep +0.25  dup-dep +2.09 ms/block  ->   43.5 us/call   cold   55.0 us/call
+=== rows 4
+calls per block: {'k2e': 2, 'k2eh': 46, 'oproj': 48, 'k1g': 48}
+base 12.93 ms/block synced, 12.52 pipelined (median of rounds)
+k2e      calls   2  dep +0.09  dup-dep -0.10 ms/block  ->  -50.8 us/call   cold   13.9 us/call
+k2eh     calls  46  dep +0.07  dup-dep +1.54 ms/block  ->   33.4 us/call   cold   44.5 us/call
+oproj    calls  48  dep -0.04  dup-dep +0.74 ms/block  ->   15.4 us/call
+k1g      calls  48  dep +0.15  dup-dep +2.70 ms/block  ->   56.2 us/call   cold   70.8 us/call

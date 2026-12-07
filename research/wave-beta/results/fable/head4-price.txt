@@ -1,0 +1,8 @@
+=== 3 rows: 8-bit LM head (dup) vs the 4-bit copy as a stock quantized matmul (alt)
+calls per block: {'lmhead': 1}
+base 11.66 ms/block synced, 11.17 pipelined (median of rounds)
+lmhead   calls   1  dep +0.04  dup-dep +0.60 ms/block  ->  604.3 us/call   alt  310.1 us/call
+=== 4 rows: 8-bit LM head (dup) vs the 4-bit copy as a stock quantized matmul (alt)
+calls per block: {'lmhead': 1}
+base 13.08 ms/block synced, 12.93 pipelined (median of rounds)
+lmhead   calls   1  dep +0.14  dup-dep +0.63 ms/block  ->  628.0 us/call   alt  297.9 us/call

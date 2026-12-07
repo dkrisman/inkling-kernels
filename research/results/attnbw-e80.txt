@@ -1,0 +1,20 @@
+# E80: batched verify attention bandwidth (research/batched/attn_bw.py 8 16 32, ctx 1,024, production settings incl. E78/E79)
+# (the run printed an 'elementwise copy' reference; it fit the system cache and was meaningless, so the script no longer prints it)
+
+===== 8 requests ([8, 3] rows, ctx 1024, 48 attention calls)
+sliding q[8, 24, 3, 128] k[8, 8, 1028, 128] window 1024 mlx.core.bfloat16:  40 calls,   81.2 us/call (partial kernel   68.3, fold  12.9), K/V 33.62 MB,  414 GB/s ( 492 for the partial kernel),  3.25 ms/forward
+  full-attention chunk (oMLX 1024: 231.0 us); chunk 128: 92.7 us (98.3% equal, max |diff| 1.6e-02); chunk 256: 95.4 us (98.5% equal, max |diff| 7.8e-03); chunk 512: 134.3 us (99.0% equal, max |diff| 7.8e-03)
+full    q[8, 24, 3, 128] k[8, 8, 1028, 128] window 0 mlx.core.bfloat16:   8 calls,  231.0 us/call (partial kernel  223.9, fold   7.1), K/V 33.75 MB,  146 GB/s ( 151 for the partial kernel),  1.85 ms/forward
+total 5.10 ms/forward; at 900 GB/s of unique K/V 1.79
+
+===== 16 requests ([16, 3] rows, ctx 1024, 48 attention calls)
+sliding q[16, 24, 3, 128] k[16, 8, 1028, 128] window 1024 mlx.core.bfloat16:  40 calls,  129.0 us/call (partial kernel  116.2, fold  12.8), K/V 67.24 MB,  521 GB/s ( 579 for the partial kernel),  5.16 ms/forward
+  full-attention chunk (oMLX 1024: 277.4 us); chunk 128: 139.3 us (98.3% equal, max |diff| 1.6e-02); chunk 256: 141.1 us (98.5% equal, max |diff| 7.8e-03); chunk 512: 169.7 us (98.9% equal, max |diff| 1.6e-02)
+full    q[16, 24, 3, 128] k[16, 8, 1028, 128] window 0 mlx.core.bfloat16:   8 calls,  277.4 us/call (partial kernel  268.9, fold   8.5), K/V 67.50 MB,  243 GB/s ( 251 for the partial kernel),  2.22 ms/forward
+total 7.38 ms/forward; at 900 GB/s of unique K/V 3.59
+
+===== 32 requests ([32, 3] rows, ctx 1024, 48 attention calls)
+sliding q[32, 24, 3, 128] k[32, 8, 1028, 128] window 1024 mlx.core.bfloat16:  40 calls,  207.0 us/call (partial kernel  194.0, fold  13.1), K/V 134.48 MB,  650 GB/s ( 693 for the partial kernel),  8.28 ms/forward
+  full-attention chunk (oMLX 1024: 304.2 us); chunk 128: 226.6 us (98.3% equal, max |diff| 3.1e-02); chunk 256: 228.2 us (98.5% equal, max |diff| 3.1e-02); chunk 512: 249.6 us (98.8% equal, max |diff| 1.6e-02)
+full    q[32, 24, 3, 128] k[32, 8, 1028, 128] window 0 mlx.core.bfloat16:   8 calls,  304.2 us/call (partial kernel  290.0, fold  14.2), K/V 135.00 MB,  444 GB/s ( 466 for the partial kernel),  2.43 ms/forward
+total 10.72 ms/forward; at 900 GB/s of unique K/V 7.18

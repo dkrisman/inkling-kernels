@@ -1,0 +1,12 @@
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+intuit    edit      4   208.7 ± 6.3    2.831 ±0.141    13.54 ±0.28     79.8
+tv        edit      4   217.2 ± 2.7    3.052 ±0.050    14.05 ±0.14    111.5
+
+vs intuit (mean of per-prompt ratios; ± is the propagated standard error):
+  tv: tok/s +4.06% ±3.41  (edit +4.1)
+            tok/cycle +7.80% ±5.64  (edit +7.8)
+            ms/cycle +3.77% ±2.41  (edit +3.8)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  intuit: 21 / 24 / 55%  (5531 cycles)
+  tv: 10 / 21 / 69%  (4946 cycles)

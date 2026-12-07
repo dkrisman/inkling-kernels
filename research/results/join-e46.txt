@@ -1,0 +1,33 @@
+# E46: long-context join, today's server vs INKLING_CONC=slice (side server; join_bench.py in ~/src/inkling-research/conc-e46)
+[gpulock] lead: GPU acquired after 0m00s
+##### base
+e46-base short round 0: A chunks/s before 10, overlap 16, after nan; A max gap after join 0.21 s; B TTFT 0.36 s, B chunks/s 15; A done 13.8 s, B done 13.5 s; distinct-4 A 1.00 B 1.00
+e46-base long round 0: A chunks/s before 9, overlap 12, after nan; A max gap after join 0.73 s; B TTFT 4.84 s, B chunks/s 14; A done 18.1 s, B done 18.9 s; distinct-4 A 1.00 B 1.00
+e46-base edit round 0: A chunks/s before 9, overlap 15, after nan; A max gap after join 0.68 s; B TTFT 0.89 s, B chunks/s 15; A done 14.9 s, B done 14.5 s; distinct-4 A 0.98 B 0.99
+e46-base short round 1: A chunks/s before 9, overlap 16, after nan; A max gap after join 0.20 s; B TTFT 0.33 s, B chunks/s 15; A done 13.9 s, B done 13.4 s; distinct-4 A 1.00 B 1.00
+e46-base long round 1: A chunks/s before 9, overlap 16, after nan; A max gap after join 0.24 s; B TTFT 0.33 s, B chunks/s 14; A done 14.5 s, B done 15.1 s; distinct-4 A 0.99 B 1.00
+e46-base edit round 1: A chunks/s before 9, overlap 15, after nan; A max gap after join 0.66 s; B TTFT 0.95 s, B chunks/s 15; A done 14.4 s, B done 13.9 s; distinct-4 A 0.99 B 0.98
+errors in log: 0; AGXResource AGXResource = 8771
+##### slice
+e46-slice short round 0: A chunks/s before 9, overlap 13, after nan; A max gap after join 0.13 s; B TTFT 0.43 s, B chunks/s 12; A done 10.0 s, B done 9.3 s; distinct-4 A 0.99 B 1.00
+e46-slice long round 0: A chunks/s before 9, overlap 12, after nan; A max gap after join 0.15 s; B TTFT 0.43 s, B chunks/s 11; A done 10.2 s, B done 11.1 s; distinct-4 A 1.00 B 0.99
+e46-slice edit round 0: A chunks/s before 9, overlap 11, after nan; A max gap after join 0.44 s; B TTFT 1.31 s, B chunks/s 12; A done 11.6 s, B done 10.0 s; distinct-4 A 1.00 B 1.00
+e46-slice short round 1: A chunks/s before 9, overlap 13, after nan; A max gap after join 0.13 s; B TTFT 0.43 s, B chunks/s 12; A done 10.9 s, B done 9.7 s; distinct-4 A 0.99 B 1.00
+e46-slice long round 1: A chunks/s before 9, overlap 12, after nan; A max gap after join 0.18 s; B TTFT 0.44 s, B chunks/s 11; A done 10.6 s, B done 10.3 s; distinct-4 A 0.99 B 0.98
+e46-slice edit round 1: A chunks/s before 9, overlap 11, after nan; A max gap after join 0.50 s; B TTFT 1.22 s, B chunks/s 12; A done 10.2 s, B done 9.4 s; distinct-4 A 1.00 B 0.99
+errors in log: 0; AGXResource AGXResource = 8803
+[gpulock] lead: GPU released after 3m27s
+
+# E46b: long join with a guaranteed prefix-cache miss
+[gpulock] lead: GPU acquired after 0m00s
+##### base
+e46b-base long round 0: A chunks/s before 9, overlap 11, after nan; A max gap after join 0.80 s; B TTFT 5.09 s, B chunks/s 14; A done 18.2 s, B done 19.0 s; distinct-4 A 1.00 B 1.00
+e46b-base long round 1: A chunks/s before 9, overlap 11, after nan; A max gap after join 0.68 s; B TTFT 4.76 s, B chunks/s 14; A done 17.4 s, B done 18.4 s; distinct-4 A 0.99 B 1.00
+e46b-base long round 2: A chunks/s before 9, overlap 12, after nan; A max gap after join 0.61 s; B TTFT 4.38 s, B chunks/s 14; A done 17.8 s, B done 18.5 s; distinct-4 A 1.00 B 1.00
+errors in log: 0; AGXResource AGXResource = 8661
+##### slice
+e46b-slice long round 0: A chunks/s before 9, overlap 8, after nan; A max gap after join 0.66 s; B TTFT 5.05 s, B chunks/s 11; A done 14.3 s, B done 15.0 s; distinct-4 A 1.00 B 1.00
+e46b-slice long round 1: A chunks/s before 9, overlap 8, after nan; A max gap after join 0.65 s; B TTFT 4.60 s, B chunks/s 11; A done 14.0 s, B done 14.4 s; distinct-4 A 1.00 B 0.99
+e46b-slice long round 2: A chunks/s before 9, overlap 9, after nan; A max gap after join 0.67 s; B TTFT 4.63 s, B chunks/s 11; A done 14.4 s, B done 15.0 s; distinct-4 A 1.00 B 1.00
+errors in log: 0; AGXResource AGXResource = 8686
+[gpulock] lead: GPU released after 2m15s

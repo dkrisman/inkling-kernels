@@ -1,0 +1,319 @@
+# E57 raw output (research/wide-rows/*, 2026-12-03, ctx 1024, live env)
+
+## profile-1.txt
+=== rows 4 
+calls per block: {'projA2': 40, 'fpA2': 8, 'fpB': 8, 'sdpad': 8, 'vfull': 8, 'attnres': 8, 'p1': 24, 'pr': 48, 'lmdown': 48, 'mixmsg': 48, 'oproj': 48, 'output': 0, 'fec': 48, 'ddk1': 0, 'ddk2x': 0, 'lmhead': 1}
+base 12.45 ms/block synced, 12.09 pipelined (median of rounds)
+projA2   calls  40  dep +0.19  dup-dep +1.16 ms/block  ->   29.0 us/call   cold   33.2 us/call
+fpA2     calls   8  dep +0.11  dup-dep +0.19 ms/block  ->   23.2 us/call   cold   33.7 us/call
+fpB      calls   8  dep +0.02  dup-dep -0.02 ms/block  ->   -2.8 us/call
+sdpad    calls   8  dep +0.16  dup-dep +0.15 ms/block  ->   18.6 us/call
+vfull    calls   8  dep +0.11  dup-dep +0.27 ms/block  ->   33.7 us/call
+attnres  calls   8  dep +0.11  dup-dep +0.13 ms/block  ->   16.1 us/call
+p1       calls  24  dep +0.10  dup-dep +0.27 ms/block  ->   11.2 us/call
+pr       calls  48  dep +0.39  dup-dep +0.44 ms/block  ->    9.2 us/call
+lmdown   calls  48  dep +0.49  dup-dep -0.03 ms/block  ->   -0.6 us/call
+mixmsg   calls  48  dep +0.43  dup-dep +0.23 ms/block  ->    4.7 us/call
+oproj    calls  48  dep +0.40  dup-dep +0.41 ms/block  ->    8.5 us/call
+output   calls   0  dep +0.31  dup-dep -0.14 ms/block  ->    nan us/call
+fec      calls  48  dep +0.39  dup-dep +4.72 ms/block  ->   98.4 us/call
+ddk1     calls   0  dep +0.26  dup-dep -0.12 ms/block  ->    nan us/call
+ddk2x    calls   0  dep +0.15  dup-dep +0.05 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.07  dup-dep +0.64 ms/block  ->  635.6 us/call
+=== rows 6 
+calls per block: {'projA2': 80, 'fpA2': 8, 'fpB': 8, 'sdpad': 8, 'vfull': 8, 'attnres': 8, 'p1': 24, 'pr': 48, 'lmdown': 48, 'mixmsg': 48, 'oproj': 0, 'output': 48, 'fec': 48, 'ddk1': 48, 'ddk2x': 48, 'lmhead': 1}
+base 17.27 ms/block synced, 16.76 pipelined (median of rounds)
+projA2   calls  80  dep +0.23  dup-dep +1.50 ms/block  ->   18.7 us/call   cold   19.3 us/call
+fpA2     calls   8  dep +0.03  dup-dep +0.19 ms/block  ->   24.1 us/call   cold   34.7 us/call
+fpB      calls   8  dep +0.09  dup-dep -0.06 ms/block  ->   -7.7 us/call
+sdpad    calls   8  dep +0.22  dup-dep +0.20 ms/block  ->   24.9 us/call
+vfull    calls   8  dep +0.12  dup-dep +0.35 ms/block  ->   43.2 us/call
+attnres  calls   8  dep +0.12  dup-dep +0.08 ms/block  ->    9.4 us/call
+p1       calls  24  dep +0.05  dup-dep +0.28 ms/block  ->   11.5 us/call
+pr       calls  48  dep +0.30  dup-dep +0.60 ms/block  ->   12.5 us/call
+lmdown   calls  48  dep +0.50  dup-dep -0.04 ms/block  ->   -0.9 us/call
+mixmsg   calls  48  dep +0.43  dup-dep +0.39 ms/block  ->    8.1 us/call
+oproj    calls   0  dep +0.21  dup-dep -0.05 ms/block  ->    nan us/call
+output   calls  48  dep +0.41  dup-dep +0.94 ms/block  ->   19.7 us/call
+fec      calls  48  dep +0.39  dup-dep +7.94 ms/block  ->  165.4 us/call
+ddk1     calls  48  dep +0.29  dup-dep +4.81 ms/block  ->  100.2 us/call
+ddk2x    calls  48  dep +0.22  dup-dep +3.02 ms/block  ->   63.0 us/call
+lmhead   calls   1  dep +0.04  dup-dep +1.03 ms/block  -> 1034.8 us/call
+=== rows 8 
+calls per block: {'projA2': 80, 'fpA2': 16, 'fpB': 8, 'sdpad': 8, 'vfull': 8, 'attnres': 8, 'p1': 24, 'pr': 48, 'lmdown': 48, 'mixmsg': 48, 'oproj': 0, 'output': 48, 'fec': 48, 'ddk1': 48, 'ddk2x': 48, 'lmhead': 1}
+base 20.15 ms/block synced, 19.69 pipelined (median of rounds)
+projA2   calls  80  dep +0.22  dup-dep +1.84 ms/block  ->   23.0 us/call   cold   24.9 us/call
+fpA2     calls  16  dep +0.15  dup-dep +0.41 ms/block  ->   25.4 us/call   cold   35.3 us/call
+fpB      calls   8  dep +0.24  dup-dep -0.12 ms/block  ->  -15.0 us/call
+sdpad    calls   8  dep +0.26  dup-dep +0.38 ms/block  ->   47.7 us/call
+vfull    calls   8  dep +0.20  dup-dep +0.33 ms/block  ->   41.3 us/call
+attnres  calls   8  dep +0.15  dup-dep +0.06 ms/block  ->    7.4 us/call
+p1       calls  24  dep +0.09  dup-dep +0.33 ms/block  ->   13.9 us/call
+pr       calls  48  dep +0.38  dup-dep +0.69 ms/block  ->   14.3 us/call
+lmdown   calls  48  dep +0.51  dup-dep +0.12 ms/block  ->    2.5 us/call
+mixmsg   calls  48  dep +0.44  dup-dep +0.65 ms/block  ->   13.6 us/call
+oproj    calls   0  dep +0.24  dup-dep -0.00 ms/block  ->    nan us/call
+output   calls  48  dep +0.46  dup-dep +1.10 ms/block  ->   23.0 us/call
+fec      calls  48  dep +0.54  dup-dep +9.93 ms/block  ->  206.8 us/call
+ddk1     calls  48  dep +0.40  dup-dep +6.10 ms/block  ->  127.1 us/call
+ddk2x    calls  48  dep +0.34  dup-dep +3.88 ms/block  ->   80.8 us/call
+lmhead   calls   1  dep +0.04  dup-dep +1.17 ms/block  -> 1172.8 us/call
+=== rows 12 
+calls per block: {'projA2': 120, 'fpA2': 24, 'fpB': 8, 'sdpad': 8, 'vfull': 8, 'attnres': 8, 'p1': 24, 'pr': 48, 'lmdown': 48, 'mixmsg': 48, 'oproj': 0, 'output': 48, 'fec': 48, 'ddk1': 48, 'ddk2x': 48, 'lmhead': 1}
+base 29.15 ms/block synced, 28.47 pipelined (median of rounds)
+projA2   calls 120  dep +0.32  dup-dep +2.58 ms/block  ->   21.5 us/call   cold   22.1 us/call
+fpA2     calls  24  dep +0.22  dup-dep +0.66 ms/block  ->   27.5 us/call   cold   31.3 us/call
+fpB      calls   8  dep +0.44  dup-dep -0.04 ms/block  ->   -5.5 us/call
+sdpad    calls   8  dep +0.58  dup-dep +1.37 ms/block  ->  171.3 us/call
+vfull    calls   8  dep +0.58  dup-dep +1.48 ms/block  ->  185.6 us/call
+attnres  calls   8  dep +0.48  dup-dep +0.10 ms/block  ->   12.8 us/call
+p1       calls  24  dep +0.49  dup-dep +0.31 ms/block  ->   12.7 us/call
+pr       calls  48  dep +0.87  dup-dep +0.74 ms/block  ->   15.3 us/call
+lmdown   calls  48  dep +1.12  dup-dep +0.06 ms/block  ->    1.2 us/call
+mixmsg   calls  48  dep +0.95  dup-dep +0.82 ms/block  ->   17.1 us/call
+oproj    calls   0  dep +0.88  dup-dep +0.09 ms/block  ->    nan us/call
+output   calls  48  dep +1.12  dup-dep +1.56 ms/block  ->   32.4 us/call
+fec      calls  48  dep +1.41  dup-dep +13.83 ms/block  ->  288.1 us/call
+ddk1     calls  48  dep +1.24  dup-dep +8.50 ms/block  ->  177.1 us/call
+ddk2x    calls  48  dep +1.16  dup-dep +5.36 ms/block  ->  111.7 us/call
+lmhead   calls   1  dep +0.94  dup-dep +1.66 ms/block  -> 1660.1 us/call
+=== rows 16 
+calls per block: {'projA2': 160, 'fpA2': 32, 'fpB': 8, 'sdpad': 8, 'vfull': 8, 'attnres': 8, 'p1': 24, 'pr': 48, 'lmdown': 48, 'mixmsg': 48, 'oproj': 0, 'output': 48, 'fec': 48, 'ddk1': 48, 'ddk2x': 48, 'lmhead': 1}
+base 35.69 ms/block synced, 34.98 pipelined (median of rounds)
+projA2   calls 160  dep +0.37  dup-dep +3.20 ms/block  ->   20.0 us/call   cold   21.1 us/call
+fpA2     calls  32  dep +0.24  dup-dep +0.84 ms/block  ->   26.3 us/call   cold   28.8 us/call
+fpB      calls   8  dep +0.50  dup-dep -0.02 ms/block  ->   -2.3 us/call
+sdpad    calls   8  dep +0.70  dup-dep +1.57 ms/block  ->  196.0 us/call
+vfull    calls   8  dep +0.68  dup-dep +1.70 ms/block  ->  212.4 us/call
+attnres  calls   8  dep +0.59  dup-dep +0.02 ms/block  ->    2.7 us/call
+p1       calls  24  dep +0.56  dup-dep +0.35 ms/block  ->   14.6 us/call
+pr       calls  48  dep +1.01  dup-dep +0.80 ms/block  ->   16.7 us/call
+lmdown   calls  48  dep +1.31  dup-dep -0.03 ms/block  ->   -0.6 us/call
+mixmsg   calls  48  dep +1.06  dup-dep +0.95 ms/block  ->   19.9 us/call
+oproj    calls   0  dep +1.10  dup-dep +0.04 ms/block  ->    nan us/call
+output   calls  48  dep +1.29  dup-dep +1.82 ms/block  ->   37.9 us/call
+fec      calls  48  dep +1.57  dup-dep +17.42 ms/block  ->  362.8 us/call
+ddk1     calls  48  dep +1.45  dup-dep +10.66 ms/block  ->  222.2 us/call
+ddk2x    calls  48  dep +1.18  dup-dep +7.00 ms/block  ->  145.9 us/call
+lmhead   calls   1  dep +1.12  dup-dep +2.13 ms/block  -> 2130.1 us/call
+AGXResource AGXResource = 6769
+
+## arms-1.txt
+rows 8 rep 1 A-ours: base 19.96 ms/block synced, 19.55 pipelined (median of rounds)
+rows 8 rep 1 B-stock: base 23.42 ms/block synced, 23.44 pipelined (median of rounds)
+rows 8 rep 1 C-stockproj: base 21.37 ms/block synced, 21.31 pipelined (median of rounds)
+rows 8 rep 1 D-stockpost+moe: base 21.69 ms/block synced, 21.16 pipelined (median of rounds)
+rows 8 rep 1 E-stockpost: base 21.15 ms/block synced, 20.61 pipelined (median of rounds)
+rows 12 rep 1 A-ours: base 28.55 ms/block synced, 28.10 pipelined (median of rounds)
+rows 12 rep 1 B-stock: base 29.75 ms/block synced, 29.82 pipelined (median of rounds)
+rows 12 rep 1 C-stockproj: base 29.17 ms/block synced, 28.74 pipelined (median of rounds)
+rows 12 rep 1 D-stockpost+moe: base 30.29 ms/block synced, 29.67 pipelined (median of rounds)
+rows 12 rep 1 E-stockpost: base 30.12 ms/block synced, 29.55 pipelined (median of rounds)
+rows 16 rep 1 A-ours: base 34.93 ms/block synced, 34.51 pipelined (median of rounds)
+rows 16 rep 1 B-stock: base 36.76 ms/block synced, 36.79 pipelined (median of rounds)
+rows 16 rep 1 C-stockproj: base 35.93 ms/block synced, 35.50 pipelined (median of rounds)
+rows 16 rep 1 D-stockpost+moe: base 36.92 ms/block synced, 36.29 pipelined (median of rounds)
+rows 16 rep 1 E-stockpost: base 37.28 ms/block synced, 36.64 pipelined (median of rounds)
+rows 8 rep 2 A-ours: base 19.98 ms/block synced, 19.56 pipelined (median of rounds)
+rows 8 rep 2 B-stock: base 23.43 ms/block synced, 23.43 pipelined (median of rounds)
+rows 8 rep 2 C-stockproj: base 21.38 ms/block synced, 21.32 pipelined (median of rounds)
+rows 8 rep 2 D-stockpost+moe: base 21.69 ms/block synced, 21.18 pipelined (median of rounds)
+rows 8 rep 2 E-stockpost: base 21.15 ms/block synced, 20.62 pipelined (median of rounds)
+rows 12 rep 2 A-ours: base 28.50 ms/block synced, 28.04 pipelined (median of rounds)
+rows 12 rep 2 B-stock: base 29.73 ms/block synced, 29.78 pipelined (median of rounds)
+rows 12 rep 2 C-stockproj: base 29.22 ms/block synced, 28.74 pipelined (median of rounds)
+rows 12 rep 2 D-stockpost+moe: base 30.28 ms/block synced, 29.66 pipelined (median of rounds)
+rows 12 rep 2 E-stockpost: base 30.18 ms/block synced, 29.55 pipelined (median of rounds)
+rows 16 rep 2 A-ours: base 34.95 ms/block synced, 34.51 pipelined (median of rounds)
+rows 16 rep 2 B-stock: base 36.75 ms/block synced, 36.85 pipelined (median of rounds)
+rows 16 rep 2 C-stockproj: base 35.96 ms/block synced, 35.52 pipelined (median of rounds)
+rows 16 rep 2 D-stockpost+moe: base 37.00 ms/block synced, 36.29 pipelined (median of rounds)
+rows 16 rep 2 E-stockpost: base 37.29 ms/block synced, 36.68 pipelined (median of rounds)
+AGXResource AGXResource = 7227
+
+## route-mix-1.txt
+1 text x 3 rows                    visits  2880  slots  24  distinct mean  16.4 (p10 13, p90 20)
+2 texts x 3 rows (union)           visits  2880  slots  48  distinct mean  27.4 (p10 21, p90 34)
+1 text x 6 rows (wide1)            visits   720  slots  48  distinct mean  24.9 (p10 19, p90 32)
+AGXResource 9019
+1 text x 3 rows                    visits  2880  slots  24  distinct mean  16.4 (p10 13, p90 20)
+4 texts x 3 rows (union)           visits  2880  slots  96  distinct mean  45.6 (p10 37, p90 55)
+1 text x 12 rows (wide1)           visits   720  slots  96  distinct mean  35.5 (p10 26, p90 47)
+AGXResource 9075
+
+## k1w-bench-3.txt
+== rows 8
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+block 0: visits 48, distinct 29.1, K1W live 147.7 us/visit, grid=distinct 141.7 us/visit, same output True
+block 1: visits 48, distinct 30.3, K1W live 152.2 us/visit, grid=distinct 146.8 us/visit, same output True
+block 2: visits 48, distinct 29.5, K1W live 150.5 us/visit, grid=distinct 145.6 us/visit, same output True
+AGXResource 9607
+== rows 12
+inkling-kernels: expert dedup (moe_dd, mode x) on a 12-row block
+block 0: visits 48, distinct 39.9, K1W live 201.5 us/visit, grid=distinct 194.1 us/visit, same output True
+block 1: visits 48, distinct 34.8, K1W live 195.8 us/visit, grid=distinct 187.8 us/visit, same output True
+block 2: visits 48, distinct 32.9, K1W live 195.5 us/visit, grid=distinct 185.6 us/visit, same output True
+AGXResource 9585
+== rows 16
+inkling-kernels: expert dedup (moe_dd, mode x) on a 16-row block
+block 0: visits 48, distinct 45.5, K1W live 247.3 us/visit, grid=distinct 236.4 us/visit, same output True
+block 1: visits 48, distinct 37.4, K1W live 236.3 us/visit, grid=distinct 226.6 us/visit, same output True
+block 2: visits 48, distinct 38.0, K1W live 238.6 us/visit, grid=distinct 228.9 us/visit, same output True
+AGXResource 9571
+
+## k1x-bench-1.txt
+== rows 6
+inkling-kernels: expert dedup (moe_dd, mode x) on a 6-row block
+block 0: distinct 24.3, us/visit UX=1 122.3, UX=2 184.6, UX=3 193.8, UX=4 213.4
+block 1: distinct 29.1, us/visit UX=1 132.3, UX=2 193.9, UX=3 200.9, UX=4 217.7
+block 2: distinct 25.5, us/visit UX=1 127.8, UX=2 193.1, UX=3 202.0, UX=4 220.5
+AGXResource 9230
+== rows 8
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+block 0: distinct 29.1, us/visit UX=1 146.8, UX=2 227.5, UX=3 240.4, UX=4 266.6
+block 1: distinct 30.3, us/visit UX=1 152.1, UX=2 233.4, UX=3 244.8, UX=4 268.9
+block 2: distinct 29.5, us/visit UX=1 154.4, UX=2 232.1, UX=3 245.2, UX=4 269.7
+AGXResource 9366
+== rows 12
+inkling-kernels: expert dedup (moe_dd, mode x) on a 12-row block
+block 0: distinct 39.9, us/visit UX=1 200.9, UX=2 317.3, UX=3 337.7, UX=4 362.3
+block 1: distinct 34.8, us/visit UX=1 195.4, UX=2 315.4, UX=3 339.0, UX=4 367.7
+block 2: distinct 32.9, us/visit UX=1 194.5, UX=2 316.3, UX=3 339.2, UX=4 371.8
+AGXResource 9380
+== rows 16
+inkling-kernels: expert dedup (moe_dd, mode x) on a 16-row block
+block 0: distinct 45.5, us/visit UX=1 247.7, UX=2 393.6, UX=3 428.0, UX=4 459.5
+block 1: distinct 37.4, us/visit UX=1 236.0, UX=2 392.2, UX=3 422.9, UX=4 460.5
+block 2: distinct 38.0, us/visit UX=1 238.2, UX=2 391.7, UX=3 419.9, UX=4 455.1
+AGXResource 9384
+
+## k1x-bench-2.txt
+== rows 8
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+block 0: distinct 29.1, us/visit UX:RC=1:4 147.8, UX:RC=1:2 155.4, UX:RC=1:1 176.3, UX:RC=2:2 185.2, UX:RC=2:1 193.4, UX:RC=4:1 211.8
+block 1: distinct 30.3, us/visit UX:RC=1:4 151.8, UX:RC=1:2 158.5, UX:RC=1:1 177.4, UX:RC=2:2 187.9, UX:RC=2:1 194.6, UX:RC=4:1 214.1
+== rows 12
+inkling-kernels: expert dedup (moe_dd, mode x) on a 12-row block
+block 0: distinct 39.9, us/visit UX:RC=1:4 201.3, UX:RC=1:2 213.5, UX:RC=1:1 243.3, UX:RC=2:2 253.5, UX:RC=2:1 267.6, UX:RC=4:1 302.7
+block 1: distinct 34.8, us/visit UX:RC=1:4 195.7, UX:RC=1:2 207.8, UX:RC=1:1 242.3, UX:RC=2:2 251.0, UX:RC=2:1 271.4, UX:RC=4:1 309.5
+
+## stock-wr4.txt
+=== rows 8 (INKLING_WIDE_ROWS=4)
+calls per block: {'projA2': 0, 'fpA2': 0, 'output': 48, 'qlin': 173, 'pr': 0, 'p1': 0, 'mixmsg': 0, 'fec': 0, 'lmhead': 1, 'sdpad': 0, 'vfull': 0, 'attnres': 0, 'lmdown': 0}
+base 23.43 ms/block synced, 19.20 pipelined (median of rounds)
+projA2   calls   0  dep +0.01  dup-dep +0.20 ms/block  ->    nan us/call
+fpA2     calls   0  dep +0.14  dup-dep +0.11 ms/block  ->    nan us/call
+output   calls  48  dep +0.74  dup-dep +0.81 ms/block  ->   16.9 us/call
+qlin     calls 173  dep +0.62  dup-dep +4.09 ms/block  ->   23.6 us/call
+pr       calls   0  dep +0.55  dup-dep -0.05 ms/block  ->    nan us/call
+p1       calls   0  dep +0.31  dup-dep -0.01 ms/block  ->    nan us/call
+mixmsg   calls   0  dep +0.33  dup-dep +0.04 ms/block  ->    nan us/call
+fec      calls   0  dep +0.33  dup-dep -0.00 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.39  dup-dep +0.84 ms/block  ->  837.8 us/call
+sdpad    calls   0  dep +0.22  dup-dep +0.08 ms/block  ->    nan us/call
+vfull    calls   0  dep +0.43  dup-dep -0.11 ms/block  ->    nan us/call
+attnres  calls   0  dep +0.58  dup-dep -0.20 ms/block  ->    nan us/call
+lmdown   calls   0  dep +0.61  dup-dep -0.14 ms/block  ->    nan us/call
+=== rows 12 (INKLING_WIDE_ROWS=4)
+calls per block: {'projA2': 0, 'fpA2': 0, 'output': 48, 'qlin': 173, 'pr': 0, 'p1': 0, 'mixmsg': 0, 'fec': 0, 'lmhead': 1, 'sdpad': 0, 'vfull': 0, 'attnres': 0, 'lmdown': 0}
+base 29.83 ms/block synced, 25.37 pipelined (median of rounds)
+projA2   calls   0  dep -0.01  dup-dep +0.34 ms/block  ->    nan us/call
+fpA2     calls   0  dep +0.13  dup-dep +0.21 ms/block  ->    nan us/call
+output   calls  48  dep +0.88  dup-dep +1.11 ms/block  ->   23.2 us/call
+qlin     calls 173  dep +0.75  dup-dep +5.59 ms/block  ->   32.3 us/call
+pr       calls   0  dep +0.70  dup-dep -0.04 ms/block  ->    nan us/call
+p1       calls   0  dep +0.38  dup-dep -0.06 ms/block  ->    nan us/call
+mixmsg   calls   0  dep +0.42  dup-dep +0.02 ms/block  ->    nan us/call
+fec      calls   0  dep +0.43  dup-dep -0.04 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.46  dup-dep +1.31 ms/block  -> 1306.0 us/call
+sdpad    calls   0  dep +0.28  dup-dep +0.17 ms/block  ->    nan us/call
+vfull    calls   0  dep +0.53  dup-dep -0.10 ms/block  ->    nan us/call
+attnres  calls   0  dep +0.68  dup-dep -0.18 ms/block  ->    nan us/call
+lmdown   calls   0  dep +0.80  dup-dep -0.17 ms/block  ->    nan us/call
+=== rows 16 (INKLING_WIDE_ROWS=4)
+calls per block: {'projA2': 0, 'fpA2': 0, 'output': 48, 'qlin': 173, 'pr': 0, 'p1': 0, 'mixmsg': 0, 'fec': 0, 'lmhead': 1, 'sdpad': 0, 'vfull': 0, 'attnres': 0, 'lmdown': 0}
+base 36.95 ms/block synced, 31.78 pipelined (median of rounds)
+projA2   calls   0  dep -0.08  dup-dep +0.40 ms/block  ->    nan us/call
+fpA2     calls   0  dep +0.10  dup-dep +0.19 ms/block  ->    nan us/call
+output   calls  48  dep +0.88  dup-dep +1.43 ms/block  ->   29.7 us/call
+qlin     calls 173  dep +0.73  dup-dep +7.16 ms/block  ->   41.4 us/call
+pr       calls   0  dep +0.67  dup-dep -0.08 ms/block  ->    nan us/call
+p1       calls   0  dep +0.35  dup-dep +0.01 ms/block  ->    nan us/call
+mixmsg   calls   0  dep +0.43  dup-dep -0.08 ms/block  ->    nan us/call
+fec      calls   0  dep +0.40  dup-dep -0.18 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.45  dup-dep +1.77 ms/block  -> 1769.4 us/call
+sdpad    calls   0  dep +0.22  dup-dep +0.25 ms/block  ->    nan us/call
+vfull    calls   0  dep +0.60  dup-dep -0.09 ms/block  ->    nan us/call
+attnres  calls   0  dep +0.63  dup-dep -0.12 ms/block  ->    nan us/call
+lmdown   calls   0  dep +0.81  dup-dep -0.22 ms/block  ->    nan us/call
+AGXResource AGXResource = 6867
+
+## oproj wide A/B
+### oproj-0-13948.txt
+=== rows 6 (INKLING_OPROJ_WIDE=0)
+base 17.02 ms/block synced, 16.65 pipelined (median of rounds)
+oproj    calls   0  dep +0.08  dup-dep -0.01 ms/block  ->    nan us/call
+output   calls  48  dep +0.34  dup-dep +0.90 ms/block  ->   18.8 us/call
+=== rows 8 (INKLING_OPROJ_WIDE=0)
+base 19.89 ms/block synced, 19.40 pipelined (median of rounds)
+oproj    calls   0  dep +0.15  dup-dep -0.02 ms/block  ->    nan us/call
+output   calls  48  dep +0.34  dup-dep +1.07 ms/block  ->   22.3 us/call
+=== rows 12 (INKLING_OPROJ_WIDE=0)
+base 28.45 ms/block synced, 27.81 pipelined (median of rounds)
+oproj    calls   0  dep +0.22  dup-dep +0.02 ms/block  ->    nan us/call
+output   calls  48  dep +0.40  dup-dep +1.33 ms/block  ->   27.7 us/call
+=== rows 16 (INKLING_OPROJ_WIDE=0)
+base 34.77 ms/block synced, 34.12 pipelined (median of rounds)
+oproj    calls   0  dep +0.26  dup-dep +0.18 ms/block  ->    nan us/call
+output   calls  48  dep +0.52  dup-dep +1.68 ms/block  ->   35.0 us/call
+### oproj-0-30926.txt
+=== rows 6 (INKLING_OPROJ_WIDE=0)
+base 16.98 ms/block synced, 16.54 pipelined (median of rounds)
+oproj    calls   0  dep +0.14  dup-dep -0.05 ms/block  ->    nan us/call
+output   calls  48  dep +0.36  dup-dep +0.90 ms/block  ->   18.7 us/call
+=== rows 8 (INKLING_OPROJ_WIDE=0)
+base 19.83 ms/block synced, 19.34 pipelined (median of rounds)
+oproj    calls   0  dep +0.13  dup-dep -0.01 ms/block  ->    nan us/call
+output   calls  48  dep +0.33  dup-dep +1.09 ms/block  ->   22.7 us/call
+=== rows 12 (INKLING_OPROJ_WIDE=0)
+base 28.40 ms/block synced, 27.74 pipelined (median of rounds)
+oproj    calls   0  dep +0.19  dup-dep +0.06 ms/block  ->    nan us/call
+output   calls  48  dep +0.39  dup-dep +1.35 ms/block  ->   28.1 us/call
+=== rows 16 (INKLING_OPROJ_WIDE=0)
+base 34.76 ms/block synced, 34.11 pipelined (median of rounds)
+oproj    calls   0  dep +0.29  dup-dep +0.15 ms/block  ->    nan us/call
+output   calls  48  dep +0.53  dup-dep +1.64 ms/block  ->   34.2 us/call
+### oproj-1-10056.txt
+=== rows 6 (INKLING_OPROJ_WIDE=1)
+base 16.84 ms/block synced, 16.37 pipelined (median of rounds)
+oproj    calls  48  dep +0.21  dup-dep +0.77 ms/block  ->   16.1 us/call
+output   calls   0  dep +0.21  dup-dep -0.10 ms/block  ->    nan us/call
+=== rows 8 (INKLING_OPROJ_WIDE=1)
+base 19.62 ms/block synced, 19.13 pipelined (median of rounds)
+oproj    calls  48  dep +0.22  dup-dep +0.94 ms/block  ->   19.5 us/call
+output   calls   0  dep +0.18  dup-dep -0.07 ms/block  ->    nan us/call
+=== rows 12 (INKLING_OPROJ_WIDE=1)
+base 28.51 ms/block synced, 27.87 pipelined (median of rounds)
+oproj    calls  48  dep +0.37  dup-dep +1.38 ms/block  ->   28.6 us/call
+output   calls   0  dep +0.29  dup-dep -0.04 ms/block  ->    nan us/call
+=== rows 16 (INKLING_OPROJ_WIDE=1)
+base 34.97 ms/block synced, 34.32 pipelined (median of rounds)
+oproj    calls  48  dep +0.40  dup-dep +1.90 ms/block  ->   39.5 us/call
+output   calls   0  dep +0.39  dup-dep -0.09 ms/block  ->    nan us/call
+### oproj-1-1980.txt
+=== rows 6 (INKLING_OPROJ_WIDE=1)
+base 16.83 ms/block synced, 16.36 pipelined (median of rounds)
+oproj    calls  48  dep +0.19  dup-dep +0.79 ms/block  ->   16.5 us/call
+output   calls   0  dep +0.21  dup-dep -0.09 ms/block  ->    nan us/call
+=== rows 8 (INKLING_OPROJ_WIDE=1)
+base 19.66 ms/block synced, 19.14 pipelined (median of rounds)
+oproj    calls  48  dep +0.24  dup-dep +0.90 ms/block  ->   18.8 us/call
+output   calls   0  dep +0.16  dup-dep -0.09 ms/block  ->    nan us/call
+=== rows 12 (INKLING_OPROJ_WIDE=1)
+base 28.51 ms/block synced, 27.88 pipelined (median of rounds)
+oproj    calls  48  dep +0.37  dup-dep +1.41 ms/block  ->   29.3 us/call
+output   calls   0  dep +0.29  dup-dep -0.08 ms/block  ->    nan us/call
+=== rows 16 (INKLING_OPROJ_WIDE=1)
+base 34.95 ms/block synced, 34.33 pipelined (median of rounds)
+oproj    calls  48  dep +0.42  dup-dep +1.90 ms/block  ->   39.6 us/call
+output   calls   0  dep +0.44  dup-dep -0.13 ms/block  ->    nan us/call

@@ -1,0 +1,14 @@
+== rows 3
+r1 live:  11.70 ms/block (sync, median)
+r1 stack:  11.42 ms/block (sync, median)
+r1 stack+l0:  11.35 ms/block (sync, median)
+r2 live:  11.70 ms/block (sync, median)
+r2 stack:  11.44 ms/block (sync, median)
+r2 stack+l0:  11.33 ms/block (sync, median)
+== rows 4
+r1 live:  13.21 ms/block (sync, median)
+r1 stack:  12.79 ms/block (sync, median)
+r1 stack+l0:  12.74 ms/block (sync, median)
+r2 live:  13.21 ms/block (sync, median)
+r2 stack:  12.80 ms/block (sync, median)
+r2 stack+l0:  12.74 ms/block (sync, median)

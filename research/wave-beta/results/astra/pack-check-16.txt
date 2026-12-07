@@ -1,0 +1,16 @@
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+w13 layers 20 exact packed bytes 7644119040
+w2 layers 20 exact packed bytes 3822059520
+width 2: 24 rows, identical logits; packed K1G and K2E on 44/48 visits
+width 3: 36 rows, identical logits; packed K1G and K2E on 44/48 visits
+width 4: 48 rows, identical logits; packed K1G and K2E on 44/48 visits
+PASS

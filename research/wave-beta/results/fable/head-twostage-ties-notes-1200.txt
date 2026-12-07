@@ -1,0 +1,30 @@
+1200 verify rows of NOTES.md (400 blocks x 3 rows at 1024+ context, 1200 distinct positions), vocabulary 201024
+screen: 4-bit copy of the head; the head's output is mlx.core.bfloat16, the logits after the tail mlx.core.float32
+4-bit screen vs exact logits: rms error 0.329 nats, p99 |error| 0.879, max 2.399; exact logit sd per row 5.17; banned tokens 966
+equal logits: the 64 likeliest tokens of a row hold a median of 39 distinct values; in 26.5% of rows a cut by position falls inside a group of equal logits
+exact nucleus size (ties rule): median 7, p90 245, max 2246
+exact nucleus size (order rule): median 7, p90 239, max 2191
+deepest screen rank of an exact-nucleus token: median 7, p99 993, max 2991
+two-stage head: exact logits for the top M of the screen, screen logits for the rest
+-- top-p as oMLX applies it (equal logits share one fate)
+     M    miss  cutoff  moved mass       max   TV mean    TV max
+   256  11.42%  20.17%    7.94e-04  3.51e-02  9.85e-04  5.32e-02
+  1024   0.83%   8.08%    1.66e-04  7.48e-03  1.68e-04  1.14e-02
+  4096   0.00%   1.33%    2.80e-05  4.18e-03  2.80e-05  4.18e-03
+ 16384   0.00%   0.00%    0.00e+00  0.00e+00  3.36e-17  2.16e-16
+-- top-p cut by position in a sort (this script's first version; not the server's rule)
+     M    miss  cutoff  moved mass       max   TV mean    TV max
+   256  11.33%  31.00%    1.13e-03  4.41e-02  1.14e-03  5.44e-02
+  1024   0.67%  27.08%    5.76e-04  3.92e-02  3.68e-04  1.96e-02
+  4096   0.00%  23.67%    5.85e-04  5.91e-02  3.01e-04  2.96e-02
+ 16384   0.00%  22.75%    5.03e-04  3.92e-02  2.52e-04  1.96e-02
+-- unfiltered distributions (top-p off)
+     M  full KL mean       max  full TV mean       max  |dlogZ| max
+   256      3.85e-04  7.01e-03      1.57e-03  3.44e-02     4.49e-02
+  1024      1.12e-04  3.18e-03      4.02e-04  1.27e-02     5.57e-03
+  4096      1.26e-05  7.88e-04      3.99e-05  2.80e-03     1.23e-03
+ 16384      2.68e-07  3.64e-05      7.62e-07  1.11e-04     4.36e-05
+check against oMLX's apply_top_p on the exact logits: the ties rule gives the same nucleus in 100.0% of rows, the order rule in 73.5%
+oMLX's apply_top_p, exact head vs two-stage at M = 4096: the nucleus differs in 16 of 1200 rows (1.33%)
+oMLX's apply_top_p, exact head vs two-stage at M = 16384: the nucleus differs in 0 of 1200 rows (0.00%)
+for scale, the screen alone as the head: full KL mean 3.12e-03, filtered TV mean (ties rule) 2.04e-02; the live kernel stack against stock is KL 1.4e-3 (check_logits.py)

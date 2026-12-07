@@ -1,0 +1,122 @@
+# E52: join isolation on oMLX 0.8.4 (temperature 0, 400 tokens, starts 0.7 s apart)
+== shared production prompt cache (~/.omlx), production settings (join-iso-3)
+slice code solo2 vs solo1: split at token 81; drift before 9.26e-02; margin 0.712 / 0.425
+      ref  'T':-0.399 'n':-1.112 't':-9.809
+      this 'n':-0.503 'T':-0.928 'TH':-9.782
+slice code solo3 vs solo1: split at token 81; drift before 9.26e-02; margin 0.712 / 0.425
+      ref  'T':-0.399 'n':-1.112 't':-9.809
+      this 'n':-0.503 'T':-0.928 'TH':-9.782
+slice prose solo2 vs solo1: split at token 66; drift before 7.38e-02; margin 0.030 / 0.117
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.738 "'":-0.855 ' can':-2.365
+slice prose solo3 vs solo1: split at token 66; drift before 7.38e-02; margin 0.030 / 0.117
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.738 "'":-0.855 ' can':-2.365
+slice explain solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+slice explain solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+slice code (arrival 1 of 2) vs solo1: split at token 81; drift before 9.26e-02; margin 0.712 / 0.425
+      ref  'T':-0.399 'n':-1.112 't':-9.809
+      this 'n':-0.503 'T':-0.928 'TH':-9.782
+slice code (arrival 1 of 2) vs solo2: split at token 303; drift before 1.09e-01; margin 0.116 / 0.062
+      ref  '?':-1.188 ' (':-1.304 ' or':-1.610
+      this ' (':-1.350 '?':-1.412 ' on':-1.412
+slice prose (arrival 2 of 2) vs solo1: split at token 54; drift before 1.08e-01; margin 0.197 / 0.000
+      ref  ' and':-1.064 ' a':-1.262 ' tension':-2.140
+      this ' a':-1.196 ' and':-1.196 ' tension':-1.984
+slice prose (arrival 2 of 2) vs solo2: split at token 54; drift before 6.97e-02; margin 0.066 / 0.000
+      ref  ' and':-1.138 ' a':-1.204 ' myster':-2.070
+      this ' a':-1.196 ' and':-1.196 ' tension':-1.984
+slice code (arrival 1 of 3) vs solo1: split at token 81; drift before 9.26e-02; margin 0.712 / 0.425
+      ref  'T':-0.399 'n':-1.112 't':-9.809
+      this 'n':-0.503 'T':-0.928 'TH':-9.782
+slice code (arrival 1 of 3) vs solo2: split at token 270; drift before 1.12e-01; margin 0.000 / 0.095
+      ref  'no':-1.626 'these':-1.626 'trick':-1.826
+      this 'these':-1.617 'no':-1.712 'trick':-1.809
+slice prose (arrival 2 of 3) vs solo1: split at token 107; drift before 1.08e-01; margin 0.052 / 0.000
+      ref  ' Interest':-1.770 ' ':-1.823 ' What':-2.152
+      this ' ':-1.793 ' Interest':-1.793 ' What':-2.232
+slice prose (arrival 2 of 3) vs solo2: split at token 66; drift before 6.97e-02; margin 0.117 / 0.089
+      ref  ' should':-0.738 "'":-0.855 ' can':-2.365
+      this "'":-0.758 ' should':-0.847 ' can':-2.304
+slice explain (arrival 3 of 3) vs solo1: split at token 88; drift before 3.96e-02; margin 0.000 / 0.166
+      ref  ' dense':-0.702 ' transformer':-0.702 ' ':-5.598
+      this ' transformer':-0.623 ' dense':-0.789 ' ':-5.514
+slice explain (arrival 3 of 3) vs solo2: split at token 88; drift before 3.96e-02; margin 0.000 / 0.166
+      ref  ' dense':-0.702 ' transformer':-0.702 ' ':-5.598
+      this ' transformer':-0.623 ' dense':-0.789 ' ':-5.514
+
+== fresh data folders: production settings (join-iso-4/lp-prod)
+prod code solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+prod code solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+prod prose solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+prod prose solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+prod explain solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+prod explain solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+prod code (arrival 1 of 2) vs solo1: split at token 215; drift before 9.64e-02; margin 0.000 / 0.171
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.971 '1':-1.142 '0':-1.444
+prod code (arrival 1 of 2) vs solo2: split at token 215; drift before 9.64e-02; margin 0.000 / 0.171
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.971 '1':-1.142 '0':-1.444
+prod prose (arrival 2 of 2) vs solo1: split at token 66; drift before 9.78e-02; margin 0.030 / 0.060
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.769 "'":-0.828 ' can':-2.338
+prod prose (arrival 2 of 2) vs solo2: split at token 66; drift before 9.78e-02; margin 0.030 / 0.060
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.769 "'":-0.828 ' can':-2.338
+prod code (arrival 1 of 3) vs solo1: split at token 215; drift before 9.64e-02; margin 0.000 / 0.115
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.988 '1':-1.103 '0':-1.467
+prod code (arrival 1 of 3) vs solo2: split at token 215; drift before 9.64e-02; margin 0.000 / 0.115
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.988 '1':-1.103 '0':-1.467
+prod prose (arrival 2 of 3) vs solo1: split at token 66; drift before 9.78e-02; margin 0.030 / 0.090
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.750 "'":-0.840 ' can':-2.373
+prod prose (arrival 2 of 3) vs solo2: split at token 66; drift before 9.78e-02; margin 0.030 / 0.090
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.750 "'":-0.840 ' can':-2.373
+prod explain (arrival 3 of 3) vs solo1: split at token 284; drift before 3.82e-01; margin 0.203 / 0.067
+      ref  ' from':-0.786 ' in':-0.988 ')':-1.769
+      this ' in':-0.852 ' from':-0.919 ')':-1.756
+prod explain (arrival 3 of 3) vs solo2: split at token 284; drift before 3.82e-01; margin 0.203 / 0.067
+      ref  ' from':-0.786 ' in':-0.988 ')':-1.769
+      this ' in':-0.852 ' from':-0.919 ')':-1.756
+
+== fresh data folders: stock oMLX 0.8.4, no hook (join-iso-4/lp-stock)
+stock code solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+stock code solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+stock prose solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+stock prose solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+stock explain solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+stock explain solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+stock code (arrival 1 of 2) vs solo1: split at token 239; drift before 2.86e-01; margin 0.289 / 0.118
+      ref  ' considerations':-1.397 ' nuance':-1.686 ' subtle':-1.869
+      this ' nuance':-1.541 ' subtle':-1.659 ' considerations':-1.780
+stock code (arrival 1 of 2) vs solo2: split at token 239; drift before 2.86e-01; margin 0.289 / 0.118
+      ref  ' considerations':-1.397 ' nuance':-1.686 ' subtle':-1.869
+      this ' nuance':-1.541 ' subtle':-1.659 ' considerations':-1.780
+stock prose (arrival 2 of 2) vs solo1: split at token 54; drift before 5.67e-02; margin 0.067 / 0.066
+      ref  ' and':-1.128 ' a':-1.195 ' myster':-2.073
+      this ' a':-1.144 ' and':-1.210 ' tension':-1.998
+stock prose (arrival 2 of 2) vs solo2: split at token 54; drift before 5.67e-02; margin 0.067 / 0.066
+      ref  ' and':-1.128 ' a':-1.195 ' myster':-2.073
+      this ' a':-1.144 ' and':-1.210 ' tension':-1.998
+stock code (arrival 1 of 3) vs solo1: split at token 236; drift before 2.14e-01; margin 0.832 / 0.091
+      ref  '\n\n':-0.614 ' (':-1.446 '\n':-1.920
+      this ' (':-0.930 '\n\n':-1.022 '\n':-1.962
+stock code (arrival 1 of 3) vs solo2: split at token 236; drift before 2.14e-01; margin 0.832 / 0.091
+      ref  '\n\n':-0.614 ' (':-1.446 '\n':-1.920
+      this ' (':-0.930 '\n\n':-1.022 '\n':-1.962
+stock prose (arrival 2 of 3) vs solo1: split at token 54; drift before 9.66e-02; margin 0.067 / 0.066
+      ref  ' and':-1.128 ' a':-1.195 ' myster':-2.073
+      this ' a':-1.154 ' and':-1.220 ' tension':-2.008
+stock prose (arrival 2 of 3) vs solo2: split at token 54; drift before 9.66e-02; margin 0.067 / 0.066
+      ref  ' and':-1.128 ' a':-1.195 ' myster':-2.073
+      this ' a':-1.154 ' and':-1.220 ' tension':-2.008
+stock explain (arrival 3 of 3) vs solo1: split at token 293; drift before 1.40e-01; margin 0.080 / 0.080
+      ref  ' expert':-0.690 ' routing':-0.770 ' assignment':-4.286
+      this ' routing':-0.691 ' expert':-0.771 ' assignment':-4.224
+stock explain (arrival 3 of 3) vs solo2: split at token 293; drift before 1.40e-01; margin 0.080 / 0.080
+      ref  ' expert':-0.690 ' routing':-0.770 ' assignment':-4.286
+      this ' routing':-0.691 ' expert':-0.771 ' assignment':-4.224

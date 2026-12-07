@@ -1,0 +1,8 @@
+rows 3: 3-row blocks (oMLX verify wrapper): 11.25 ms/block (sync, median) 
+rows 4: 4-row blocks (oMLX verify wrapper): 12.56 ms/block (sync, median) 
+rows 5: 5-row blocks (oMLX verify wrapper): 15.53 ms/block (sync, median) 
+rows 6: 6-row blocks (oMLX verify wrapper): 17.27 ms/block (sync, median) 
+rows 8: 8-row blocks (oMLX verify wrapper): 20.25 ms/block (sync, median) 
+rows 10: 10-row blocks (oMLX verify wrapper): 24.98 ms/block (sync, median) 
+rows 12: 12-row blocks (oMLX verify wrapper): 29.18 ms/block (sync, median) 
+rows 16: 16-row blocks (oMLX verify wrapper): 35.63 ms/block (sync, median) 

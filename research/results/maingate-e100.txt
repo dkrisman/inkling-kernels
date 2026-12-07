@@ -1,0 +1,47 @@
+# E100: stock oMLX main (f7a8136f) with #5941's batched predraft gate vs main with 0.8.5's gate restored, no hook
+# side server, production's settings (MTP fixed depth 2, 32 concurrent), 2 rounds alternated, 4 runs per level (ab.sh)
+# env: ~/src/inkling-research/omlx-main-env (0.8.5's pinned packages) + worktree ~/src/omlx-main; native extensions and
+#   metallibs copied from the 0.8.5 release (no native source changed between v0.8.5 and f7a8136f)
+  n=8   old gate  235.5- 241.8 ( 239.4)   merged #5941  234.6- 241.2 ( 238.2)   -0.5%
+  n=16  old gate  281.5- 285.9 ( 283.7)   merged #5941  274.0- 280.0 ( 276.9)   -2.4%
+  n=32  old gate  369.5- 373.1 ( 371.3)   merged #5941  349.8- 363.1 ( 357.3)   -3.8%
+# (a first run, predraft-e100, crashed: the worktree lacked the .metallib files; stopped, fixed, smoke-tested, rerun)
+# raw
+[gpulock] lead: GPU acquired after 0m00s
+##### merged-r1 start 00:46:24 1 
+e100-merged-r1 n=8 round 0: wall 34.0 s, aggregate 241.2 tok/s, per stream 32.8 tok/s, distinct-4 min 0.96
+e100-merged-r1 n=16 round 0: wall 58.5 s, aggregate 280.0 tok/s, per stream 19.1 tok/s, distinct-4 min 0.96
+e100-merged-r1 n=32 round 0: wall 93.0 s, aggregate 349.8 tok/s, per stream 12.3 tok/s, distinct-4 min 0.96
+e100-merged-r1 n=8 round 1: wall 34.9 s, aggregate 234.6 tok/s, per stream 31.7 tok/s, distinct-4 min 0.96
+e100-merged-r1 n=16 round 1: wall 59.6 s, aggregate 275.1 tok/s, per stream 18.7 tok/s, distinct-4 min 0.96
+e100-merged-r1 n=32 round 1: wall 92.0 s, aggregate 356.3 tok/s, per stream 12.5 tok/s, distinct-4 min 0.95
+research/omlx-main-predraft/ab.sh: line 8: 97499 Terminated: 15          env -u PYTHONPATH PYTHONPATH=$T/research/omlx-main-predraft/probe E100_OLD_GATE=$og nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### merged-r1 end 00:52:49 errors 0 AGX 6244 counts {'steps': 2000, 'queued': 1999, 'refused': 0}
+##### old-r1 start 00:52:57 1 E100: 0.8.5's predraft gate restored
+e100-old-r1 n=8 round 0: wall 33.9 s, aggregate 241.8 tok/s, per stream 32.8 tok/s, distinct-4 min 0.97
+e100-old-r1 n=16 round 0: wall 57.3 s, aggregate 285.9 tok/s, per stream 19.6 tok/s, distinct-4 min 0.98
+e100-old-r1 n=32 round 0: wall 88.4 s, aggregate 370.8 tok/s, per stream 13.1 tok/s, distinct-4 min 0.94
+e100-old-r1 n=8 round 1: wall 34.8 s, aggregate 235.5 tok/s, per stream 31.4 tok/s, distinct-4 min 0.98
+e100-old-r1 n=16 round 1: wall 58.0 s, aggregate 282.6 tok/s, per stream 19.2 tok/s, distinct-4 min 0.94
+e100-old-r1 n=32 round 1: wall 87.8 s, aggregate 373.1 tok/s, per stream 13.0 tok/s, distinct-4 min 0.94
+research/omlx-main-predraft/ab.sh: line 8:  1724 Terminated: 15          env -u PYTHONPATH PYTHONPATH=$T/research/omlx-main-predraft/probe E100_OLD_GATE=$og nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### old-r1 end 00:59:10 errors 0 AGX 5738 counts {'steps': 2000, 'queued': 0, 'refused': 0}
+##### old-r2 start 00:59:18 1 E100: 0.8.5's predraft gate restored
+e100-old-r2 n=8 round 0: wall 34.3 s, aggregate 238.8 tok/s, per stream 32.7 tok/s, distinct-4 min 0.97
+e100-old-r2 n=16 round 0: wall 57.5 s, aggregate 284.8 tok/s, per stream 19.5 tok/s, distinct-4 min 0.98
+e100-old-r2 n=32 round 0: wall 88.2 s, aggregate 371.7 tok/s, per stream 13.1 tok/s, distinct-4 min 0.96
+e100-old-r2 n=8 round 1: wall 33.9 s, aggregate 241.5 tok/s, per stream 32.4 tok/s, distinct-4 min 0.97
+e100-old-r2 n=16 round 1: wall 58.2 s, aggregate 281.5 tok/s, per stream 19.0 tok/s, distinct-4 min 0.97
+e100-old-r2 n=32 round 1: wall 88.7 s, aggregate 369.5 tok/s, per stream 13.0 tok/s, distinct-4 min 0.97
+research/omlx-main-predraft/ab.sh: line 8:  4792 Terminated: 15          env -u PYTHONPATH PYTHONPATH=$T/research/omlx-main-predraft/probe E100_OLD_GATE=$og nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### old-r2 end 01:05:32 errors 0 AGX 5763 counts {'steps': 2000, 'queued': 0, 'refused': 0}
+##### merged-r2 start 01:05:40 1 
+e100-merged-r2 n=8 round 0: wall 34.1 s, aggregate 240.6 tok/s, per stream 32.6 tok/s, distinct-4 min 0.92
+e100-merged-r2 n=16 round 0: wall 58.8 s, aggregate 278.7 tok/s, per stream 18.8 tok/s, distinct-4 min 0.97
+e100-merged-r2 n=32 round 0: wall 91.0 s, aggregate 359.9 tok/s, per stream 12.7 tok/s, distinct-4 min 0.97
+e100-merged-r2 n=8 round 1: wall 34.6 s, aggregate 236.6 tok/s, per stream 31.6 tok/s, distinct-4 min 0.94
+e100-merged-r2 n=16 round 1: wall 59.8 s, aggregate 274.0 tok/s, per stream 18.4 tok/s, distinct-4 min 0.97
+e100-merged-r2 n=32 round 1: wall 90.2 s, aggregate 363.1 tok/s, per stream 12.7 tok/s, distinct-4 min 0.97
+research/omlx-main-predraft/ab.sh: line 8:  7841 Terminated: 15          env -u PYTHONPATH PYTHONPATH=$T/research/omlx-main-predraft/probe E100_OLD_GATE=$og nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### merged-r2 end 01:12:00 errors 0 AGX 5787 counts {'steps': 2000, 'queued': 1999, 'refused': 0}
+[gpulock] lead: GPU released after 25m44s

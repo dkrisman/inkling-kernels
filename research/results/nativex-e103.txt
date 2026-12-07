@@ -1,0 +1,105 @@
+# E103: oMLX 0.8.5, production's switches (native predraft on) vs + INKLING_NATIVE_ACCEPT=1 (batched acceptance, E85)
+# vs + INKLING_NATIVE_ACCEPT=1 INKLING_NATIVE_HOST=1 (+ one-split predraft inputs, E87). Side server, 3 rounds, arm order
+# rotated, 6 runs per level per arm (research/omlx-0.8.5-native-extras/ab.sh). Aggregate tok/s, range (mean), vs base:
+  n=6   base 340-360 (350)   acc 340-358 (349) -0.2%   both 341-356 (348) -0.5%
+  n=8   base 415-433 (422)   acc 423-434 (428) +1.4%   both 420-434 (428) +1.4%
+  n=16  base 608-627 (617)   acc 611-626 (618) +0.2%   both 617-632 (624) +1.3%
+  n=32  base 744-772 (759)   acc 744-768 (755) -0.6%   both 738-782 (765) +0.7%
+# per round, both vs base: 6 -0.1/+1.6/-2.8%, 8 +3.3/-0.9/+1.7%, 16 +1.8/+0.3/+1.7%, 32 +2.8/+0.3/-0.9%
+# per round, acc vs base:  6 -0.8/+1.5/-1.3%, 8 +1.8/-1.0/+3.5%, 16 +0.3/+0.2/+0.1%, 32 +1.3/-1.2/-1.9%
+# counters: acc / both arms batched every counted step (2,000-4,000 per arm-round, 0 per-request fallbacks); acceptance
+# 2.047-2.064 tokens per cycle in all arms; accept kernel misses 1-4 of 60,000; errors 0 in all nine arm-rounds.
+# raw log:
+[gpulock] lead: GPU acquired after 0m00s
+##### base-r1 start 05:04:37
+e103-base-r1 n=6 round 0: wall 17.6 s, aggregate 349.6 tok/s, per stream 63.4 tok/s, distinct-4 min 0.98
+e103-base-r1 n=8 round 0: wall 19.7 s, aggregate 416.0 tok/s, per stream 56.9 tok/s, distinct-4 min 0.97
+e103-base-r1 n=16 round 0: wall 26.9 s, aggregate 608.3 tok/s, per stream 43.4 tok/s, distinct-4 min 0.96
+e103-base-r1 n=32 round 0: wall 44.0 s, aggregate 744.0 tok/s, per stream 27.5 tok/s, distinct-4 min 0.97
+e103-base-r1 n=6 round 1: wall 17.5 s, aggregate 350.7 tok/s, per stream 63.0 tok/s, distinct-4 min 0.99
+e103-base-r1 n=8 round 1: wall 19.4 s, aggregate 423.0 tok/s, per stream 56.6 tok/s, distinct-4 min 0.99
+e103-base-r1 n=16 round 1: wall 26.5 s, aggregate 617.8 tok/s, per stream 42.9 tok/s, distinct-4 min 0.96
+e103-base-r1 n=32 round 1: wall 43.0 s, aggregate 761.3 tok/s, per stream 28.0 tok/s, distinct-4 min 0.95
+##### base-r1 end 05:08:22 errors 0 AGX 9526 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97) |  | accept kernel misses 3 of 60000 (0.01%); accepted 1.054 of 2.00 drafts per cycle (2.054 tokens per cycle)
+##### acc-r1 start 05:08:29
+e103-acc-r1 n=6 round 0: wall 17.8 s, aggregate 345.6 tok/s, per stream 62.8 tok/s, distinct-4 min 0.98
+e103-acc-r1 n=8 round 0: wall 19.4 s, aggregate 422.8 tok/s, per stream 57.5 tok/s, distinct-4 min 0.98
+e103-acc-r1 n=16 round 0: wall 26.5 s, aggregate 618.4 tok/s, per stream 43.4 tok/s, distinct-4 min 0.94
+e103-acc-r1 n=32 round 0: wall 43.3 s, aggregate 756.8 tok/s, per stream 27.9 tok/s, distinct-4 min 0.94
+e103-acc-r1 n=6 round 1: wall 17.6 s, aggregate 349.1 tok/s, per stream 63.0 tok/s, distinct-4 min 0.99
+e103-acc-r1 n=8 round 1: wall 19.0 s, aggregate 431.1 tok/s, per stream 58.1 tok/s, distinct-4 min 0.97
+e103-acc-r1 n=16 round 1: wall 26.8 s, aggregate 611.2 tok/s, per stream 43.5 tok/s, distinct-4 min 0.97
+e103-acc-r1 n=32 round 1: wall 42.7 s, aggregate 768.0 tok/s, per stream 28.5 tok/s, distinct-4 min 0.92
+##### acc-r1 end 05:12:12 errors 0 AGX 9363 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97); batched acceptance (E85) | 2000 steps batched, 0 per request | accept kernel misses 2 of 60000 (0.00%); accepted 1.064 of 2.00 drafts per cycle (2.064 tokens per cycle)
+##### both-r1 start 05:12:19
+e103-both-r1 n=6 round 0: wall 17.7 s, aggregate 346.5 tok/s, per stream 62.1 tok/s, distinct-4 min 0.98
+e103-both-r1 n=8 round 0: wall 18.9 s, aggregate 433.6 tok/s, per stream 58.1 tok/s, distinct-4 min 0.99
+e103-both-r1 n=16 round 0: wall 25.9 s, aggregate 631.6 tok/s, per stream 43.8 tok/s, distinct-4 min 0.98
+e103-both-r1 n=32 round 0: wall 41.9 s, aggregate 782.1 tok/s, per stream 28.7 tok/s, distinct-4 min 0.98
+e103-both-r1 n=6 round 1: wall 17.4 s, aggregate 352.8 tok/s, per stream 63.0 tok/s, distinct-4 min 0.94
+e103-both-r1 n=8 round 1: wall 18.9 s, aggregate 433.5 tok/s, per stream 57.9 tok/s, distinct-4 min 0.98
+e103-both-r1 n=16 round 1: wall 26.6 s, aggregate 616.7 tok/s, per stream 43.4 tok/s, distinct-4 min 0.99
+e103-both-r1 n=32 round 1: wall 42.8 s, aggregate 765.1 tok/s, per stream 28.1 tok/s, distinct-4 min 0.91
+##### both-r1 end 05:15:59 errors 0 AGX 9070 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97); batched acceptance (E85), one-split predraft inputs (E87) | 4000 steps batched, 0 per request | accept kernel misses 4 of 60000 (0.01%); accepted 1.058 of 2.00 drafts per cycle (2.058 tokens per cycle)
+##### both-r2 start 05:16:07
+e103-both-r2 n=6 round 0: wall 17.7 s, aggregate 347.0 tok/s, per stream 62.5 tok/s, distinct-4 min 0.99
+e103-both-r2 n=8 round 0: wall 19.1 s, aggregate 427.9 tok/s, per stream 58.1 tok/s, distinct-4 min 0.99
+e103-both-r2 n=16 round 0: wall 26.3 s, aggregate 622.5 tok/s, per stream 43.6 tok/s, distinct-4 min 0.98
+e103-both-r2 n=32 round 0: wall 43.1 s, aggregate 760.0 tok/s, per stream 28.0 tok/s, distinct-4 min 0.96
+e103-both-r2 n=6 round 1: wall 17.2 s, aggregate 356.3 tok/s, per stream 63.8 tok/s, distinct-4 min 0.97
+e103-both-r2 n=8 round 1: wall 19.2 s, aggregate 426.4 tok/s, per stream 57.5 tok/s, distinct-4 min 0.93
+e103-both-r2 n=16 round 1: wall 26.2 s, aggregate 625.3 tok/s, per stream 43.8 tok/s, distinct-4 min 0.95
+e103-both-r2 n=32 round 1: wall 42.2 s, aggregate 773.8 tok/s, per stream 28.4 tok/s, distinct-4 min 0.96
+##### both-r2 end 05:19:46 errors 0 AGX 8933 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97); batched acceptance (E85), one-split predraft inputs (E87) | 4000 steps batched, 0 per request | accept kernel misses 4 of 60000 (0.01%); accepted 1.060 of 2.00 drafts per cycle (2.060 tokens per cycle)
+##### acc-r2 start 05:19:54
+e103-acc-r2 n=6 round 0: wall 17.5 s, aggregate 351.1 tok/s, per stream 62.7 tok/s, distinct-4 min 0.99
+e103-acc-r2 n=8 round 0: wall 19.1 s, aggregate 428.7 tok/s, per stream 58.5 tok/s, distinct-4 min 0.97
+e103-acc-r2 n=16 round 0: wall 26.2 s, aggregate 625.6 tok/s, per stream 43.7 tok/s, distinct-4 min 0.98
+e103-acc-r2 n=32 round 0: wall 43.2 s, aggregate 759.1 tok/s, per stream 27.9 tok/s, distinct-4 min 0.95
+e103-acc-r2 n=6 round 1: wall 17.5 s, aggregate 351.9 tok/s, per stream 62.3 tok/s, distinct-4 min 0.98
+e103-acc-r2 n=8 round 1: wall 19.3 s, aggregate 424.9 tok/s, per stream 58.1 tok/s, distinct-4 min 0.97
+e103-acc-r2 n=16 round 1: wall 26.4 s, aggregate 621.1 tok/s, per stream 43.6 tok/s, distinct-4 min 0.96
+e103-acc-r2 n=32 round 1: wall 43.7 s, aggregate 750.5 tok/s, per stream 27.6 tok/s, distinct-4 min 0.97
+##### acc-r2 end 05:23:36 errors 0 AGX 9016 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97); batched acceptance (E85) | 4000 steps batched, 0 per request | accept kernel misses 1 of 60000 (0.00%); accepted 1.061 of 2.00 drafts per cycle (2.061 tokens per cycle)
+##### base-r2 start 05:23:44
+e103-base-r2 n=6 round 0: wall 18.1 s, aggregate 339.6 tok/s, per stream 62.2 tok/s, distinct-4 min 0.98
+e103-base-r2 n=8 round 0: wall 18.9 s, aggregate 432.6 tok/s, per stream 58.5 tok/s, distinct-4 min 0.98
+e103-base-r2 n=16 round 0: wall 26.6 s, aggregate 617.0 tok/s, per stream 43.2 tok/s, distinct-4 min 0.97
+e103-base-r2 n=32 round 0: wall 42.9 s, aggregate 764.5 tok/s, per stream 28.1 tok/s, distinct-4 min 0.97
+e103-base-r2 n=6 round 1: wall 17.4 s, aggregate 352.9 tok/s, per stream 63.9 tok/s, distinct-4 min 0.93
+e103-base-r2 n=8 round 1: wall 19.1 s, aggregate 429.4 tok/s, per stream 57.2 tok/s, distinct-4 min 0.98
+e103-base-r2 n=16 round 1: wall 26.1 s, aggregate 627.4 tok/s, per stream 43.7 tok/s, distinct-4 min 0.97
+e103-base-r2 n=32 round 1: wall 42.9 s, aggregate 764.2 tok/s, per stream 27.9 tok/s, distinct-4 min 0.97
+##### base-r2 end 05:27:24 errors 0 AGX 9137 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97) |  | accept kernel misses 2 of 60000 (0.00%); accepted 1.058 of 2.01 drafts per cycle (2.058 tokens per cycle)
+##### acc-r3 start 05:27:32
+e103-acc-r3 n=6 round 0: wall 18.1 s, aggregate 340.2 tok/s, per stream 62.9 tok/s, distinct-4 min 0.99
+e103-acc-r3 n=8 round 0: wall 19.1 s, aggregate 429.1 tok/s, per stream 57.4 tok/s, distinct-4 min 0.98
+e103-acc-r3 n=16 round 0: wall 26.6 s, aggregate 616.7 tok/s, per stream 43.3 tok/s, distinct-4 min 0.96
+e103-acc-r3 n=32 round 0: wall 43.6 s, aggregate 749.3 tok/s, per stream 27.7 tok/s, distinct-4 min 0.96
+e103-acc-r3 n=6 round 1: wall 17.2 s, aggregate 357.6 tok/s, per stream 63.2 tok/s, distinct-4 min 0.98
+e103-acc-r3 n=8 round 1: wall 18.9 s, aggregate 433.8 tok/s, per stream 58.7 tok/s, distinct-4 min 0.99
+e103-acc-r3 n=16 round 1: wall 26.7 s, aggregate 612.9 tok/s, per stream 43.3 tok/s, distinct-4 min 0.98
+e103-acc-r3 n=32 round 1: wall 44.0 s, aggregate 744.5 tok/s, per stream 27.7 tok/s, distinct-4 min 0.98
+##### acc-r3 end 05:31:15 errors 0 AGX 9045 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97); batched acceptance (E85) | 4000 steps batched, 0 per request | accept kernel misses 2 of 60000 (0.00%); accepted 1.047 of 2.00 drafts per cycle (2.047 tokens per cycle)
+##### both-r3 start 05:31:22
+e103-both-r3 n=6 round 0: wall 18.0 s, aggregate 341.0 tok/s, per stream 61.9 tok/s, distinct-4 min 0.97
+e103-both-r3 n=8 round 0: wall 19.1 s, aggregate 428.3 tok/s, per stream 59.2 tok/s, distinct-4 min 0.97
+e103-both-r3 n=16 round 0: wall 26.2 s, aggregate 624.9 tok/s, per stream 43.7 tok/s, distinct-4 min 0.97
+e103-both-r3 n=32 round 0: wall 44.2 s, aggregate 737.6 tok/s, per stream 27.6 tok/s, distinct-4 min 0.97
+e103-both-r3 n=6 round 1: wall 17.7 s, aggregate 346.2 tok/s, per stream 62.9 tok/s, distinct-4 min 0.97
+e103-both-r3 n=8 round 1: wall 19.5 s, aggregate 419.9 tok/s, per stream 56.6 tok/s, distinct-4 min 0.98
+e103-both-r3 n=16 round 1: wall 26.2 s, aggregate 624.6 tok/s, per stream 43.8 tok/s, distinct-4 min 0.95
+e103-both-r3 n=32 round 1: wall 42.5 s, aggregate 770.5 tok/s, per stream 28.3 tok/s, distinct-4 min 0.98
+##### both-r3 end 05:35:05 errors 0 AGX 9109 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97); batched acceptance (E85), one-split predraft inputs (E87) | 4000 steps batched, 0 per request | accept kernel misses 3 of 60000 (0.01%); accepted 1.057 of 2.00 drafts per cycle (2.057 tokens per cycle)
+##### base-r3 start 05:35:13
+e103-base-r3 n=6 round 0: wall 17.7 s, aggregate 347.4 tok/s, per stream 62.7 tok/s, distinct-4 min 0.98
+e103-base-r3 n=8 round 0: wall 19.6 s, aggregate 419.0 tok/s, per stream 57.5 tok/s, distinct-4 min 0.96
+e103-base-r3 n=16 round 0: wall 26.5 s, aggregate 618.2 tok/s, per stream 43.3 tok/s, distinct-4 min 0.99
+e103-base-r3 n=32 round 0: wall 43.7 s, aggregate 750.0 tok/s, per stream 27.5 tok/s, distinct-4 min 0.95
+e103-base-r3 n=6 round 1: wall 17.1 s, aggregate 359.8 tok/s, per stream 64.9 tok/s, distinct-4 min 0.97
+e103-base-r3 n=8 round 1: wall 19.8 s, aggregate 414.7 tok/s, per stream 57.2 tok/s, distinct-4 min 0.99
+e103-base-r3 n=16 round 1: wall 26.8 s, aggregate 610.4 tok/s, per stream 43.0 tok/s, distinct-4 min 0.95
+e103-base-r3 n=32 round 1: wall 42.4 s, aggregate 772.1 tok/s, per stream 28.3 tok/s, distinct-4 min 0.92
+##### base-r3 end 05:38:55 errors 0 AGX 8934 native: on for the DSpark drafter (context_copy gate lifted on batched steps, E97) |  | accept kernel misses 2 of 60000 (0.00%); accepted 1.056 of 2.00 drafts per cycle (2.056 tokens per cycle)
+[gpulock] lead: AGXResource grew 6248 -> 8959 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 34m25s

@@ -1,0 +1,10 @@
+=== 3 rows
+r1 live:  11.73 ms/block (sync, median)
+r1 k1g-lm:  12.20 ms/block (sync, median)
+r2 live:  11.72 ms/block (sync, median)
+r2 k1g-lm:  12.16 ms/block (sync, median)
+=== 4 rows
+r1 live:  13.17 ms/block (sync, median)
+r1 k1g-lm:  13.93 ms/block (sync, median)
+r2 live:  13.19 ms/block (sync, median)
+r2 k1g-lm:  13.91 ms/block (sync, median)

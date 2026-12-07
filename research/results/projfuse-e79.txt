@@ -1,0 +1,79 @@
+# E79: fused 8-bit attention projections (loop-mixed in_proj slices, q/k/v, one-input in_proj) in oMLX's batched verify (2026-12-04)
+# all arms on production settings including E78 (INKLING_ROWMM_SPLITK=1)
+
+## test_projfuse.py 4:1:1:1 4:1:1:2 2:1:1:2 8:1:1:2 4:1:0:2 4:1:1:4 2:1:1:4 (us per visit, variants S:RF:PF:CF; earlier runs: RF 2-4 slower, register spills)
+24 rows sliding mixed in_proj: stock 99.5 us; S4 RF1 PF1 CF1 52.9; S4 RF1 PF1 CF2 68.6; S2 RF1 PF1 CF2 90.2; S8 RF1 PF1 CF2 68.3; S4 RF1 PF0 CF2 60.2; S4 RF1 PF1 CF4 312.2; S2 RF1 PF1 CF4 364.5
+24 rows full q/k/v: stock 150.0 us; S4 RF1 PF1 CF1 76.4; S4 RF1 PF1 CF2 66.3; S2 RF1 PF1 CF2 109.4; S8 RF1 PF1 CF2 129.9; S4 RF1 PF0 CF2 118.3; S4 RF1 PF1 CF4 302.4; S2 RF1 PF1 CF4 360.5
+24 rows unmixed in_proj: stock 62.9 us; S4 RF1 PF1 CF1 43.0; S4 RF1 PF1 CF2 60.1; S2 RF1 PF1 CF2 79.8; S8 RF1 PF1 CF2 57.9; S4 RF1 PF0 CF2 50.9; S4 RF1 PF1 CF4 305.1; S2 RF1 PF1 CF4 355.7
+24 rows o_proj: stock 23.8 us; S4 RF1 PF1 CF1 27.2; S4 RF1 PF1 CF2 58.0; S2 RF1 PF1 CF2 102.9; S8 RF1 PF1 CF2 41.2; S4 RF1 PF0 CF2 49.4; S4 RF1 PF1 CF4 294.9; S2 RF1 PF1 CF4 411.0
+48 rows sliding mixed in_proj: stock 155.6 us; S4 RF1 PF1 CF1 65.2; S4 RF1 PF1 CF2 90.9; S2 RF1 PF1 CF2 131.9; S8 RF1 PF1 CF2 93.9; S4 RF1 PF0 CF2 78.5; S4 RF1 PF1 CF4 456.0; S2 RF1 PF1 CF4 524.1
+48 rows full q/k/v: stock 360.9 us; S4 RF1 PF1 CF1 54.2; S4 RF1 PF1 CF2 86.8; S2 RF1 PF1 CF2 129.5; S8 RF1 PF1 CF2 85.3; S4 RF1 PF0 CF2 71.9; S4 RF1 PF1 CF4 451.2; S2 RF1 PF1 CF4 528.6
+48 rows unmixed in_proj: stock 75.9 us; S4 RF1 PF1 CF1 53.6; S4 RF1 PF1 CF2 82.4; S2 RF1 PF1 CF2 115.8; S8 RF1 PF1 CF2 81.9; S4 RF1 PF0 CF2 67.7; S4 RF1 PF1 CF4 445.7; S2 RF1 PF1 CF4 517.1
+48 rows o_proj: stock 27.0 us; S4 RF1 PF1 CF1 36.3; S4 RF1 PF1 CF2 82.4; S2 RF1 PF1 CF2 149.9; S8 RF1 PF1 CF2 56.8; S4 RF1 PF0 CF2 68.1; S4 RF1 PF1 CF4 415.5; S2 RF1 PF1 CF4 574.0
+96 rows sliding mixed in_proj: stock 141.0 us; S4 RF1 PF1 CF1 103.7; S4 RF1 PF1 CF2 151.3; S2 RF1 PF1 CF2 232.9; S8 RF1 PF1 CF2 157.2; S4 RF1 PF0 CF2 118.6; S4 RF1 PF1 CF4 875.7; S2 RF1 PF1 CF4 1012.3
+96 rows full q/k/v: stock 182.1 us; S4 RF1 PF1 CF1 88.2; S4 RF1 PF1 CF2 154.7; S2 RF1 PF1 CF2 239.3; S8 RF1 PF1 CF2 155.7; S4 RF1 PF0 CF2 129.7; S4 RF1 PF1 CF4 874.9; S2 RF1 PF1 CF4 1015.0
+96 rows unmixed in_proj: stock 84.1 us; S4 RF1 PF1 CF1 85.0; S4 RF1 PF1 CF2 146.2; S2 RF1 PF1 CF2 220.3; S8 RF1 PF1 CF2 145.2; S4 RF1 PF0 CF2 117.4; S4 RF1 PF1 CF4 868.1; S2 RF1 PF1 CF4 1004.0
+96 rows o_proj: stock 37.9 us; S4 RF1 PF1 CF1 63.8; S4 RF1 PF1 CF2 154.6; S2 RF1 PF1 CF2 292.3; S8 RF1 PF1 CF2 101.4; S4 RF1 PF0 CF2 121.2; S4 RF1 PF1 CF4 766.4; S2 RF1 PF1 CF4 1058.1
+closeness: 99.96-99.98% of outputs equal to stock, max difference 1.2e-3 to 4.0e-3 of the row's largest output; PASS
+calls per forward (compile off, 8 and 16 requests): 20 loop-mixed in_proj, 8 q/k/v, 20 one-input in_proj
+
+## TEST_SWITCH=INKLING_PROJ_FUSE test_expsplit_logits.py 8 16 32
+8 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 100.00%, max |dlogit| 10.500, mean KL 1.35e-03
+  split~single  top-1 agree 100.00%, max |dlogit| 8.719, mean KL 1.70e-03
+  split~stock   top-1 agree 100.00%, max |dlogit| 10.188, mean KL 1.45e-03
+16 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.65%, max |dlogit| 9.344, mean KL 1.28e-03
+  split~single  top-1 agree 99.65%, max |dlogit| 10.148, mean KL 1.34e-03
+  split~stock   top-1 agree 99.31%, max |dlogit| 10.250, mean KL 1.38e-03
+32 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.48%, max |dlogit| 11.953, mean KL 1.25e-03
+  split~single  top-1 agree 99.31%, max |dlogit| 10.369, mean KL 1.40e-03
+  split~stock   top-1 agree 98.96%, max |dlogit| 9.141, mean KL 8.11e-04
+PASS
+
+## fable_bxr.py --modes batch --rows 3 --steps 60, one process per arm, 2 rounds interleaved
+r1 base: RESULT mode=batch B=8 R=3 ctx=1024: 34.98 ms/cycle (p25 34.46, p75 35.42; 4.37 per request)
+r1 fuse: RESULT mode=batch B=8 R=3 ctx=1024: 33.90 ms/cycle (p25 33.45, p75 34.32; 4.24 per request)
+r1 base: RESULT mode=batch B=16 R=3 ctx=1024: 44.83 ms/cycle (p25 44.56, p75 45.06; 2.80 per request)
+r1 fuse: RESULT mode=batch B=16 R=3 ctx=1024: 42.65 ms/cycle (p25 42.32, p75 42.89; 2.67 per request)
+r1 base: RESULT mode=batch B=32 R=3 ctx=1024: 57.17 ms/cycle (p25 57.00, p75 57.32; 1.79 per request)
+r1 fuse: RESULT mode=batch B=32 R=3 ctx=1024: 56.32 ms/cycle (p25 56.15, p75 56.49; 1.76 per request)
+r2 base: RESULT mode=batch B=8 R=3 ctx=1024: 35.06 ms/cycle (p25 34.60, p75 35.51; 4.38 per request)
+r2 fuse: RESULT mode=batch B=8 R=3 ctx=1024: 33.98 ms/cycle (p25 33.59, p75 34.48; 4.25 per request)
+r2 base: RESULT mode=batch B=16 R=3 ctx=1024: 44.97 ms/cycle (p25 44.70, p75 45.29; 2.81 per request)
+r2 fuse: RESULT mode=batch B=16 R=3 ctx=1024: 42.84 ms/cycle (p25 42.52, p75 43.11; 2.68 per request)
+r2 base: RESULT mode=batch B=32 R=3 ctx=1024: 57.29 ms/cycle (p25 57.09, p75 57.37; 1.79 per request)
+r2 fuse: RESULT mode=batch B=32 R=3 ctx=1024: 56.31 ms/cycle (p25 56.11, p75 56.49; 1.76 per request)
+
+## research/batched/server_arms.sh (LEVELS 8,16,32, ROUNDS 2)
+##### base-a: 
+base-a n=8 round 0: wall 27.5 s, aggregate 297.4 tok/s, per stream 39.3 tok/s, distinct-4 min 0.98
+base-a n=16 round 0: wall 42.0 s, aggregate 390.0 tok/s, per stream 26.6 tok/s, distinct-4 min 0.98
+base-a n=32 round 0: wall 68.8 s, aggregate 476.6 tok/s, per stream 16.5 tok/s, distinct-4 min 0.97
+base-a n=8 round 1: wall 28.0 s, aggregate 292.8 tok/s, per stream 39.0 tok/s, distinct-4 min 0.97
+base-a n=16 round 1: wall 41.6 s, aggregate 394.3 tok/s, per stream 26.4 tok/s, distinct-4 min 0.95
+base-a n=32 round 1: wall 70.2 s, aggregate 466.6 tok/s, per stream 16.1 tok/s, distinct-4 min 0.98
+##### fuse-a: INKLING_PROJ_FUSE=1
+fuse-a n=8 round 0: wall 27.8 s, aggregate 294.4 tok/s, per stream 39.6 tok/s, distinct-4 min 0.99
+fuse-a n=16 round 0: wall 39.5 s, aggregate 415.1 tok/s, per stream 28.0 tok/s, distinct-4 min 0.98
+fuse-a n=32 round 0: wall 70.2 s, aggregate 466.6 tok/s, per stream 16.4 tok/s, distinct-4 min 0.98
+fuse-a n=8 round 1: wall 27.1 s, aggregate 302.6 tok/s, per stream 40.6 tok/s, distinct-4 min 0.99
+fuse-a n=16 round 1: wall 39.9 s, aggregate 410.5 tok/s, per stream 27.5 tok/s, distinct-4 min 0.98
+fuse-a n=32 round 1: wall 68.7 s, aggregate 475.7 tok/s, per stream 16.4 tok/s, distinct-4 min 0.95
+##### base-b: 
+base-b n=8 round 0: wall 28.0 s, aggregate 293.0 tok/s, per stream 38.9 tok/s, distinct-4 min 0.99
+base-b n=16 round 0: wall 41.6 s, aggregate 393.6 tok/s, per stream 26.8 tok/s, distinct-4 min 0.98
+base-b n=32 round 0: wall 69.8 s, aggregate 469.6 tok/s, per stream 16.3 tok/s, distinct-4 min 0.98
+base-b n=8 round 1: wall 27.7 s, aggregate 290.6 tok/s, per stream 38.2 tok/s, distinct-4 min 0.99
+base-b n=16 round 1: wall 42.2 s, aggregate 388.1 tok/s, per stream 26.4 tok/s, distinct-4 min 0.97
+base-b n=32 round 1: wall 69.7 s, aggregate 470.3 tok/s, per stream 16.2 tok/s, distinct-4 min 0.98
+##### fuse-b: INKLING_PROJ_FUSE=1
+fuse-b n=8 round 0: wall 27.3 s, aggregate 299.5 tok/s, per stream 40.1 tok/s, distinct-4 min 0.98
+fuse-b n=16 round 0: wall 41.2 s, aggregate 398.0 tok/s, per stream 27.3 tok/s, distinct-4 min 0.97
+fuse-b n=32 round 0: wall 68.5 s, aggregate 478.1 tok/s, per stream 16.5 tok/s, distinct-4 min 0.94
+fuse-b n=8 round 1: wall 26.4 s, aggregate 310.6 tok/s, per stream 40.7 tok/s, distinct-4 min 0.97
+fuse-b n=16 round 1: wall 40.6 s, aggregate 403.4 tok/s, per stream 27.4 tok/s, distinct-4 min 0.91
+fuse-b n=32 round 1: wall 68.8 s, aggregate 475.4 tok/s, per stream 16.4 tok/s, distinct-4 min 0.97
+
+means (4 runs): 8 requests 293.5 -> 301.8 (+2.8%), 16 391.5 -> 406.8 (+3.9%), 32 470.8 -> 474.0 (+0.7%)

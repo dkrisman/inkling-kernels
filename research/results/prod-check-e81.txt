@@ -1,0 +1,11 @@
+# E81 live: production check after enabling INKLING_BATCH_ATTN_FULL_CHUNK=256 (4 Dec), wall-clock aggregate, prefill included
+# previous check (E79): 1 request 195 / 198, 8 314 / 319, 16 423 / 426, 32 493 / 503
+1 requests pass 0: 1024 tokens in 5.1 s, 199.2 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 4.5 s, 225.9 tok/s aggregate (prefill included)
+8 requests pass 0: 8192 tokens in 25.4 s, 322.9 tok/s aggregate (prefill included)
+8 requests pass 1: 8192 tokens in 25.0 s, 327.3 tok/s aggregate (prefill included)
+16 requests pass 0: 16384 tokens in 38.5 s, 425.7 tok/s aggregate (prefill included)
+16 requests pass 1: 16384 tokens in 37.6 s, 435.7 tok/s aggregate (prefill included)
+32 requests pass 0: 32528 tokens in 65.0 s, 500.2 tok/s aggregate (prefill included)
+32 requests pass 1: 32768 tokens in 64.4 s, 509.1 tok/s aggregate (prefill included)
+# no tracebacks; AGXResource 38,479 right after the 32-request passes, 22,535 a minute later (pool released); production RSS 16.7 GB

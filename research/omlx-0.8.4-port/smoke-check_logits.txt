@@ -1,0 +1,5 @@
+[gpulock] lead: GPU acquired after 0m00s
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 99.2%, KL mean 5.98e-04 max 1.14e-02, |dlogp(ref token)| mean 7.32e-03 max 9.98e-02
+patched  vs stock: top-1 agree 96.1%, KL mean 5.02e-02 max 9.69e-01, |dlogp(ref token)| mean 6.37e-02 max 7.07e-01
+[gpulock] lead: GPU released after 0m14s

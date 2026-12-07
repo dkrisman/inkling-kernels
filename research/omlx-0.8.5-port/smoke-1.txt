@@ -1,0 +1,52 @@
+smoke                  code       0     62   1024   0.138    448.4   205.4     20.5
+smoke                  prose      0     49   1024   0.131    375.0   174.0     20.9
+smoke                  explain    0     54   1024   0.135    401.0   181.7     20.7
+smoke                  longctx    0  11027   1024   2.602   4237.9   167.8     39.3
+smoke n=1 round 0: wall 4.8 s, aggregate 213.3 tok/s, per stream 214.1 tok/s, distinct-4 min 1.00
+smoke n=4 round 0: wall 19.6 s, aggregate 208.8 tok/s, per stream 55.6 tok/s, distinct-4 min 1.00
+smoke n=8 round 0: wall 22.5 s, aggregate 363.8 tok/s, per stream 50.0 tok/s, distinct-4 min 0.99
+smoke n=16 round 0: wall 29.5 s, aggregate 556.0 tok/s, per stream 39.1 tok/s, distinct-4 min 0.98
+smoke n=32 round 0: wall 48.1 s, aggregate 681.1 tok/s, per stream 24.8 tok/s, distinct-4 min 0.98
+== errors: 0
+   1 2026-12-05 16:59:29,366 - omlx.cache.paged_ssd_cache - INFO - SSD cache scan complete: scanned=0, indexed=0, errors=0, total_size=0 B, gdn_sidecars=0
+== hook lines
+DSpark drafter weights from ~/models-intuit/intuit-Inkling-2-Mini-dspark/mtp.safetensors
+accept kernel misses 0 of 10000 (0.00%); accepted 1.183 of 2.12 drafts per cycle (2.183 tokens per cycle)
+accept kernel misses 0 of 12000 (0.00%); accepted 1.166 of 2.10 drafts per cycle (2.166 tokens per cycle)
+accept kernel misses 0 of 14000 (0.00%); accepted 1.148 of 2.09 drafts per cycle (2.148 tokens per cycle)
+accept kernel misses 0 of 16000 (0.00%); accepted 1.127 of 2.08 drafts per cycle (2.127 tokens per cycle)
+accept kernel misses 0 of 18000 (0.00%); accepted 1.121 of 2.07 drafts per cycle (2.121 tokens per cycle)
+accept kernel misses 0 of 2000 (0.00%); accepted 1.677 of 2.59 drafts per cycle (2.677 tokens per cycle)
+accept kernel misses 0 of 20000 (0.00%); accepted 1.111 of 2.06 drafts per cycle (2.111 tokens per cycle)
+accept kernel misses 0 of 22000 (0.00%); accepted 1.107 of 2.06 drafts per cycle (2.107 tokens per cycle)
+accept kernel misses 0 of 24000 (0.00%); accepted 1.096 of 2.05 drafts per cycle (2.096 tokens per cycle)
+accept kernel misses 0 of 26000 (0.00%); accepted 1.091 of 2.05 drafts per cycle (2.091 tokens per cycle)
+accept kernel misses 0 of 28000 (0.00%); accepted 1.088 of 2.04 drafts per cycle (2.088 tokens per cycle)
+accept kernel misses 0 of 30000 (0.00%); accepted 1.087 of 2.04 drafts per cycle (2.087 tokens per cycle)
+accept kernel misses 0 of 4000 (0.00%); accepted 1.398 of 2.31 drafts per cycle (2.398 tokens per cycle)
+accept kernel misses 0 of 6000 (0.00%); accepted 1.281 of 2.21 drafts per cycle (2.281 tokens per cycle)
+accept kernel misses 0 of 8000 (0.00%); accepted 1.214 of 2.16 drafts per cycle (2.214 tokens per cycle)
+acceptance kernels active (block verification)
+attnfuse installed on 20 layers
+attnres installed on 24 layers
+batch attention steps aside: oMLX's shared-tile verify kernel is in this version
+batched draft tail: head on the verified positions, 32-candidate sampling and sparse q for oMLX's batched drafts (E83)
+batched predraft: 1000 steps, queued 1000, adopted 993, dropped 7 {'count': 7}
+batched predraft: 1200 steps, queued 1200, adopted 1189, dropped 11 {'count': 11}
+batched predraft: 1400 steps, queued 1400, adopted 1389, dropped 11 {'count': 11}
+batched predraft: 200 steps, queued 200, adopted 200, dropped 0 {}
+batched predraft: 400 steps, queued 400, adopted 400, dropped 0 {}
+batched predraft: 600 steps, queued 600, adopted 597, dropped 3 {'count': 3}
+batched predraft: 800 steps, queued 800, adopted 797, dropped 3 {'count': 3}
+batched predraft: the next blocks are drafted before the host reads acceptance
+conc cycles: 8 lanes, up to 2 cycles per step; shared forward for 4+ requests of one width
+conc cycles: drafter clone for lane 0
+conc cycles: drafter clone for lane 1
+conc cycles: drafter clone for lane 2
+conc cycles: drafter clone for lane 3
+conc shared: 1 rounds, 4.00 requests per round, request widths {3: 1, 4: 3}; ms per round: before 0.94, shared forward 442.84, waiting for cycles after 0.00; me
+conc shared: 100 rounds, 4.00 requests per round, request widths {2: 114, 3: 143, 4: 143}; ms per round: before 1.09, shared forward 45.27, waiting for cycles a
+conc shared: per request cycle after the forward: chain 0.00 ms, emission + scheduling 0.00 ms (wall, in its lane); two-stage head on 3 request-cycles, certific
+conc shared: per request cycle after the forward: chain 3.50 ms, emission + scheduling 0.00 ms (wall, in its lane); two-stage head on 400 request-cycles, certif
+conc: 1 sliced batch cycles, 4.00 requests per cycle
+conc: Inkling 2 opted into independent-verify batch MTP

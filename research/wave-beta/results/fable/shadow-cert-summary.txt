@@ -1,0 +1,70 @@
+11625 shadowed cycles, 34117 rows, 1 server runs, 25 requests; rows per cycle 2/3/4: 3588/5207/2830
+
+== shadow head: exact head again (control)
+            cycles  outcome differs                rate (95% interval)  packet differs    rows  nucleus changed  moved mass/row  inexact kept  dense
+all          11624                0      0.00e+00 (0.0e+00 to 3.2e-04)               0   34117        0 (0.00%)        0.00e+00             0      1
+code          2468                0      0.00e+00 (0.0e+00 to 1.5e-03)               0    8047        0 (0.00%)        0.00e+00             0      0
+explain       3040                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8749        0 (0.00%)        0.00e+00             0      1
+longctx       3047                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8810        0 (0.00%)        0.00e+00             0      0
+prose         3064                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8492        0 (0.00%)        0.00e+00             0      0
+warm-up          5                0      0.00e+00 (0.0e+00 to 7.3e-01)               0      19        0 (0.00%)        0.00e+00             0      0
+2 rows        3587                0      0.00e+00 (0.0e+00 to 1.0e-03)               0    7176        0 (0.00%)        0.00e+00             0      1
+3 rows        5207                0      0.00e+00 (0.0e+00 to 7.0e-04)               0   15621        0 (0.00%)        0.00e+00             0      0
+4 rows        2830                0      0.00e+00 (0.0e+00 to 1.3e-03)               0   11320        0 (0.00%)        0.00e+00             0      0
+   sanity: logits that differ from the live head's, per row: 0 of the vocabulary
+
+== shadow head: two-stage, about 256 exact tokens per row
+            cycles  outcome differs                rate (95% interval)  packet differs    rows  nucleus changed  moved mass/row  inexact kept  dense
+all          11624                0      0.00e+00 (0.0e+00 to 3.2e-04)               1   34117      192 (0.56%)        1.88e-05            35      1
+code          2468                0      0.00e+00 (0.0e+00 to 1.5e-03)               1    8047       10 (0.12%)        9.21e-06             5      0
+explain       3040                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8749       17 (0.19%)        1.06e-05             7      1
+longctx       3047                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8810       66 (0.75%)        2.33e-05            17      0
+prose         3064                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8492       99 (1.17%)        3.18e-05             6      0
+warm-up          5                0      0.00e+00 (0.0e+00 to 7.3e-01)               0      19        0 (0.00%)        0.00e+00             0      0
+2 rows        3587                0      0.00e+00 (0.0e+00 to 1.0e-03)               1    7176       88 (1.23%)        4.50e-05            22      1
+3 rows        5207                0      0.00e+00 (0.0e+00 to 7.0e-04)               0   15621       95 (0.61%)        1.90e-05            11      0
+4 rows        2830                0      0.00e+00 (0.0e+00 to 1.3e-03)               0   11320        9 (0.08%)        2.03e-06             2      0
+   sanity: logits that differ from the live head's, per row: 187483 of the vocabulary
+   certificate: 11625 cycles; a kept token off the exact logit in 24; certificate failed in 29 (2.49e-03 per cycle), of them without such a token 5; such a token with the certificate holding 0; packets that would be used 11596, outcome differs in 0
+
+== shadow head: two-stage, about 1024 exact tokens per row
+            cycles  outcome differs                rate (95% interval)  packet differs    rows  nucleus changed  moved mass/row  inexact kept  dense
+all          11624                0      0.00e+00 (0.0e+00 to 3.2e-04)               0   34117       35 (0.10%)        2.31e-06             2      1
+code          2468                0      0.00e+00 (0.0e+00 to 1.5e-03)               0    8047        0 (0.00%)        0.00e+00             0      0
+explain       3040                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8749        4 (0.05%)        1.39e-06             1      1
+longctx       3047                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8810       21 (0.24%)        4.53e-06             1      0
+prose         3064                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8492       10 (0.12%)        3.16e-06             0      0
+warm-up          5                0      0.00e+00 (0.0e+00 to 7.3e-01)               0      19        0 (0.00%)        0.00e+00             0      0
+2 rows        3587                0      0.00e+00 (0.0e+00 to 1.0e-03)               0    7176       15 (0.21%)        5.15e-06             2      1
+3 rows        5207                0      0.00e+00 (0.0e+00 to 7.0e-04)               0   15621       18 (0.12%)        2.35e-06             0      0
+4 rows        2830                0      0.00e+00 (0.0e+00 to 1.3e-03)               0   11320        2 (0.02%)        4.63e-07             0      0
+   sanity: logits that differ from the live head's, per row: 185934 of the vocabulary
+   certificate: 11625 cycles; a kept token off the exact logit in 1; certificate failed in 1 (8.60e-05 per cycle), of them without such a token 0; such a token with the certificate holding 0; packets that would be used 11624, outcome differs in 0
+
+== shadow head: two-stage, about 4096 exact tokens per row
+            cycles  outcome differs                rate (95% interval)  packet differs    rows  nucleus changed  moved mass/row  inexact kept  dense
+all          11624                0      0.00e+00 (0.0e+00 to 3.2e-04)               0   34117        6 (0.02%)        3.20e-07             1      1
+code          2468                0      0.00e+00 (0.0e+00 to 1.5e-03)               0    8047        0 (0.00%)        0.00e+00             0      0
+explain       3040                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8749        2 (0.02%)        9.32e-07             1      1
+longctx       3047                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8810        4 (0.05%)        3.13e-07             0      0
+prose         3064                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8492        0 (0.00%)        0.00e+00             0      0
+warm-up          5                0      0.00e+00 (0.0e+00 to 7.3e-01)               0      19        0 (0.00%)        0.00e+00             0      0
+2 rows        3587                0      0.00e+00 (0.0e+00 to 1.0e-03)               0    7176        5 (0.07%)        1.30e-06             1      1
+3 rows        5207                0      0.00e+00 (0.0e+00 to 7.0e-04)               0   15621        1 (0.01%)        1.01e-07             0      0
+4 rows        2830                0      0.00e+00 (0.0e+00 to 1.3e-03)               0   11320        0 (0.00%)        0.00e+00             0      0
+   sanity: logits that differ from the live head's, per row: 179688 of the vocabulary
+   certificate: 11625 cycles; a kept token off the exact logit in 1; certificate failed in 1 (8.60e-05 per cycle), of them without such a token 0; such a token with the certificate holding 0; packets that would be used 11624, outcome differs in 0
+
+== shadow head: two-stage, about 16384 exact tokens per row
+            cycles  outcome differs                rate (95% interval)  packet differs    rows  nucleus changed  moved mass/row  inexact kept  dense
+all          11624                0      0.00e+00 (0.0e+00 to 3.2e-04)               0   34117        1 (0.00%)        7.49e-09             0      1
+code          2468                0      0.00e+00 (0.0e+00 to 1.5e-03)               0    8047        0 (0.00%)        0.00e+00             0      0
+explain       3040                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8749        1 (0.01%)        2.92e-08             0      1
+longctx       3047                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8810        0 (0.00%)        0.00e+00             0      0
+prose         3064                0      0.00e+00 (0.0e+00 to 1.2e-03)               0    8492        0 (0.00%)        0.00e+00             0      0
+warm-up          5                0      0.00e+00 (0.0e+00 to 7.3e-01)               0      19        0 (0.00%)        0.00e+00             0      0
+2 rows        3587                0      0.00e+00 (0.0e+00 to 1.0e-03)               0    7176        1 (0.01%)        3.56e-08             0      1
+3 rows        5207                0      0.00e+00 (0.0e+00 to 7.0e-04)               0   15621        0 (0.00%)        0.00e+00             0      0
+4 rows        2830                0      0.00e+00 (0.0e+00 to 1.3e-03)               0   11320        0 (0.00%)        0.00e+00             0      0
+   sanity: logits that differ from the live head's, per row: 156451 of the vocabulary
+   certificate: 11625 cycles; a kept token off the exact logit in 0; certificate failed in 1 (8.60e-05 per cycle), of them without such a token 1; such a token with the certificate holding 0; packets that would be used 11624, outcome differs in 0

@@ -1,0 +1,6 @@
+# E59 ragged shared rounds vs cycles (side server, concurrency_bench.py 4 requests x 3 rounds, two interleaved passes, 2026-12-03)
+cyc-a: 243.8 233.9 231.7 | own-a: 200.9 (warm-up) 226.9 232.3 | cyc-b: 233.9 232.8 229.2 | own-b: 224.7 227.9 224.8 (aggregate tok/s per round)
+side-cyc-a.log: tokens per request-cycle 2.178
+side-cyc-b.log: tokens per request-cycle 2.144
+side-own-a.log: tokens per request-cycle 2.190; 1000 rounds, 4.00 requests per round, request widths {2: 1161, 3: 1487, 4: 1352}; ms per round: before 1.23, shared forward 31.16, cycles after 4.93; members 2016, skipped 11
+side-own-b.log: tokens per request-cycle 2.104; 1000 rounds, 4.00 requests per round, request widths {2: 1208, 3: 1527, 4: 1265}; ms per round: before 1.24, shared forward 28.20, cycles after 5.00; members 2016, skipped 9

@@ -1,0 +1,20 @@
+30438 cycles, 60 requests: code 5471, prose 6517, explain 6763, longctx 6901, edit 4786
+mean P(d1) 0.643, block weight P2 0.396, P3 0.243; lagged cycles available for 100%
+policy                 held-out  per prompt
+live sum (2.8, 1.7)     +3.78%   code  +5.4  prose  +0.4  explain  +2.2  longctx  +3.6  edit  +7.4   kept 1/2/3: 31 / 43 / 27%
+sum rule, refit         +3.90%   code  +5.4  prose  +1.0  explain  +2.3  longctx  +3.6  edit  +7.2   kept 1/2/3: 26 / 39 / 35%
+hindsight (bound)      +11.01%   code +11.9  prose  +8.8  explain  +9.7  longctx +11.4  edit +13.3   kept 1/2/3: 52 / 20 / 28%
+overlap (bound)         +7.16%   code  +8.4  prose  +4.0  explain  +5.2  longctx  +7.7  edit +10.4   kept 1/2/3: 41 / 28 / 31%
+legal:H                 +3.96%   code  +5.4  prose  +0.9  explain  +2.4  longctx  +3.7  edit  +7.3   kept 1/2/3: 28 / 38 / 34%
+legal:q                 +3.94%   code  +5.4  prose  +0.9  explain  +2.3  longctx  +3.7  edit  +7.3   kept 1/2/3: 27 / 38 / 34%
+legal:full              +4.09%   code  +5.5  prose  +1.2  explain  +2.4  longctx  +4.0  edit  +7.4   kept 1/2/3: 27 / 38 / 35%
+legal:draw              +4.26%   code  +5.8  prose  +1.4  explain  +2.6  longctx  +4.0  edit  +7.5   kept 1/2/3: 28 / 38 / 33%
+    live depth (rows) vs legal:draw depth (cols), cycles: [[7475, 1866, 65], [1165, 9485, 2310], [27, 264, 7781]]
+legal:lag               +4.27%   code  +5.8  prose  +1.4  explain  +2.5  longctx  +4.1  edit  +7.6   kept 1/2/3: 29 / 38 / 33%
+out-of-fold R^2 of the block weights P2 / P3 by input set:
+  overlap  P2 0.633   P3 0.646
+  H        P2 0.359   P3 0.389
+  q        P2 0.360   P3 0.389
+  full     P2 0.373   P3 0.403
+  draw     P2 0.383   P3 0.414
+  lag      P2 0.386   P3 0.416

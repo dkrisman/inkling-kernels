@@ -1,0 +1,11 @@
+300 verify rows (100 blocks x 3 rows at 1024+ context), vocabulary 201024
+4-bit screen vs exact logits: rms error 0.342 nats, p99 |error| 0.909, max 2.167; exact logit sd per row 5.41; banned tokens 966
+exact nucleus size: median 19, p90 161, max 2299
+deepest 4-bit rank of an exact-nucleus token: median 20, p99 797, max 3383
+two-stage head: exact logits for the top M of the 4-bit screen, 4-bit logits for the rest
+     M    miss  cutoff  moved mass   TV mean    TV max  full KL mean       max  |dlogZ| max
+   256   7.00%  43.00%    1.28e-03  1.25e-03  3.01e-02      4.05e-04  7.21e-03     1.39e-02
+  1024   1.00%  37.33%    9.03e-04  6.00e-04  1.22e-02      1.16e-04  3.29e-03     5.78e-03
+  4096   0.00%  31.33%    9.13e-04  4.66e-04  9.08e-03      1.51e-05  8.23e-04     1.31e-03
+ 16384   0.00%  32.00%    1.13e-03  5.63e-04  9.08e-03      5.08e-07  4.08e-05     5.04e-05
+for scale, the 4-bit head alone: full KL mean 3.57e-03, filtered TV mean 2.29e-02; the live kernel stack against stock is KL 1.4e-3 (check_logits.py)

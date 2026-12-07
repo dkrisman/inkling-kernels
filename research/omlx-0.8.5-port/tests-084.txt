@@ -1,0 +1,10 @@
+-- test_depthgate.py	PASS
+-- test_head2_redraft.py	PASS
+-- test_draftshort.py	PASS
+-- test_batch.py	PASS
+-- test_draftfuse.py	PASS
+-- test_draftbatch.py	PASS
+-- test_draftattn.py	PASS
+-- test_acceptb.py	PASS
+-- test_rowsplit.py	PASS
+-- test_draftvec.py	PASS

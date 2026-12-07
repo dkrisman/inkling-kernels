@@ -1,0 +1,29 @@
+
+--- Round 1/2 (base, lpq_l0) ---
+  base-r1       : code 200.6  prose 170.4  explain 169.4  longctx 156.0  | mean 174.07 tok/s
+  lpq_l0-r1     : code 198.8  prose 171.5  explain 177.7  longctx 151.9  | mean 174.97 tok/s
+
+--- Round 2/2 (lpq_l0, base) ---
+  lpq_l0-r2     : code 199.1  prose 169.4  explain 167.7  longctx 151.7  | mean 171.97 tok/s
+  base-r2       : code 203.4  prose 178.8  explain 172.9  longctx 150.7  | mean 176.43 tok/s
+
+=== ab_analyze.py Summary ===
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code      4   202.0 ± 3.2    2.541 ±0.050    12.57 ±0.07     10.2
+base      prose     4   174.6 ± 3.9    2.058 ±0.048    11.77 ±0.02      1.8
+base      explain   4   171.1 ± 4.3    2.028 ±0.060    11.84 ±0.06      0.2
+base      longctx   4   153.3 ± 2.6    1.955 ±0.042    12.74 ±0.11      2.5
+lpq_l0    code      4   198.9 ± 1.4    2.469 ±0.029    12.40 ±0.06      6.0
+lpq_l0    prose     4   170.5 ± 2.5    1.986 ±0.038    11.63 ±0.06      1.2
+lpq_l0    explain   4   172.7 ± 3.2    2.053 ±0.047    11.88 ±0.06      0.0
+lpq_l0    longctx   4   151.8 ± 1.0    1.910 ±0.024    12.56 ±0.08      1.2
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  lpq_l0: tok/s -0.98% ±1.20  (code -1.5, prose -2.3, explain +0.9, longctx -1.0)
+            tok/cycle -1.86% ±1.45  (code -2.8, prose -3.5, explain +1.2, longctx -2.3)
+            ms/cycle -0.89% ±0.39  (code -1.3, prose -1.2, explain +0.3, longctx -1.4)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles, last count of each server):
+  base: 26 / 46 / 28%  (4000 cycles)
+  lpq_l0: 33 / 41 / 26%  (4000 cycles)
+

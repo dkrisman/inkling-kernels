@@ -1,0 +1,36 @@
+# tools/ab_analyze.py and tools/ab_adjust.py on ~/src/inkling-research/ab-phase1 (base)
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code     12   199.9 ± 2.2    2.491 ±0.035    12.44 ±0.05      5.6
+base      prose    12   170.7 ± 1.8    2.002 ±0.024    11.71 ±0.02      2.0
+base      explain  12   168.3 ± 1.7    1.990 ±0.025    11.81 ±0.04      0.3
+base      longctx  12   149.9 ± 1.7    1.903 ±0.023    12.68 ±0.03      1.5
+new       code     12   203.2 ± 2.4    2.429 ±0.042    11.94 ±0.06      5.3
+new       prose    12   175.5 ± 1.3    1.969 ±0.019    11.21 ±0.03      1.7
+new       explain  12   175.1 ± 1.5    1.978 ±0.023    11.29 ±0.04      1.5
+new       longctx  12   156.8 ± 1.7    1.924 ±0.022    12.25 ±0.03      1.8
+nodiet    code     12   202.7 ± 2.3    2.410 ±0.036    11.87 ±0.05      2.9
+nodiet    prose    12   177.8 ± 1.0    2.010 ±0.014    11.29 ±0.02      1.3
+nodiet    explain  12   175.1 ± 2.1    1.983 ±0.033    11.31 ±0.05      0.3
+nodiet    longctx  12   156.9 ± 1.2    1.919 ±0.017    12.22 ±0.03      1.8
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  new: tok/s +3.26% ±0.75  (code +1.6, prose +2.8, explain +4.0, longctx +4.6)
+            tok/cycle -0.91% ±0.89  (code -2.5, prose -1.6, explain -0.6, longctx +1.1)
+            ms/cycle -4.05% ±0.23  (code -4.1, prose -4.3, explain -4.5, longctx -3.4)
+  nodiet: tok/s +3.56% ±0.74  (code +1.4, prose +4.2, explain +4.0, longctx +4.7)
+            tok/cycle -0.60% ±0.88  (code -3.3, prose +0.4, explain -0.4, longctx +0.9)
+            ms/cycle -4.03% ±0.22  (code -4.6, prose -3.6, explain -4.3, longctx -3.6)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  base: 33 / 44 / 22%  (23663 cycles)
+  new: 34 / 44 / 22%  (23669 cycles)
+  nodiet: 33 / 45 / 21%  (23804 cycles)
+
+144 requests, 3 arms, residual sd 0.033 ms/cycle (kept-depth shares from the gate log)
+  covariate s1                 -1.083 ±0.099 ms/cycle per unit
+  covariate s3                 +1.298 ±0.101 ms/cycle per unit
+  covariate copy drafts/cycle  +0.135 ±1.768 ms/cycle per unit
+  covariate copy cycles/cycle  +7.931 ±12.577 ms/cycle per unit
+arm effects on ms per cycle against base (adjusted | unadjusted mean of per-prompt differences):
+  new        -0.474 ±0.007 ms  (-4.01% ±0.06)   | unadjusted -0.491 ms
+  nodiet     -0.460 ±0.007 ms  (-3.88% ±0.06)   | unadjusted -0.490 ms

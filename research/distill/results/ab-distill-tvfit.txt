@@ -1,0 +1,18 @@
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+intuit    code     12   204.6 ± 1.7    2.469 ±0.024    12.06 ±0.03      4.5
+intuit    prose    12   176.8 ± 1.0    2.006 ±0.012    11.34 ±0.02      1.5
+intuit    explain  12   177.6 ± 2.1    2.033 ±0.029    11.43 ±0.04      0.8
+intuit    longctx  12   159.0 ± 0.9    1.967 ±0.015    12.36 ±0.04      1.8
+tvfit     code     12   206.9 ± 2.0    2.514 ±0.030    12.14 ±0.05      7.0
+tvfit     prose    12   176.6 ± 1.7    2.017 ±0.022    11.41 ±0.02      1.2
+tvfit     explain  12   173.5 ± 1.5    1.988 ±0.022    11.45 ±0.04      0.6
+tvfit     longctx  12   158.5 ± 1.5    1.997 ±0.023    12.59 ±0.07      3.8
+
+vs intuit (mean of per-prompt ratios; ± is the propagated standard error):
+  tvfit: tok/s -0.42% ±0.62  (code +1.1, prose -0.1, explain -2.3, longctx -0.3)
+            tok/cycle +0.42% ±0.76  (code +1.8, prose +0.5, explain -2.2, longctx +1.6)
+            ms/cycle +0.83% ±0.25  (code +0.7, prose +0.6, explain +0.1, longctx +1.9)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  intuit: 33 / 36 / 31%  (23344 cycles)
+  tvfit: 25 / 46 / 29%  (23143 cycles)

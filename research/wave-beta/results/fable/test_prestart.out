@@ -1,0 +1,7 @@
+kept 1: resume 158 of 158 arrays bit-identical (30 blocks at 1024 context; resumed 30, aborted 0)
+kept 1: abort  158 of 158 arrays bit-identical (30 blocks at 1024 context; resumed 0, aborted 30)
+kept 2: resume 158 of 158 arrays bit-identical (30 blocks at 1024 context; resumed 30, aborted 0)
+kept 2: abort  158 of 158 arrays bit-identical (30 blocks at 1024 context; resumed 0, aborted 30)
+kept 3: resume 158 of 158 arrays bit-identical (30 blocks at 1024 context; resumed 30, aborted 0)
+kept 3: abort  158 of 158 arrays bit-identical (30 blocks at 1024 context; resumed 0, aborted 30)
+PASS

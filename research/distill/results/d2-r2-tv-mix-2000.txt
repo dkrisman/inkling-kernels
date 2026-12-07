@@ -1,0 +1,19 @@
+385 heldout sequences, 64 anchors each
+== ~/src/inkling-research/distill/train-r2-tv/step-2000/mtp.safetensors
+   all         a1 0.6722  a2 0.5784  a3 0.5174  tokens/cycle (depth 3) 2.4283
+   chat        a1 0.6348  a2 0.5438  a3 0.4791  tokens/cycle (depth 3) 2.2856
+   code        a1 0.6960  a2 0.5990  a3 0.5388  tokens/cycle (depth 3) 2.5019
+   explain     a1 0.5507  a2 0.4510  a3 0.3968  tokens/cycle (depth 3) 2.0451
+   longctx     a1 0.6338  a2 0.5455  a3 0.4825  tokens/cycle (depth 3) 2.2941
+   math        a1 0.7766  a2 0.6960  a3 0.6463  tokens/cycle (depth 3) 2.8144
+   prose       a1 0.5870  a2 0.4608  a3 0.4058  tokens/cycle (depth 3) 2.1110
+   structured  a1 0.7586  a2 0.6667  a3 0.5938  tokens/cycle (depth 3) 2.6946
+== ~/src/inkling-research/distill/train-r2-mix/step-2000/mtp.safetensors
+   all         a1 0.6733  a2 0.5763  a3 0.5141  tokens/cycle (depth 3) 2.4273
+   chat        a1 0.6358  a2 0.5426  a3 0.4753  tokens/cycle (depth 3) 2.2843
+   code        a1 0.6963  a2 0.5972  a3 0.5344  tokens/cycle (depth 3) 2.4990
+   explain     a1 0.5516  a2 0.4488  a3 0.3952  tokens/cycle (depth 3) 2.0458
+   longctx     a1 0.6353  a2 0.5431  a3 0.4801  tokens/cycle (depth 3) 2.2958
+   math        a1 0.7782  a2 0.6937  a3 0.6423  tokens/cycle (depth 3) 2.8127
+   prose       a1 0.5904  a2 0.4546  a3 0.3906  tokens/cycle (depth 3) 2.1063
+   structured  a1 0.7600  a2 0.6645  a3 0.5916  tokens/cycle (depth 3) 2.6934

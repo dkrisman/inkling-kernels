@@ -1,0 +1,76 @@
+=== host diet on vs off, layer 0 fused (expect bit-identical)
+  kl = np.where(px > 0, px * (lx - ly), 0).sum(-1)
+[INKLING_POSTMIX_OPROJ=1 INKLING_POSTMIX_PR_BF16=1 INKLING_MOE_K2E_HALF=4 INKLING_HEAD2=4096 INKLING_LAYER0_FUSE=1 INKLING_HOST_DIET=0] vs [INKLING_POSTMIX_OPROJ=1 INKLING_POSTMIX_PR_BF16=1 INKLING_MOE_K2E_HALF=4 INKLING_HEAD2=4096 INKLING_LAYER0_FUSE=1 INKLING_HOST_DIET=1]: 90 rows, non-identical 0, KL mean 0.00e+00, top-1 agree 100.0%
+=== depthgate narrowed = plain, full stack + layer 0
+inkling-kernels: depth gate active (full: blocks start 4 rows wide, keep d2 iff H0 + H1 <= 2.80, d3 iff + H2 <= 1.70, decided after visit 2, forced 1 drafts)
+4 rows narrowed to 2 vs a 2-row verify: 208 of 208 arrays bit-identical (40 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+4 rows narrowed to 3 vs a 3-row verify: 208 of 208 arrays bit-identical (40 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+  wide   j=3 block: median 12.59 ms synced
+  gated  j=1 block: median 10.00 ms synced
+  plain  j=1 block: median 9.88 ms synced
+  gated  j=2 block: median 11.29 ms synced
+  plain  j=2 block: median 11.23 ms synced
+PASS
+=== head2 guard
+ok   min-p 0.05                           two-stage head: no
+ok   XTC                                  two-stage head: no
+ok   a logits processor                   two-stage head: no
+ok   two requests in the batch            two-stage head: no
+ok   a sampler without oMLX's metadata    two-stage head: no
+PASS
+=== head2 rescore + certificate
+4 rows: PASS  rescored values differing from the live head 0 of 2417688, other values differing from the screen 0; values differing with 8/16/32 tokens per simdgroup 0/0/0
+   tokens at or above the threshold per row: median 4124, min 3582, max 4732; union over the block's rows: median 10405, max 13605
+   thresholds -2.50 to 18.62; screen logits -41.0 to 92.0
+   fidelity over 240 rows: nucleus token left on a screen logit 0, nucleus changed 2 (0.83%), moved mass mean 1.97e-05 (max 2.40e-03), KL top-p off mean 1.10e-05 (max 1.75e-04)
+2 rows: PASS  rescored values differing from the live head 0 of 813964, other values differing from the screen 0; values differing with 8/16/32 tokens per simdgroup 0/0/0
+   tokens at or above the threshold per row: median 4156, min 3655, max 4494; union over the block's rows: median 6973, max 8635
+   thresholds -0.25 to 19.00; screen logits -35.2 to 93.0
+   fidelity over 120 rows: nucleus token left on a screen logit 0, nucleus changed 2 (1.67%), moved mass mean 2.87e-05 (max 2.00e-03), KL top-p off mean 1.13e-05 (max 1.54e-04)
+certificate at 256 exact tokens: PASS  540 rows in 180 blocks; rows where top-p keeps a token off the exact logit 50, of them not flagged 0; rows flagged 50 (9.26%), blocks flagged 43; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+certificate at 1024 exact tokens: PASS  540 rows in 180 blocks; rows where top-p keeps a token off the exact logit 2, of them not flagged 0; rows flagged 2 (0.37%), blocks flagged 2; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+certificate at 4096 exact tokens: PASS  540 rows in 180 blocks; rows where top-p keeps a token off the exact logit 0, of them not flagged 0; rows flagged 0 (0.00%), blocks flagged 0; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+PASS
+=== k2c / k2e
+unit: bit-identical
+120 verify rows: non-identical logits 0
+PASS
+=== attnfuse
+attnfuse calls: {'fast': 1560, 'fallback': 40}
+non-identical logits: 0; non-finite: 115920
+120 rows: max |logit diff| 0.000e+00; 80 window views, shapes equal True, max diff 0.000e+00
+PASS
+=== overlap
+EVERY=1: 140 arrays bit-identical to no overlap: True
+EVERY=4: 140 arrays bit-identical to no overlap: True
+EVERY=8: 140 arrays bit-identical to no overlap: True
+PASS
+=== k1n / k1g / k2f
+layer 23 (affine) rows=4: 1:= 2:= 4:= 8:= 16:= 32:= g:= g-same:=
+layer 23 (affine) rows=8: 1:= 2:= 4:= 8:= 16:= 32:=
+K2F layer  0: 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:DIFF 4/same:DIFF
+K2F layer  7: 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+K2F layer 13: 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+FAIL (2)
+=== depthgate unit (ent and lpq)
+ok   j=2: result padded to 4 rows 
+ok   j=2: verify wrapper keeps the K-draft layout, m <= j 
+ok   j=2: settle wrapper, dense redraw keeps the layout 
+ok   j=2: rollback wrapper consumes the pending narrow key rows [21, 21, 21, 21]
+ok   scores are scheduled with the draft's q arrays 
+PASS
+=== depthgate unit lpq
+ok   j=2: result padded to 4 rows 
+ok   j=2: verify wrapper keeps the K-draft layout, m <= j 
+ok   j=2: settle wrapper, dense redraw keeps the layout 
+ok   j=2: rollback wrapper consumes the pending narrow key rows [21, 21, 21, 21]
+ok   scores are scheduled with the draft's q arrays 
+PASS
+=== check_logits, full stack + layer 0
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 99.6%, KL mean 1.31e-03 max 2.41e-02, |dlogp(ref token)| mean 1.29e-02 max 2.21e-01
+patched  vs stock: top-1 agree 98.8%, KL mean 1.31e-03 max 5.71e-02, |dlogp(ref token)| mean 1.16e-02 max 3.40e-01
+=== check_logits, live (reference)
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00
+prefill  vs stock: top-1 agree 99.6%, KL mean 1.31e-03 max 2.41e-02, |dlogp(ref token)| mean 1.29e-02 max 2.21e-01
+patched  vs stock: top-1 agree 99.2%, KL mean 1.40e-03 max 3.88e-02, |dlogp(ref token)| mean 1.31e-02 max 3.21e-01

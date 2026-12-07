@@ -1,0 +1,17 @@
+NOTES.md: 40 blocks each of 3, 4 and 2 rows at 1024+ context; target 4096 exact tokens per row, K-thr samples every 16th token
+3 rows: PASS  rescored values differing from the live head 0 of 1066536, other values differing from the screen 0; values differing with 8/16/32 tokens per simdgroup 0/0/0
+   tokens at or above the threshold per row: median 4156, min 3821, max 4613; union over the block's rows: median 9398, max 11961
+   thresholds 0.12 to 19.88; screen logits -40.2 to 87.5
+   fidelity over 120 rows: nucleus token left on a screen logit 0, nucleus changed 0 (0.00%), moved mass mean 0.00e+00 (max 0.00e+00), KL top-p off mean 1.05e-05 (max 7.21e-04)
+4 rows: PASS  rescored values differing from the live head 0 of 1667088, other values differing from the screen 0; values differing with 8/16/32 tokens per simdgroup 0/0/0
+   tokens at or above the threshold per row: median 4213, min 3705, max 4720; union over the block's rows: median 10578, max 13812
+   thresholds -3.12 to 18.50; screen logits -40.0 to 90.5
+   fidelity over 160 rows: nucleus token left on a screen logit 0, nucleus changed 1 (0.62%), moved mass mean 1.53e-05 (max 2.45e-03), KL top-p off mean 1.10e-05 (max 1.93e-04)
+2 rows: PASS  rescored values differing from the live head 0 of 527450, other values differing from the screen 0; values differing with 8/16/32 tokens per simdgroup 0/0/0
+   tokens at or above the threshold per row: median 4087, min 3582, max 4745; union over the block's rows: median 6468, max 8797
+   thresholds 1.38 to 18.62; screen logits -40.5 to 93.0
+   fidelity over 80 rows: nucleus token left on a screen logit 0, nucleus changed 0 (0.00%), moved mass mean 0.00e+00 (max 0.00e+00), KL top-p off mean 8.49e-06 (max 1.16e-04)
+certificate at 256 exact tokens: PASS  360 rows in 120 blocks; rows where top-p keeps a token off the exact logit 30, of them not flagged 0; rows flagged 30 (8.33%), blocks flagged 25; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+certificate at 1024 exact tokens: PASS  360 rows in 120 blocks; rows where top-p keeps a token off the exact logit 2, of them not flagged 0; rows flagged 2 (0.56%), blocks flagged 2; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+certificate at 4096 exact tokens: PASS  360 rows in 120 blocks; rows where top-p keeps a token off the exact logit 0, of them not flagged 0; rows flagged 0 (0.00%), blocks flagged 0; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+PASS

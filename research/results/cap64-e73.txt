@@ -1,0 +1,16 @@
+E73 32/48/64 requests after E68-E71 (side servers, production settings; cap 32 = production, cap 64 = settings copy)
+
+cap32 n=32 round 0: wall 72.0 s, aggregate 454.9 tok/s, per stream 15.9 tok/s, distinct-4 min 0.97
+cap32 n=48 round 0: wall 122.5 s, aggregate 401.2 tok/s, per stream 16.2 tok/s, distinct-4 min 0.96
+cap32 n=64 round 0: wall 159.9 s, aggregate 409.6 tok/s, per stream 13.8 tok/s, distinct-4 min 0.95
+cap32 n=32 round 1: wall 72.2 s, aggregate 453.7 tok/s, per stream 15.7 tok/s, distinct-4 min 0.95
+cap32 n=48 round 1: wall 123.4 s, aggregate 398.4 tok/s, per stream 16.1 tok/s, distinct-4 min 0.97
+cap32 n=64 round 1: wall 158.3 s, aggregate 414.1 tok/s, per stream 13.9 tok/s, distinct-4 min 0.95
+cap64 n=32 round 0: wall 71.1 s, aggregate 461.0 tok/s, per stream 16.0 tok/s, distinct-4 min 0.96
+cap64 n=48 round 0: wall 107.7 s, aggregate 456.2 tok/s, per stream 10.7 tok/s, distinct-4 min 0.95
+cap64 n=64 round 0: wall 140.2 s, aggregate 467.6 tok/s, per stream 8.3 tok/s, distinct-4 min 0.95
+cap64 n=32 round 1: wall 71.3 s, aggregate 459.8 tok/s, per stream 16.0 tok/s, distinct-4 min 0.97
+cap64 n=48 round 1: wall 105.4 s, aggregate 466.3 tok/s, per stream 10.8 tok/s, distinct-4 min 0.97
+cap64 n=64 round 1: wall 142.5 s, aggregate 459.8 tok/s, per stream 8.1 tok/s, distinct-4 min 0.97
+
+E65 (before E68-E71, cap 64): 32 431.6 / 429.1, 48 448.1 / 461.7, 64 451.5 / 450.0

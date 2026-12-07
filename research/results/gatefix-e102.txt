@@ -1,0 +1,45 @@
+# E102: oMLX main + fix (dkrisman/omlx fix/inkling2-batched-predraft-gate, rebased, 574dc3d5) vs main 546aa681 (after #6045), stock, no hook
+# side server, production's settings, 2 rounds alternated, 4 runs per level (research/omlx-main-predraft/ab-pr.sh)
+  n=8   main  239.7- 246.7 ( 241.9)   fix  241.9- 244.7 ( 243.8)   +0.8%
+  n=16  main  277.2- 285.6 ( 281.8)   fix  286.7- 294.0 ( 290.7)   +3.1%
+  n=32  main  400.6- 416.1 ( 407.4)   fix  424.5- 431.2 ( 428.2)   +5.1%
+# counts: main 1,999 of 2,000 batched steps predrafted (both rounds); fix 0. errors 0 in all four arms.
+# raw log:
+[gpulock] lead: GPU acquired after 0m00s
+##### main-r1 start 04:19:05 probe 1
+e102-main-r1 n=8 round 0: wall 34.2 s, aggregate 239.7 tok/s, per stream 32.8 tok/s, distinct-4 min 0.96
+e102-main-r1 n=16 round 0: wall 57.4 s, aggregate 285.6 tok/s, per stream 19.1 tok/s, distinct-4 min 0.97
+e102-main-r1 n=32 round 0: wall 81.2 s, aggregate 403.7 tok/s, per stream 14.3 tok/s, distinct-4 min 0.95
+e102-main-r1 n=8 round 1: wall 34.1 s, aggregate 240.2 tok/s, per stream 32.3 tok/s, distinct-4 min 0.99
+e102-main-r1 n=16 round 1: wall 58.5 s, aggregate 280.0 tok/s, per stream 19.2 tok/s, distinct-4 min 0.98
+e102-main-r1 n=32 round 1: wall 78.7 s, aggregate 416.1 tok/s, per stream 14.5 tok/s, distinct-4 min 0.97
+research/omlx-main-predraft/ab-pr.sh: line 10: 32021 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### main-r1 end 04:25:01 errors 0 AGX 5725 counts {'steps': 2000, 'queued': 1999, 'refused': 0}
+##### fix-r1 start 04:25:09 probe 1
+e102-fix-r1 n=8 round 0: wall 33.5 s, aggregate 244.7 tok/s, per stream 33.2 tok/s, distinct-4 min 0.95
+e102-fix-r1 n=16 round 0: wall 56.8 s, aggregate 288.5 tok/s, per stream 19.6 tok/s, distinct-4 min 0.94
+e102-fix-r1 n=32 round 0: wall 76.4 s, aggregate 428.9 tok/s, per stream 15.3 tok/s, distinct-4 min 0.96
+e102-fix-r1 n=8 round 1: wall 33.6 s, aggregate 243.8 tok/s, per stream 32.6 tok/s, distinct-4 min 0.98
+e102-fix-r1 n=16 round 1: wall 55.9 s, aggregate 293.4 tok/s, per stream 19.9 tok/s, distinct-4 min 0.97
+e102-fix-r1 n=32 round 1: wall 76.5 s, aggregate 428.3 tok/s, per stream 15.2 tok/s, distinct-4 min 0.98
+research/omlx-main-predraft/ab-pr.sh: line 10: 35022 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### fix-r1 end 04:30:53 errors 0 AGX 5725 counts {'steps': 2000, 'queued': 0, 'refused': 0}
+##### fix-r2 start 04:31:02 probe 1
+e102-fix-r2 n=8 round 0: wall 33.5 s, aggregate 244.7 tok/s, per stream 33.1 tok/s, distinct-4 min 0.98
+e102-fix-r2 n=16 round 0: wall 55.7 s, aggregate 294.0 tok/s, per stream 20.1 tok/s, distinct-4 min 0.96
+e102-fix-r2 n=32 round 0: wall 77.2 s, aggregate 424.5 tok/s, per stream 15.2 tok/s, distinct-4 min 0.97
+e102-fix-r2 n=8 round 1: wall 33.9 s, aggregate 241.9 tok/s, per stream 32.4 tok/s, distinct-4 min 0.98
+e102-fix-r2 n=16 round 1: wall 57.2 s, aggregate 286.7 tok/s, per stream 19.5 tok/s, distinct-4 min 0.89
+e102-fix-r2 n=32 round 1: wall 76.0 s, aggregate 431.2 tok/s, per stream 15.3 tok/s, distinct-4 min 0.98
+research/omlx-main-predraft/ab-pr.sh: line 10: 37919 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### fix-r2 end 04:36:47 errors 0 AGX 5738 counts {'steps': 2000, 'queued': 0, 'refused': 0}
+##### main-r2 start 04:36:55 probe 1
+e102-main-r2 n=8 round 0: wall 33.2 s, aggregate 246.7 tok/s, per stream 33.5 tok/s, distinct-4 min 0.98
+e102-main-r2 n=16 round 0: wall 57.6 s, aggregate 284.4 tok/s, per stream 19.5 tok/s, distinct-4 min 0.97
+e102-main-r2 n=32 round 0: wall 81.8 s, aggregate 400.6 tok/s, per stream 14.3 tok/s, distinct-4 min 0.96
+e102-main-r2 n=8 round 1: wall 34.0 s, aggregate 241.0 tok/s, per stream 32.0 tok/s, distinct-4 min 0.98
+e102-main-r2 n=16 round 1: wall 59.1 s, aggregate 277.2 tok/s, per stream 19.0 tok/s, distinct-4 min 0.98
+e102-main-r2 n=32 round 1: wall 80.1 s, aggregate 409.0 tok/s, per stream 14.5 tok/s, distinct-4 min 0.98
+research/omlx-main-predraft/ab-pr.sh: line 10: 40854 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### main-r2 end 04:42:52 errors 0 AGX 5723 counts {'steps': 2000, 'queued': 1999, 'refused': 0}
+[gpulock] lead: GPU released after 23m58s

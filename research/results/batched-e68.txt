@@ -1,0 +1,41 @@
+E68 batched predraft (INKLING_CONC_BATCH_PREDRAFT=1), side servers on production settings, interleaved arms base-a pd-a base-b pd-b, 2 rounds each, temperature 1.0 / top-p 0.95, 1024 tokens
+pd-a n=12 round 0: wall 44.2 s, aggregate 277.7 tok/s, per stream 24.7 tok/s, distinct-4 min 0.99
+pd-a n=16 round 0: wall 46.2 s, aggregate 354.8 tok/s, per stream 23.9 tok/s, distinct-4 min 0.99
+pd-a n=32 round 0: wall 74.1 s, aggregate 442.4 tok/s, per stream 15.2 tok/s, distinct-4 min 0.97
+pd-a n=12 round 1: wall 44.3 s, aggregate 277.7 tok/s, per stream 24.5 tok/s, distinct-4 min 0.98
+pd-a n=16 round 1: wall 47.9 s, aggregate 342.1 tok/s, per stream 23.2 tok/s, distinct-4 min 0.97
+pd-a n=32 round 1: wall 75.7 s, aggregate 433.1 tok/s, per stream 15.0 tok/s, distinct-4 min 0.97
+base-b n=12 round 0: wall 46.0 s, aggregate 267.2 tok/s, per stream 23.6 tok/s, distinct-4 min 0.97
+base-b n=16 round 0: wall 47.2 s, aggregate 347.0 tok/s, per stream 23.2 tok/s, distinct-4 min 0.99
+base-b n=32 round 0: wall 75.2 s, aggregate 435.7 tok/s, per stream 14.9 tok/s, distinct-4 min 0.95
+base-b n=12 round 1: wall 45.8 s, aggregate 268.3 tok/s, per stream 23.9 tok/s, distinct-4 min 0.99
+base-b n=16 round 1: wall 48.9 s, aggregate 335.3 tok/s, per stream 22.8 tok/s, distinct-4 min 0.97
+base-b n=32 round 1: wall 77.1 s, aggregate 425.1 tok/s, per stream 14.7 tok/s, distinct-4 min 0.98
+pd-b n=12 round 0: wall 45.6 s, aggregate 269.8 tok/s, per stream 24.0 tok/s, distinct-4 min 0.99
+pd-b n=16 round 0: wall 46.7 s, aggregate 350.2 tok/s, per stream 23.6 tok/s, distinct-4 min 0.97
+pd-b n=32 round 0: wall 75.1 s, aggregate 436.4 tok/s, per stream 15.2 tok/s, distinct-4 min 0.95
+pd-b n=12 round 1: wall 43.9 s, aggregate 280.1 tok/s, per stream 24.7 tok/s, distinct-4 min 0.98
+pd-b n=16 round 1: wall 46.6 s, aggregate 351.5 tok/s, per stream 23.5 tok/s, distinct-4 min 0.95
+pd-b n=32 round 1: wall 75.5 s, aggregate 434.0 tok/s, per stream 15.0 tok/s, distinct-4 min 0.98
+predraft adoption (pd-a, pd-b logs, last line each):
+batched predraft: 2800 steps, queued 2800, adopted 2768, dropped 32 {'count': 32}
+batched predraft: 2800 steps, queued 2800, adopted 2782, dropped 18 {'count': 18}
+
+drafter-level test (test_bpredraft.py): 12 req x 24 rounds 624/624, 16 x 24 816/816, 32 x 12 792/792 checks equal, PASS
+greedy server outputs, 16 simultaneous requests: baseline vs itself 5/16 identical (batch membership varies with arrival), so not a usable identity check
+base-a (from concurrency-e39.jsonl; its lines fell outside the log tail):
+base-a n=12 round 0: aggregate 271.9 tok/s
+base-a n=16 round 0: aggregate 344.2 tok/s
+base-a n=32 round 0: aggregate 436.4 tok/s
+base-a n=12 round 1: aggregate 264.9 tok/s
+base-a n=16 round 1: aggregate 342.2 tok/s
+base-a n=32 round 1: aggregate 433.4 tok/s
+means: 12 base 268.1 pd 276.3 (+3.1%); 16 base 342.2 pd 349.7 (+2.2%); 32 base 432.6 pd 436.5 (+0.9%)
+
+production check after switching (4 Dec):
+1 requests pass 0: 1024 tokens in 5.2 s, 196.3 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 5.0 s, 204.3 tok/s aggregate (prefill included)
+16 requests pass 0: 16384 tokens in 44.9 s, 365.1 tok/s aggregate (prefill included)
+16 requests pass 1: 16384 tokens in 44.4 s, 368.9 tok/s aggregate (prefill included)
+32 requests pass 0: 32674 tokens in 70.8 s, 461.6 tok/s aggregate (prefill included)
+32 requests pass 1: 32561 tokens in 70.7 s, 460.8 tok/s aggregate (prefill included)

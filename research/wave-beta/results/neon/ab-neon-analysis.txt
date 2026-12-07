@@ -1,0 +1,18 @@
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+live      code      8   200.2 ± 2.1    2.493 ±0.033    12.44 ±0.06      5.0
+live      prose     8   170.2 ± 1.8    1.991 ±0.026    11.68 ±0.05      1.2
+live      explain   8   169.8 ± 2.4    2.002 ±0.039    11.77 ±0.07      0.8
+live      longctx   8   155.0 ± 0.8    1.963 ±0.017    12.65 ±0.04      1.1
+neon      code      8   201.2 ± 2.1    2.419 ±0.032    12.01 ±0.04      3.6
+neon      prose     8   174.2 ± 1.8    1.994 ±0.025    11.43 ±0.04      1.4
+neon      explain   8   175.0 ± 1.2    2.018 ±0.020    11.52 ±0.05      0.1
+neon      longctx   8   158.9 ± 1.4    1.970 ±0.022    12.38 ±0.05      1.8
+
+vs live (mean of per-prompt ratios; ± is the propagated standard error):
+  neon: tok/s +2.10% ±0.72  (code +0.5, prose +2.4, explain +3.1, longctx +2.5)
+            tok/cycle -0.44% ±0.92  (code -3.0, prose +0.1, explain +0.8, longctx +0.3)
+            ms/cycle -2.49% ±0.29  (code -3.4, prose -2.2, explain -2.2, longctx -2.2)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles, last count of each server):
+  live: 30 / 44 / 27%  (8000 cycles)
+  neon: 30 / 45 / 26%  (8000 cycles)

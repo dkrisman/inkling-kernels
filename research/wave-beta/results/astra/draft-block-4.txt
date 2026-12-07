@@ -1,0 +1,16 @@
+block4-r1 warmed
+block4-r1 finished
+base-r1 warmed
+base-r1 finished
+base-r2 warmed
+base-r2 finished
+block4-r2 warmed
+block4-r2 finished
+block4-r3 warmed
+block4-r3 finished
+base-r3 warmed
+base-r3 finished
+base-r4 warmed
+base-r4 finished
+block4-r4 warmed
+block4-r4 finished

@@ -1,0 +1,36 @@
+# tools/ab_analyze.py and tools/ab_adjust.py on ~/src/inkling-research/ab-gate-costs2 (j2)
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+j2        code      6   198.0 ± 1.8    2.305 ±0.023    11.63 ±0.03      7.8
+j2        prose     6   177.1 ± 1.8    2.034 ±0.023    11.48 ±0.02      1.8
+j2        explain   6   171.6 ± 2.2    1.965 ±0.026    11.44 ±0.01      0.3
+j2        longctx   6   151.8 ± 1.8    1.891 ±0.023    12.45 ±0.01      2.2
+j1        code      6   167.5 ± 0.8    1.765 ±0.015    10.53 ±0.04      6.5
+j1        prose     6   158.0 ± 1.1    1.644 ±0.011    10.40 ±0.01      1.3
+j1        explain   6   155.9 ± 1.3    1.623 ±0.013    10.40 ±0.01      0.3
+j1        longctx   6   144.0 ± 0.9    1.610 ±0.013    11.17 ±0.03      3.0
+j3        code      6   201.0 ± 4.0    2.582 ±0.054    12.83 ±0.02      1.3
+j3        prose     6   176.2 ± 3.0    2.259 ±0.040    12.81 ±0.01      3.2
+j3        explain   6   163.3 ± 2.6    2.078 ±0.033    12.71 ±0.01      0.3
+j3        longctx   6   148.4 ± 1.7    2.054 ±0.023    13.83 ±0.00      2.3
+
+vs j2 (mean of per-prompt ratios; ± is the propagated standard error):
+  j1: tok/s -10.12% ±0.59  (code -15.4, prose -10.8, explain -9.2, longctx -5.2)
+            tok/cycle -18.72% ±0.58  (code -23.4, prose -19.2, explain -17.4, longctx -14.9)
+            ms/cycle -9.56% ±0.14  (code -9.5, prose -9.4, explain -9.1, longctx -10.3)
+  j3: tok/s -1.50% ±0.97  (code +1.5, prose -0.5, explain -4.8, longctx -2.2)
+            tok/cycle +9.34% ±1.12  (code +12.0, prose +11.0, explain +5.7, longctx +8.6)
+            ms/cycle +11.01% ±0.11  (code +10.3, prose +11.6, explain +11.1, longctx +11.1)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  j2: 0 / 100 / 0%  (12013 cycles)
+  j1: 100 / 0 / 0%  (14780 cycles)
+  j3: 0 / 0 / 100%  (11034 cycles)
+
+72 requests, 3 arms, residual sd 0.068 ms/cycle (kept-depth shares from the gate log)
+  covariate s1                 -1.336 ±2.932 ms/cycle per unit
+  covariate s3                 -0.848 ±3.811 ms/cycle per unit
+  covariate copy drafts/cycle  -5.098 ±8.516 ms/cycle per unit
+  covariate copy cycles/cycle  +43.307 ±59.846 ms/cycle per unit
+arm effects on ms per cycle against j2 (adjusted | unadjusted mean of per-prompt differences):
+  j1         +0.217 ±2.917 ms  (+1.83% ±24.70)   | unadjusted -1.125 ms
+  j3         +2.157 ±3.792 ms  (+18.27% ±32.12)   | unadjusted +1.294 ms

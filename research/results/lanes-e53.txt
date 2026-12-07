@@ -1,0 +1,195 @@
+E53: INKLING_CONC=lanes:2 hardened on oMLX 0.8.4 (2026-12-02). Side server :8011, fresh data folder per arm,
+production settings (live_env.sh), tools/concurrency_bench.py 3 rounds, 1,024 tokens, temperature 1.0 / top-p 0.95.
+
+## run 1 (before the thread-local counter): ~/src/inkling-research/conc-lanes-1
+AGXResource after stop: AGXResource = 8172
+##### slice: 
+slice n=1 round 0: wall 5.1 s, aggregate 201.5 tok/s, per stream 202.3 tok/s, distinct-4 min 1.00
+slice n=2 round 0: wall 11.6 s, aggregate 177.2 tok/s, per stream 98.3 tok/s, distinct-4 min 0.99
+slice n=3 round 0: wall 17.7 s, aggregate 173.1 tok/s, per stream 60.0 tok/s, distinct-4 min 0.99
+slice n=4 round 0: wall 23.5 s, aggregate 174.1 tok/s, per stream 46.7 tok/s, distinct-4 min 0.98
+slice n=1 round 1: wall 5.6 s, aggregate 183.5 tok/s, per stream 184.2 tok/s, distinct-4 min 0.94
+slice n=2 round 1: wall 12.4 s, aggregate 165.3 tok/s, per stream 83.6 tok/s, distinct-4 min 1.00
+slice n=3 round 1: wall 17.9 s, aggregate 171.4 tok/s, per stream 59.4 tok/s, distinct-4 min 0.98
+slice n=4 round 1: wall 23.4 s, aggregate 175.4 tok/s, per stream 47.3 tok/s, distinct-4 min 0.99
+slice n=1 round 2: wall 5.6 s, aggregate 182.4 tok/s, per stream 183.0 tok/s, distinct-4 min 1.00
+slice n=2 round 2: wall 11.9 s, aggregate 171.5 tok/s, per stream 92.7 tok/s, distinct-4 min 1.00
+slice n=3 round 2: wall 18.0 s, aggregate 170.4 tok/s, per stream 60.7 tok/s, distinct-4 min 0.99
+slice n=4 round 2: wall 23.8 s, aggregate 171.8 tok/s, per stream 46.5 tok/s, distinct-4 min 0.99
+slice short request alone: 0.27 s (24 tokens)
+slice long=2 round 0: short request done in 0.61 s (24 tokens); long requests done at 10.4, 11.6 s, 176 tok/s aggregate, per stream 94
+slice long=2 round 1: short request done in 0.55 s (24 tokens); long requests done at 12.1, 12.2 s, 168 tok/s aggregate, per stream 85
+slice long=2 round 2: short request done in 0.52 s (24 tokens); long requests done at 11.4, 10.2 s, 180 tok/s aggregate, per stream 96
+AGXResource after stop: AGXResource = 8477
+##### lanes2: INKLING_CONC=lanes:2
+lanes2 n=1 round 0: wall 5.0 s, aggregate 204.9 tok/s, per stream 205.8 tok/s, distinct-4 min 0.99
+lanes2 n=2 round 0: wall 10.1 s, aggregate 203.5 tok/s, per stream 108.6 tok/s, distinct-4 min 0.99
+lanes2 n=3 round 0: wall 16.5 s, aggregate 185.8 tok/s, per stream 66.5 tok/s, distinct-4 min 0.98
+lanes2 n=4 round 0: wall 19.7 s, aggregate 207.6 tok/s, per stream 56.5 tok/s, distinct-4 min 0.99
+lanes2 n=1 round 1: wall 5.9 s, aggregate 174.0 tok/s, per stream 174.6 tok/s, distinct-4 min 1.00
+lanes2 n=2 round 1: wall 10.8 s, aggregate 189.9 tok/s, per stream 95.8 tok/s, distinct-4 min 0.99
+lanes2 n=3 round 1: wall 16.3 s, aggregate 188.3 tok/s, per stream 66.5 tok/s, distinct-4 min 0.98
+lanes2 n=4 round 1: wall 20.6 s, aggregate 199.0 tok/s, per stream 51.9 tok/s, distinct-4 min 0.98
+lanes2 n=1 round 2: wall 5.9 s, aggregate 173.2 tok/s, per stream 173.8 tok/s, distinct-4 min 1.00
+lanes2 n=2 round 2: wall 10.7 s, aggregate 192.0 tok/s, per stream 104.4 tok/s, distinct-4 min 1.00
+lanes2 n=3 round 2: wall 16.6 s, aggregate 185.2 tok/s, per stream 65.2 tok/s, distinct-4 min 0.99
+lanes2 n=4 round 2: wall 20.9 s, aggregate 195.6 tok/s, per stream 52.0 tok/s, distinct-4 min 0.98
+lanes2 short request alone: 0.25 s (24 tokens)
+lanes2 long=2 round 0: short request done in 0.49 s (24 tokens); long requests done at 9.0, 10.4 s, 197 tok/s aggregate, per stream 107
+lanes2 long=2 round 1: short request done in 0.47 s (24 tokens); long requests done at 10.9, 11.0 s, 187 tok/s aggregate, per stream 94
+lanes2 long=2 round 2: short request done in 0.44 s (24 tokens); long requests done at 10.4, 9.2 s, 196 tok/s aggregate, per stream 106
+AGXResource after stop: AGXResource = 9655
+
+## run 2 (thread-local overlap counter): ~/src/inkling-research/conc-lanes-2
+##### test_overlap
+installed preproj: 20
+installed overlap: 24
+EVERY=1: 140 arrays bit-identical to no overlap: True
+EVERY=4: 140 arrays bit-identical to no overlap: True
+EVERY=8: 140 arrays bit-identical to no overlap: True
+PASS
+AGXResource after stop: AGXResource = 8133
+##### slice-a: 
+slice-a n=1 round 0: wall 4.9 s, aggregate 209.7 tok/s, per stream 210.6 tok/s, distinct-4 min 1.00
+slice-a n=2 round 0: wall 12.0 s, aggregate 171.2 tok/s, per stream 94.6 tok/s, distinct-4 min 1.00
+slice-a n=3 round 0: wall 17.5 s, aggregate 175.4 tok/s, per stream 61.4 tok/s, distinct-4 min 0.99
+slice-a n=4 round 0: wall 23.4 s, aggregate 174.7 tok/s, per stream 46.7 tok/s, distinct-4 min 0.98
+slice-a n=1 round 1: wall 5.8 s, aggregate 175.7 tok/s, per stream 176.2 tok/s, distinct-4 min 0.98
+slice-a n=2 round 1: wall 12.4 s, aggregate 165.6 tok/s, per stream 83.2 tok/s, distinct-4 min 0.99
+slice-a n=3 round 1: wall 17.8 s, aggregate 172.1 tok/s, per stream 60.4 tok/s, distinct-4 min 1.00
+slice-a n=4 round 1: wall 23.7 s, aggregate 173.1 tok/s, per stream 46.8 tok/s, distinct-4 min 0.98
+slice-a n=1 round 2: wall 5.8 s, aggregate 176.6 tok/s, per stream 177.2 tok/s, distinct-4 min 1.00
+slice-a n=2 round 2: wall 11.5 s, aggregate 177.7 tok/s, per stream 91.3 tok/s, distinct-4 min 0.99
+slice-a n=3 round 2: wall 18.4 s, aggregate 166.9 tok/s, per stream 58.3 tok/s, distinct-4 min 1.00
+slice-a n=4 round 2: wall 23.6 s, aggregate 173.4 tok/s, per stream 46.3 tok/s, distinct-4 min 0.99
+slice-a short request alone: 0.25 s (24 tokens)
+slice-a long=2 round 0: short request done in 0.52 s (24 tokens); long requests done at 11.1, 12.0 s, 171 tok/s aggregate, per stream 89
+slice-a long=2 round 1: short request done in 0.51 s (24 tokens); long requests done at 12.4, 12.8 s, 161 tok/s aggregate, per stream 82
+slice-a long=2 round 2: short request done in 0.58 s (24 tokens); long requests done at 11.8, 10.7 s, 174 tok/s aggregate, per stream 92
+AGXResource after stop: AGXResource = 8542
+##### lanes2-a: INKLING_CONC=lanes:2
+lanes2-a n=1 round 0: wall 5.1 s, aggregate 200.3 tok/s, per stream 201.1 tok/s, distinct-4 min 1.00
+lanes2-a n=2 round 0: wall 10.4 s, aggregate 196.6 tok/s, per stream 104.7 tok/s, distinct-4 min 0.99
+lanes2-a n=3 round 0: wall 16.3 s, aggregate 188.6 tok/s, per stream 66.1 tok/s, distinct-4 min 0.98
+lanes2-a n=4 round 0: wall 20.6 s, aggregate 198.4 tok/s, per stream 54.2 tok/s, distinct-4 min 0.99
+lanes2-a n=1 round 1: wall 5.7 s, aggregate 181.1 tok/s, per stream 181.7 tok/s, distinct-4 min 0.99
+lanes2-a n=2 round 1: wall 11.0 s, aggregate 186.9 tok/s, per stream 94.9 tok/s, distinct-4 min 0.99
+lanes2-a n=3 round 1: wall 16.2 s, aggregate 189.2 tok/s, per stream 67.2 tok/s, distinct-4 min 0.98
+lanes2-a n=4 round 1: wall 21.3 s, aggregate 192.4 tok/s, per stream 51.4 tok/s, distinct-4 min 0.98
+lanes2-a n=1 round 2: wall 6.1 s, aggregate 168.5 tok/s, per stream 169.2 tok/s, distinct-4 min 1.00
+lanes2-a n=2 round 2: wall 10.7 s, aggregate 191.0 tok/s, per stream 101.6 tok/s, distinct-4 min 1.00
+lanes2-a n=3 round 2: wall 16.1 s, aggregate 190.5 tok/s, per stream 68.3 tok/s, distinct-4 min 0.99
+lanes2-a n=4 round 2: wall 21.0 s, aggregate 195.4 tok/s, per stream 52.0 tok/s, distinct-4 min 0.99
+lanes2-a short request alone: 0.25 s (24 tokens)
+lanes2-a long=2 round 0: short request done in 0.44 s (24 tokens); long requests done at 9.1, 10.3 s, 199 tok/s aggregate, per stream 107
+lanes2-a long=2 round 1: short request done in 0.44 s (24 tokens); long requests done at 10.9, 10.6 s, 188 tok/s aggregate, per stream 96
+lanes2-a long=2 round 2: short request done in 0.51 s (24 tokens); long requests done at 10.9, 9.7 s, 189 tok/s aggregate, per stream 101
+AGXResource after stop: AGXResource = 10171
+##### lanes4-a: INKLING_CONC=lanes:4
+lanes4-a n=1 round 0: wall 4.9 s, aggregate 209.0 tok/s, per stream 210.0 tok/s, distinct-4 min 1.00
+lanes4-a n=2 round 0: wall 11.4 s, aggregate 178.9 tok/s, per stream 98.1 tok/s, distinct-4 min 0.99
+lanes4-a n=3 round 0: wall 16.3 s, aggregate 188.0 tok/s, per stream 67.7 tok/s, distinct-4 min 0.99
+lanes4-a n=4 round 0: wall 20.6 s, aggregate 199.0 tok/s, per stream 53.8 tok/s, distinct-4 min 0.98
+lanes4-a n=1 round 1: wall 5.7 s, aggregate 179.9 tok/s, per stream 180.6 tok/s, distinct-4 min 0.98
+lanes4-a n=2 round 1: wall 10.8 s, aggregate 189.4 tok/s, per stream 96.9 tok/s, distinct-4 min 0.99
+lanes4-a n=3 round 1: wall 15.5 s, aggregate 197.8 tok/s, per stream 70.7 tok/s, distinct-4 min 0.99
+lanes4-a n=4 round 1: wall 20.6 s, aggregate 199.0 tok/s, per stream 52.1 tok/s, distinct-4 min 0.99
+lanes4-a n=1 round 2: wall 5.8 s, aggregate 175.5 tok/s, per stream 176.0 tok/s, distinct-4 min 1.00
+lanes4-a n=2 round 2: wall 10.4 s, aggregate 197.8 tok/s, per stream 104.2 tok/s, distinct-4 min 1.00
+lanes4-a n=3 round 2: wall 16.0 s, aggregate 192.1 tok/s, per stream 67.6 tok/s, distinct-4 min 0.98
+lanes4-a n=4 round 2: wall 20.9 s, aggregate 196.3 tok/s, per stream 52.4 tok/s, distinct-4 min 0.99
+lanes4-a short request alone: 0.27 s (24 tokens)
+lanes4-a long=2 round 0: short request done in 1.04 s (24 tokens); long requests done at 10.0, 11.3 s, 181 tok/s aggregate, per stream 97
+lanes4-a long=2 round 1: short request done in 0.44 s (24 tokens); long requests done at 11.1, 11.0 s, 185 tok/s aggregate, per stream 94
+lanes4-a long=2 round 2: short request done in 0.43 s (24 tokens); long requests done at 10.8, 9.7 s, 189 tok/s aggregate, per stream 101
+AGXResource after stop: AGXResource = 10408
+AGXResource after stop: AGXResource = 10417
+##### slice-b: 
+slice-b n=1 round 0: wall 4.5 s, aggregate 228.3 tok/s, per stream 229.5 tok/s, distinct-4 min 0.98
+slice-b n=2 round 0: wall 11.8 s, aggregate 173.5 tok/s, per stream 91.7 tok/s, distinct-4 min 0.99
+slice-b n=3 round 0: wall 17.6 s, aggregate 174.8 tok/s, per stream 62.2 tok/s, distinct-4 min 0.97
+slice-b n=4 round 0: wall 23.4 s, aggregate 174.9 tok/s, per stream 46.8 tok/s, distinct-4 min 0.98
+slice-b n=1 round 1: wall 5.9 s, aggregate 173.2 tok/s, per stream 173.9 tok/s, distinct-4 min 0.98
+slice-b n=2 round 1: wall 12.2 s, aggregate 168.1 tok/s, per stream 85.3 tok/s, distinct-4 min 0.99
+slice-b n=3 round 1: wall 17.6 s, aggregate 174.3 tok/s, per stream 61.4 tok/s, distinct-4 min 0.99
+slice-b n=4 round 1: wall 23.9 s, aggregate 171.1 tok/s, per stream 44.9 tok/s, distinct-4 min 0.96
+slice-b n=1 round 2: wall 5.5 s, aggregate 185.5 tok/s, per stream 186.2 tok/s, distinct-4 min 0.99
+slice-b n=2 round 2: wall 11.4 s, aggregate 178.9 tok/s, per stream 95.8 tok/s, distinct-4 min 0.99
+slice-b n=3 round 2: wall 17.6 s, aggregate 174.1 tok/s, per stream 61.0 tok/s, distinct-4 min 0.98
+slice-b n=4 round 2: wall 23.8 s, aggregate 172.5 tok/s, per stream 46.2 tok/s, distinct-4 min 0.98
+AGXResource after stop: AGXResource = 8560
+AGXResource after stop: AGXResource = 8560
+##### lanes2-b: INKLING_CONC=lanes:2
+lanes2-b n=1 round 0: wall 5.1 s, aggregate 202.5 tok/s, per stream 203.3 tok/s, distinct-4 min 1.00
+lanes2-b n=2 round 0: wall 10.9 s, aggregate 188.0 tok/s, per stream 101.3 tok/s, distinct-4 min 0.99
+lanes2-b n=3 round 0: wall 17.1 s, aggregate 179.1 tok/s, per stream 62.9 tok/s, distinct-4 min 0.99
+lanes2-b n=4 round 0: wall 20.2 s, aggregate 202.6 tok/s, per stream 52.9 tok/s, distinct-4 min 0.97
+lanes2-b n=1 round 1: wall 5.7 s, aggregate 178.2 tok/s, per stream 178.8 tok/s, distinct-4 min 0.99
+lanes2-b n=2 round 1: wall 11.2 s, aggregate 183.5 tok/s, per stream 92.7 tok/s, distinct-4 min 0.99
+lanes2-b n=3 round 1: wall 16.5 s, aggregate 186.4 tok/s, per stream 66.6 tok/s, distinct-4 min 0.99
+lanes2-b n=4 round 1: wall 21.0 s, aggregate 195.2 tok/s, per stream 51.8 tok/s, distinct-4 min 0.99
+lanes2-b n=1 round 2: wall 5.9 s, aggregate 174.1 tok/s, per stream 174.7 tok/s, distinct-4 min 1.00
+lanes2-b n=2 round 2: wall 10.4 s, aggregate 196.0 tok/s, per stream 102.1 tok/s, distinct-4 min 0.99
+lanes2-b n=3 round 2: wall 15.9 s, aggregate 192.9 tok/s, per stream 67.5 tok/s, distinct-4 min 0.99
+lanes2-b n=4 round 2: wall 20.8 s, aggregate 196.5 tok/s, per stream 52.2 tok/s, distinct-4 min 0.99
+lanes2-b code: alone twice: identical
+lanes2-b prose: alone twice: identical
+lanes2-b explain: alone twice: identical
+lanes2-b code: with 1 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 452 of 1071; vs second (cached) DIFFERS from character 452 of 1071
+lanes2-b prose: with 1 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 462 of 1651; vs second (cached) DIFFERS from character 462 of 1651
+lanes2-b code: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 471 of 1071; vs second (cached) DIFFERS from character 471 of 1071
+lanes2-b prose: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 462 of 1651; vs second (cached) DIFFERS from character 462 of 1651
+lanes2-b explain: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 383 of 1508; vs second (cached) DIFFERS from character 383 of 1508
+lanes2-b code: with 1 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 452 of 1071; vs second (cached) DIFFERS from character 452 of 1071
+lanes2-b prose: with 1 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 462 of 1651; vs second (cached) DIFFERS from character 462 of 1651
+lanes2-b code: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 471 of 1071; vs second (cached) DIFFERS from character 471 of 1071
+lanes2-b prose: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 462 of 1651; vs second (cached) DIFFERS from character 462 of 1651
+lanes2-b explain: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 383 of 1508; vs second (cached) DIFFERS from character 383 of 1508
+lanes2-b code: with 1 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 452 of 1071; vs second (cached) DIFFERS from character 452 of 1071
+lanes2-b prose: with 1 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 462 of 1651; vs second (cached) DIFFERS from character 462 of 1651
+lanes2-b code: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 471 of 1071; vs second (cached) DIFFERS from character 471 of 1071
+lanes2-b prose: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 462 of 1651; vs second (cached) DIFFERS from character 462 of 1651
+lanes2-b explain: with 2 other request(s), starts 0.7 s apart: vs first alone run DIFFERS from character 383 of 1508; vs second (cached) DIFFERS from character 383 of 1508
+lanes2-b: 0 of 15 concurrent outputs identical to one of the request's solo runs (temperature 0, 400 tokens, stagger 0.7 s)
+AGXResource after stop: AGXResource = 10148
+
+## token-level check (research/join-isolation/logprob_check.py): ~/src/inkling-research/conc-lanes-3
+lanes2 code solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+lanes2 code solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+lanes2 prose solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+lanes2 prose solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+lanes2 explain solo2 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+lanes2 explain solo3 vs solo1: identical tokens (400); max chosen-logprob drift 0.00e+00
+lanes2 code (arrival 1 of 2) vs solo1: split at token 215; drift before 9.64e-02; margin 0.000 / 0.171
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.971 '1':-1.142 '0':-1.444
+lanes2 code (arrival 1 of 2) vs solo2: split at token 215; drift before 9.64e-02; margin 0.000 / 0.171
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.971 '1':-1.142 '0':-1.444
+lanes2 prose (arrival 2 of 2) vs solo1: split at token 66; drift before 9.78e-02; margin 0.030 / 0.060
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.769 "'":-0.828 ' can':-2.338
+lanes2 prose (arrival 2 of 2) vs solo2: split at token 66; drift before 9.78e-02; margin 0.030 / 0.060
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.769 "'":-0.828 ' can':-2.338
+lanes2 code (arrival 1 of 3) vs solo1: split at token 215; drift before 9.64e-02; margin 0.000 / 0.171
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.971 '1':-1.142 '0':-1.444
+lanes2 code (arrival 1 of 3) vs solo2: split at token 215; drift before 9.64e-02; margin 0.000 / 0.171
+      ref  '1':-1.003 '30':-1.003 '0':-1.593
+      this '30':-0.971 '1':-1.142 '0':-1.444
+lanes2 prose (arrival 2 of 3) vs solo1: split at token 66; drift before 9.78e-02; margin 0.030 / 0.060
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.769 "'":-0.828 ' can':-2.338
+lanes2 prose (arrival 2 of 3) vs solo2: split at token 66; drift before 9.78e-02; margin 0.030 / 0.060
+      ref  "'":-0.798 ' should':-0.827 ' can':-2.211
+      this ' should':-0.769 "'":-0.828 ' can':-2.338
+lanes2 explain (arrival 3 of 3) vs solo1: split at token 284; drift before 3.82e-01; margin 0.203 / 0.067
+      ref  ' from':-0.786 ' in':-0.988 ')':-1.769
+      this ' in':-0.852 ' from':-0.919 ')':-1.756
+lanes2 explain (arrival 3 of 3) vs solo2: split at token 284; drift before 3.82e-01; margin 0.203 / 0.067
+      ref  ' from':-0.786 ' in':-0.988 ')':-1.769
+      this ' in':-0.852 ' from':-0.919 ')':-1.756
+
+## lane timing (server log, run 1 lanes2, last line)
+2026-12-02 15:40:05,893 - inkling_kernels - WARNING - inkling-kernels: conc lanes: 5400 lane groups, 2.70 requests per group; ms per group: before the forwards (gate read, drafts) 2.06, forwards 21.96, heads + cycles 4.76, between groups 5.07; gate kept {1: 4588, 2: 5449, 3: 4553}

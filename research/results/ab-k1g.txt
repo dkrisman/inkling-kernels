@@ -1,0 +1,19 @@
+# tools/ab_analyze.py ~/src/inkling-research/ab-k1g base
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code      8   191.9 ± 2.6    2.429 ±0.050    12.63 ±0.10      6.9
+base      prose     8   169.2 ± 1.3    2.017 ±0.016    11.90 ±0.02      1.8
+base      explain   8   164.3 ± 1.6    1.960 ±0.026    11.92 ±0.05      0.9
+base      longctx   8   148.3 ± 1.3    1.895 ±0.020    12.76 ±0.04      1.4
+new       code      8   193.7 ± 3.0    2.420 ±0.051    12.48 ±0.08      3.0
+new       prose     8   170.1 ± 2.2    2.000 ±0.030    11.75 ±0.03      1.8
+new       explain   8   166.0 ± 2.7    1.963 ±0.040    11.81 ±0.05      0.1
+new       longctx   8   152.2 ± 1.9    1.929 ±0.029    12.66 ±0.04      1.4
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  new: tok/s +1.26% ±0.89  (code +0.9, prose +0.5, explain +1.1, longctx +2.6)
+            tok/cycle +0.19% ±1.14  (code -0.4, prose -0.8, explain +0.2, longctx +1.8)
+            ms/cycle -1.06% ±0.33  (code -1.2, prose -1.3, explain -0.9, longctx -0.8)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles, last count of each server):
+  base: 34 / 44 / 22%  (12000 cycles)
+  new: 35 / 44 / 21%  (12000 cycles)

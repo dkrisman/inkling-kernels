@@ -1,0 +1,20 @@
+# E95 live: production moved to oMLX 0.8.5 (5 Dec, 20:18), chat_bench 4 prompts x 2 runs against :8000.
+# Side server, same tree on 0.8.5 (E95 A/B): chat 181.9. Concurrency not run here: tools/concurrency_bench.py
+# refuses :8000 by design; the batched path's numbers are the side-server A/B in port085-e95.txt.
+e95-prod               code       0     62   1024   0.533    116.3   211.9     20.8
+e95-prod               code       1     62   1024   0.094    658.6   206.7     20.8
+e95-prod               prose      0     49   1024   0.119    413.2   184.7     21.0
+e95-prod               prose      1     49   1024   0.093    529.3   173.1     20.8
+e95-prod               explain    0     54   1024   0.126    427.4   172.4     21.0
+e95-prod               explain    1     54   1024   0.097    557.2   177.1     21.3
+e95-prod               longctx    0  11027   1024   4.654   2369.3   166.0     39.8
+e95-prod               longctx    1  11027   1024    0.29  38061.9   167.4     22.0
+# mean TG over prompts: code 209.3, prose 178.9, explain 174.8, longctx 166.7 -> 182.4
+# hook lines after restart (err.log, untimestamped install lines):
+#   inkling-kernels: expert pad: batched expert blocks of 300-511 pairs padded onto oMLX's batched path
+#   inkling-kernels: batch attention steps aside: oMLX's shared-tile verify kernel is in this version
+#   inkling-kernels: split-K NVFP4 experts for batched verify (128-1024 pairs, S auto, RF 1, fused block)
+#   inkling-kernels: split-K FP32 row matmuls for batched verify (router, loop messages; S 16, rows 17-1024) (one kernel: ro
+#   inkling-kernels: fused 8-bit attention projections for batched verify (loop-mixed in_proj, q/k/v; rows 9-256, one-input 
+#   inkling-kernels: ragged window write: ragged sliding-window rows as one scatter per tensor (E94)
+# tracebacks since restart: 0; libmlx mapped: only ~/.local/share/omlx-0.8.5's

@@ -1,0 +1,79 @@
+[gpulock] lead: GPU acquired after 0m00s
+=== text e30, live
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+kernels: loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+  seq 0 pos 8: KL 1.26e-02 top1 alone 156458 batched 156458 pmax 0.145
+  seq 1 pos 0: KL 2.94e-02 top1 alone 16 batched 16 pmax 0.546
+  seq 1 pos 2: KL 6.75e-02 top1 alone 18 batched 18 pmax 0.447
+  seq 2 pos 5: KL 2.24e-02 top1 alone 153337 batched 153337 pmax 0.706
+4 sequences x 9 positions, batched vs alone: worst KL 6.75e-02, top-1 agree 36/36
+FAIL
+=== text e30, ups0
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+kernels: loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+  seq 2 pos 5: KL 1.11e-02 top1 alone 153337 batched 153337 pmax 0.715
+4 sequences x 9 positions, batched vs alone: worst KL 1.11e-02, top-1 agree 36/36
+PASS
+=== text e30, stock
+kernels: none (stock)
+  seq 1 pos 0: KL 3.50e-02 top1 alone 16 batched 16 pmax 0.556
+  seq 1 pos 2: KL 1.86e-01 top1 alone 19 batched 18 pmax 0.479
+  seq 2 pos 5: KL 7.20e-02 top1 alone 153337 batched 153337 pmax 0.660
+4 sequences x 9 positions, batched vs alone: worst KL 1.86e-01, top-1 agree 35/36
+FAIL
+=== text now, live
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+kernels: loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+  seq 0 pos 8: KL 1.26e-02 top1 alone 156458 batched 156458 pmax 0.145
+  seq 1 pos 0: KL 2.94e-02 top1 alone 16 batched 16 pmax 0.546
+  seq 1 pos 2: KL 6.75e-02 top1 alone 18 batched 18 pmax 0.447
+  seq 2 pos 4: KL 1.62e-02 top1 alone 4582 batched 4582 pmax 0.166
+4 sequences x 9 positions, batched vs alone: worst KL 6.75e-02, top-1 agree 36/36
+FAIL
+=== text now, ups0
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+kernels: loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+  seq 2 pos 4: KL 1.41e-02 top1 alone 4582 batched 4582 pmax 0.167
+  seq 2 pos 6: KL 1.30e-02 top1 alone 115480 batched 115480 pmax 0.156
+4 sequences x 9 positions, batched vs alone: worst KL 1.41e-02, top-1 agree 35/36
+PASS
+=== text now, stock
+kernels: none (stock)
+  seq 1 pos 0: KL 3.50e-02 top1 alone 16 batched 16 pmax 0.556
+  seq 1 pos 2: KL 1.86e-01 top1 alone 19 batched 18 pmax 0.479
+  seq 3 pos 0: KL 1.14e-02 top1 alone 63 batched 63 pmax 0.032
+4 sequences x 9 positions, batched vs alone: worst KL 1.86e-01, top-1 agree 35/36
+FAIL
+[gpulock] lead: GPU released after 0m17s

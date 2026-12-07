@@ -1,0 +1,23 @@
+[gpulock] lead: GPU acquired after 0m00s
+prod-r1: prose 183.3 code 207.9 longctx 164.2 explain 173.1 mean 182.1 | post 40.49, outside 0.38, setup 0.14, build 6.13, presync 6.23, s2s 36.56, rollback 0.25 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 27: 62064 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+port325-r1: prose 178.2 code 208.7 longctx 169.3 explain 180.4 mean 184.2 | post 31.07, outside 0.39, setup 0.15, build 5.81, presync 6.61, s2s 31.17, rollback 0.00 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 27: 62227 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+awk: division by zero
+ source line number 1
+port324-r1:  | 
+port325-r2: prose 177.4 code 203.9 longctx 164.1 explain 182.7 mean 182.0 | post 34.17, outside 0.38, setup 0.14, build 5.77, presync 6.55, s2s 33.96, rollback 0.00 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 22: 62799 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+awk: division by zero
+ source line number 1
+port324-r2:  | 
+prod-r2: prose 173.2 code 198.0 longctx 168.2 explain 178.0 mean 179.4 | post 37.54, outside 0.37, setup 0.14, build 6.04, presync 6.26, s2s 35.57, rollback 0.24 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 27: 63360 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+awk: division by zero
+ source line number 1
+port324-r3:  | 
+prod-r3: prose 177.6 code 206.2 longctx 163.9 explain 179.7 mean 181.8 | post 37.80, outside 0.38, setup 0.15, build 6.04, presync 6.23, s2s 34.24, rollback 0.24 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 27: 63883 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+port325-r3: prose 171.6 code 200.9 longctx 162.1 explain 173.7 mean 177.1 | post 39.92, outside 0.37, setup 0.14, build 5.73, presync 6.60, s2s 36.83, rollback 0.00 ms over 3500
+[gpulock] lead: AGXResource grew 8781 -> 12602 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 14m17s

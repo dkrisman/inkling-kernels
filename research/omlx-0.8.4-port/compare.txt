@@ -1,0 +1,73 @@
+0.8.3 -> 0.8.4
+
+## same: 39
+  omlx.custom_kernels.attention.fast.sdpa_decode
+  omlx.patches.inkling2.dspark.DRAFT_FILENAME
+  omlx.patches.inkling2.dspark.Inkling2DSparkModel._logits
+  omlx.patches.inkling2.dspark.load_inkling2_dspark_model
+  omlx.patches.inkling2.dspark.wrap_inkling2_dspark
+  omlx.patches.inkling2.kernels._ATTN_RES_TG
+  omlx.patches.inkling2.kernels._decode_attention
+  omlx.patches.inkling2.kernels.dynamic_conv
+  omlx.patches.inkling2.kernels.short_conv
+  omlx.patches.inkling2.model.AttnResQuery.__call__
+  omlx.patches.inkling2.model.Model._omlx_mtp_row_exact_verify
+  omlx.patches.inkling2.model._mix_messages
+  omlx.patches.mlx_lm_mtp.batch_generator._call_backbone_captured
+  omlx.patches.mlx_lm_mtp.batch_generator._clip_block_drafts
+  omlx.patches.mlx_lm_mtp.batch_generator._clip_to_shared_window
+  omlx.patches.mlx_lm_mtp.batch_generator._context_copy_drafts
+  omlx.patches.mlx_lm_mtp.batch_generator._drafter_for
+  omlx.patches.mlx_lm_mtp.batch_generator._drop_mtp_batch_state
+  omlx.patches.mlx_lm_mtp.batch_generator._is_greedy
+  omlx.patches.mlx_lm_mtp.batch_generator._log_mtp_stats
+  omlx.patches.mlx_lm_mtp.batch_generator._predraft
+  omlx.patches.mlx_lm_mtp.batch_generator._prepare_mtp_batch_state_for_next
+  omlx.patches.mlx_lm_mtp.batch_generator._reconcile_mtp_batch_to_standard
+  omlx.patches.mlx_lm_mtp.batch_generator._replace_cache_rows
+  omlx.patches.mlx_lm_mtp.batch_generator._resolve_mtp_chain_depth
+  omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_batched
+  omlx.patches.mlx_lm_mtp.batch_generator._settled_verify
+  omlx.patches.mlx_lm_mtp.batch_generator._verify_stochastic
+  omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.extend
+  omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.observe
+  omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.propose
+  omlx.patches.mlx_lm_mtp.fused_batch.advance
+  omlx.speculative.dflash.drafter.DFlashDrafter._draft_batched
+  omlx.speculative.dflash.drafter.DFlashDrafter._proposal_count
+  omlx.speculative.dflash.drafter.DFlashDrafter.adopt_predraft
+  omlx.speculative.dflash.drafter.DFlashDrafter.bind_uid
+  omlx.speculative.dflash.drafter.DFlashDrafter.draft
+  omlx.speculative.dflash.drafter.DFlashDrafter.predraft
+  omlx.speculative.dflash.selection.q_arrays
+
+## changed: 16
+  omlx.patches.inkling2.kernels.banded_sink_attention  (44 -> 65 lines)
+  omlx.patches.inkling2.model.Inkling2Attention.attend  (17 -> 20 lines)
+  omlx.patches.inkling2.model.Inkling2Layer.__call__  (53 -> 63 lines)
+  omlx.patches.inkling2.model.Inkling2Layer._post  (25 -> 5 lines)
+  omlx.patches.inkling2.model.Inkling2Layer._pre  (28 -> 67 lines)
+  omlx.patches.inkling2.model.Inkling2MoE.__call__  (6 -> 4 lines)
+  omlx.patches.inkling2.model.Inkling2TextModel.__call__  (42 -> 53 lines)
+  omlx.patches.inkling2.model.Inkling2TextModel.cache_layout  (14 -> 14 lines)
+  omlx.patches.inkling2.model.Inkling2TextModel.visit_caches  (17 -> 18 lines)
+  omlx.patches.inkling2.model.Model.logits_from_hidden  (6 -> 6 lines)
+  omlx.patches.inkling2.model.Model.mtp_partial_rollback  (22 -> 35 lines)
+  omlx.patches.mlx_lm_mtp.batch_generator._chain_next_drafts  (167 -> 170 lines)
+  omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain  (431 -> 474 lines)
+  omlx.patches.mlx_lm_mtp.batch_policy.BatchPolicy.observe_mtp  (40 -> 42 lines)
+  omlx.patches.mlx_lm_mtp.fused_batch._verify_rows_together  (42 -> 36 lines)
+  omlx.speculative.dflash.selection.select_markov  (32 -> 37 lines)
+
+## missing in new: 1
+  omlx.patches.inkling2.model.Model._omlx_drafter_single_row
+
+## new attribute (ours only): 6
+  omlx.patches.inkling2.model.AttnResQuery._ik_loopmsg
+  omlx.patches.inkling2.model.AttnResQuery._ik_tables
+  omlx.patches.inkling2.model.Model._omlx_mtp_independent_verify
+  omlx.patches.inkling2.model.Model.mtp_shared_verify_rows
+  omlx.patches.inkling2.model.Model.mtp_verify_rows
+  omlx.patches.inkling2.model.Model.mtp_verify_rows_ok
+
+## owner error: 0

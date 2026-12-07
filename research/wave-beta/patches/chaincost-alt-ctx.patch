@@ -1,0 +1,125 @@
+diff --git a/chaincost.py b/chaincost.py
+index 532d529..13d71d2 100644
+--- a/chaincost.py
++++ b/chaincost.py
+@@ -39,6 +39,64 @@ COLD = {"projA": (3, 4, 5, 6), "projA2": (3, 4, 5, 6), "fpA": (3, 4, 5, 6), "k1"
+         "k2e": (2, 3, 4, 5, 6), "k2c": (2, 3, 4, 5, 6)}
+ LAG = 6
+ RING = collections.defaultdict(lambda: collections.deque(maxlen=LAG + 1))
++# alt:f runs a candidate replacement of f (same arguments) as the extra dependent call, so a new
++# kernel shape is priced in the chain with the block's values unchanged (wave beta).
++ALT = {}
++
++
++def _alt_sdpa_matrix(q, k, v, scale, mask=None, sinks=None, **kw):
++    """Fable 5 (wave alpha): the queries of each KV head as the query axis of one plain attention
++    call, q [1, HK, G, D] instead of rows-as-heads [1, HK * G, 1, D]. Timing only (no sinks)."""
++    hk = k.shape[1]
++    g = q.shape[1] // hk
++    q2 = q.reshape(1, hk, g, q.shape[-1])
++    m2 = mask.reshape(1, hk, g, mask.shape[-1]) if mask is not None else None
++    return mx.fast.scaled_dot_product_attention(q2, k, v, scale=scale, mask=m2)
++
++
++def _alt_sdpa_mlx(q, k, v, scale, mask=None, sinks=None, **kw):
++    """MLX's own SDPA on the live rows-as-heads call (what sdpa_decode replaced in E11)."""
++    return mx.fast.scaled_dot_product_attention(q, k, v, scale=scale, mask=mask, sinks=sinks)
++
++
++_EMPTY = {}
++
++
++def _alt_empty_grid(**kw):
++    """The same grid and threadgroup size as the target kernel, every thread returning at once
++    (thread 0 writes one element so the launch is not elided): what launching the grid costs."""
++    k = _EMPTY.get("k")
++    if k is None:
++        k = _EMPTY["k"] = mx.fast.metal_kernel(
++            name="fable_empty_grid", input_names=["x"], output_names=["out"],
++            source="if (thread_position_in_grid.x == 0) { out[0] = x[0]; }")
++    x = kw["inputs"][0]
++    return k(inputs=[x], template=[("T", x.dtype)], grid=kw["grid"], threadgroup=kw["threadgroup"],
++             output_shapes=[(64,)], output_dtypes=[x.dtype])
++
++
++_HEAD4 = {}
++
++
++def _alt_head4(self, h):
++    """A 4-bit copy of the LM head (draftq.py's head4) on the verify rows: the screen of a two-stage
++    head. Built once, on the model's thread."""
++    if "w" not in _HEAD4:
++        head = self.lm_head
++        w = mx.dequantize(head.weight, head.scales, head.get("biases"), head.group_size, head.bits)
++        _HEAD4["w"] = mx.quantize(w.astype(mx.bfloat16), group_size=64, bits=4)
++        mx.eval(*_HEAD4["w"])
++    w4, s4, b4 = _HEAD4["w"]
++    return mx.quantized_matmul(h, w4, s4, b4, transpose=True, group_size=64, bits=4)
++
++
++ALT["lmhead"] = _alt_head4
++for _name in ("k1g", "k2e", "projA2"):
++    ALT[_name] = _alt_empty_grid
++ALT["sdpad"] = _alt_sdpa_matrix
++ALT["sdpas"] = ALT["sdpaf"] = _alt_sdpa_matrix
++if os.environ.get("CHAIN_ALT") == "mlx":
++    ALT["sdpad"] = ALT["sdpas"] = ALT["sdpaf"] = _alt_sdpa_mlx
+ 
+ 
+ def _first(y):
+@@ -75,6 +133,8 @@ def _make(f, argidx, key):
+         if ACTIVE["mode"] == "dup":
+             y1 = _first(f(*a, **k))
+             src = y1
++        elif ACTIVE["mode"] == "alt":
++            src = _first(ALT[key](*a, **k))
+         elif ACTIVE["mode"] == "cold":
+             old = RING[key][0]
+             ins2 = list(k["inputs"])
+@@ -145,6 +205,13 @@ def install_targets():
+     COLD.update({"k2f": (2, 3), "k1n": (2, 3, 4, 5, 6), "k1g": (2, 3, 4, 5, 6), "fpA2": (3, 4, 5, 6, 7, 8)})
+     for key, (holder, attr, idx) in T.items():
+         _wrap(holder, attr, idx, key)
++    # sdpas / sdpaf: the sliding-window and the full-attention calls, told apart by their key count
++    # (meaningful at a context well above the window: CHAIN_CTX=11000)
++    inner = omlx_attn.sdpa_decode
++    g_s, g_f = _make(inner, 0, "sdpas"), _make(inner, 0, "sdpaf")
++    cut = int(os.environ.get("CHAIN_FULL_MIN", "2048"))
++    omlx_attn.sdpa_decode = lambda q, k, *a, **kw: (g_f if k.shape[2] >= cut else g_s)(q, k, *a, **kw)
++    T["sdpas"] = T["sdpaf"] = None
+     # kernels handed out by a factory (kernel A2: one kernel per register mode)
+     _wrap_factory(preproj, "_proj2", "projA2")
+     _wrap_factory(fullproj, "_proj2", "fpA2")
+@@ -194,8 +261,12 @@ def main():
+     text = open(Path(__file__).resolve().parent / "NOTES.md").read()
+     toks = tok.encode(text) * 4
+     cache = make_prompt_cache(model)
+-    mx.eval(model(mx.array([toks[:1024]]), cache=cache))
+-    pos = [1024]
++    ctx = int(os.environ.get("CHAIN_CTX", "1024"))
++    while len(toks) < ctx + 4096:
++        toks = toks * 2
++    for i in range(0, ctx, 4096):                    # prefill in chunks
++        mx.eval(model(mx.array([toks[i:min(ctx, i + 4096)]]), cache=cache))
++    pos = [ctx]
+ 
+     def block():
+         p = pos[0]
+@@ -237,6 +308,8 @@ def main():
+         variants += [(f"dep:{t}", "dep", t), (f"dup:{t}", "dup", t)]
+         if t in COLD:
+             variants += [(f"cold:{t}", "cold", t)]
++        if t in ALT and os.environ.get("CHAIN_ALT"):
++            variants += [(f"alt:{t}", "alt", t)]
+     res = collections.defaultdict(list)
+     for r in range(a.rounds):
+         for label, mode, tgt in variants:
+@@ -264,6 +337,8 @@ def main():
+         cold = ""
+         if t in COLD and n:
+             cold = f"   cold {1000 * (st.median(res[f'cold:{t}']) - dep) / n:6.1f} us/call"
++        if f"alt:{t}" in res and n:
++            cold += f"   alt {1000 * (st.median(res[f'alt:{t}']) - dep) / n:6.1f} us/call"
+         print(f"{t:8s} calls {n:3d}  dep {dep - base:+.2f}  dup-dep {dup - dep:+.2f} ms/block  -> {per:6.1f} us/call{cold}")
+ 
+ 

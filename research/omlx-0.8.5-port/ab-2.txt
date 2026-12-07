@@ -1,0 +1,28 @@
+p85b-v84-r1 n=2 round 0: wall 8.7 s, aggregate 236.0 tok/s
+p85b-v84-r1 n=2 round 1: wall 9.1 s, aggregate 224.1 tok/s
+p85b-v84-r1 n=2 round 2: wall 8.7 s, aggregate 235.9 tok/s
+p85b-v84-r1 n=2 round 3: wall 8.8 s, aggregate 233.3 tok/s
+p85b-v84-r1 n=2 round 4: wall 9.2 s, aggregate 222.7 tok/s
+p85b-v84-r1 n=2 round 5: wall 8.3 s, aggregate 246.9 tok/s
+##### v84-r1 errors 0
+p85b-v85-r1 n=2 round 0: wall 8.9 s, aggregate 229.9 tok/s
+p85b-v85-r1 n=2 round 1: wall 8.9 s, aggregate 231.1 tok/s
+p85b-v85-r1 n=2 round 2: wall 8.8 s, aggregate 234.0 tok/s
+p85b-v85-r1 n=2 round 3: wall 9.1 s, aggregate 224.4 tok/s
+p85b-v85-r1 n=2 round 4: wall 8.8 s, aggregate 232.1 tok/s
+p85b-v85-r1 n=2 round 5: wall 8.8 s, aggregate 231.7 tok/s
+##### v85-r1 errors 0
+p85b-v85-r2 n=2 round 0: wall 8.8 s, aggregate 231.5 tok/s
+p85b-v85-r2 n=2 round 1: wall 8.9 s, aggregate 229.5 tok/s
+p85b-v85-r2 n=2 round 2: wall 9.0 s, aggregate 226.3 tok/s
+p85b-v85-r2 n=2 round 3: wall 9.1 s, aggregate 226.2 tok/s
+p85b-v85-r2 n=2 round 4: wall 8.9 s, aggregate 230.4 tok/s
+p85b-v85-r2 n=2 round 5: wall 9.1 s, aggregate 224.8 tok/s
+##### v85-r2 errors 0
+p85b-v84-r2 n=2 round 0: wall 8.5 s, aggregate 241.4 tok/s
+p85b-v84-r2 n=2 round 1: wall 8.9 s, aggregate 231.3 tok/s
+p85b-v84-r2 n=2 round 2: wall 8.8 s, aggregate 233.7 tok/s
+p85b-v84-r2 n=2 round 3: wall 8.7 s, aggregate 235.1 tok/s
+p85b-v84-r2 n=2 round 4: wall 8.9 s, aggregate 230.0 tok/s
+p85b-v84-r2 n=2 round 5: wall 8.6 s, aggregate 237.2 tok/s
+##### v84-r2 errors 0

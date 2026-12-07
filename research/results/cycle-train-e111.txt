@@ -1,0 +1,80 @@
+# E111: one drafter training run with a loss weighted to count cycles (6 Dec 2026, oMLX 0.8.5). Below the bar; not shipped.
+# research/drafter-085/train.sh weights | train | (screen: cyclesim.py on gen-085h only).
+# Start: production's drafter (E51). Recipe as E51's (train_long.py: Markov head frozen, QAT, loss 0.85 TV / 0.10 KL /
+# 0.15 calibration, lr 1.5e-5, 48 anchors, 10,000 steps), data gen:2 + gen-b:2 (short sequences with weights: 1,777 +
+# 1,000) + gen-long-084:3 + gen-code-084 (unweighted): 7,522 pool entries. The TV term of each short anchor and draft
+# weighted by cycles saved per unit of acceptance (cycweights.py from E51's per-anchor acceptances: mean by draft
+# 1 / 0.47 / 0.18; draft 1 percentiles 5/50/95: 0.0 / 0.83 / 2.59).
+# Time: weights 32 min GPU (2,149,591 anchors), training 1 h 44 min (0.62 s/step), screen 5m41s.
+#
+# Result (cyclesim.py, 385 held-out sequences re-captured on 0.8.5, against E51; tokens per cycle):
+#   short  walk +0.51%  (even +0.29%), first draft at cycle starts +0.64 points      bar: +2% on short
+#   all    walk +0.49%  (even +0.28%)
+#   every category up a little (explain +0.94%, prose +0.97%, chat +0.70%, code +0.35%, long context +0.35%,
+#   structured +0.16%, math +0.10%). No live run. Held-out long-context and code-edit sets were not screened.
+#
+# Training text against held-out text for E51 (walk, tokens per cycle): gen train 2.222, gen-b train 2.220, held-out
+# short 2.211: no gap, so more steps on this data have nothing to memorize; the drafter is at its capacity here.
+#
+# First start stopped by memguard at step ~750 (compressor +55 GB, free 76%): a step on a 15-25k-token sequence peaks
+# at 130-160 GB in MLX, and the freed buffers stayed pooled until the settle every 10 steps. train_long.py now settles
+# right after any step that peaked over 40 GB: second start, 10,000 steps, compressor +0 GB, free memory 68% or more.
+
+## held-out acceptance during training (train_long.py, 30 sequences per set, counted evenly; d = mean change from step 0)
+    0 gen 0.660/0.557/0.493 Hq1 0.97 | gen-b 0.686/0.600/0.521 Hq1 0.92 | gen-long-084 0.693/0.566/0.494 Hq1 0.98 | gen-code-084 0.802/0.710/0.628 Hq1 0.58
+ 1000 gen 0.655/0.551/0.484 Hq1 1.02 d -0.0064 | gen-b 0.683/0.593/0.511 Hq1 0.97 d -0.0069 | gen-long-084 0.686/0.555/0.486 Hq1 0.99 d -0.0089 | gen-code-084 0.798/0.706/0.623 Hq1 0.59 d -0.0044
+ 2000 gen 0.659/0.555/0.487 Hq1 0.99 d -0.0029 | gen-b 0.686/0.598/0.516 Hq1 0.95 d -0.0028 | gen-long-084 0.689/0.558/0.486 Hq1 0.97 d -0.0070 | gen-code-084 0.801/0.707/0.623 Hq1 0.58 d -0.0030
+ 3000 gen 0.658/0.554/0.485 Hq1 1.01 d -0.0043 | gen-b 0.686/0.598/0.515 Hq1 0.96 d -0.0031 | gen-long-084 0.687/0.558/0.488 Hq1 0.98 d -0.0068 | gen-code-084 0.801/0.706/0.624 Hq1 0.58 d -0.0031
+ 4000 gen 0.661/0.554/0.487 Hq1 1.01 d -0.0026 | gen-b 0.688/0.598/0.514 Hq1 0.95 d -0.0029 | gen-long-084 0.687/0.559/0.488 Hq1 0.97 d -0.0064 | gen-code-084 0.802/0.707/0.624 Hq1 0.58 d -0.0023
+ 5000 gen 0.660/0.555/0.486 Hq1 1.01 d -0.0030 | gen-b 0.688/0.598/0.515 Hq1 0.96 d -0.0026 | gen-long-084 0.688/0.558/0.489 Hq1 0.98 d -0.0060 | gen-code-084 0.800/0.709/0.624 Hq1 0.58 d -0.0022
+ 6000 gen 0.662/0.556/0.488 Hq1 1.00 d -0.0014 | gen-b 0.689/0.599/0.516 Hq1 0.95 d -0.0016 | gen-long-084 0.690/0.562/0.490 Hq1 0.97 d -0.0038 | gen-code-084 0.803/0.708/0.625 Hq1 0.58 d -0.0015
+ 7000 gen 0.663/0.556/0.488 Hq1 1.00 d -0.0009 | gen-b 0.689/0.600/0.516 Hq1 0.95 d -0.0014 | gen-long-084 0.692/0.563/0.490 Hq1 0.97 d -0.0030 | gen-code-084 0.803/0.709/0.627 Hq1 0.58 d -0.0004
+ 8000 gen 0.664/0.557/0.489 Hq1 1.00 d +0.0000 | gen-b 0.689/0.600/0.517 Hq1 0.95 d -0.0005 | gen-long-084 0.692/0.564/0.490 Hq1 0.97 d -0.0023 | gen-code-084 0.803/0.710/0.628 Hq1 0.58 d +0.0002
+ 9000 gen 0.665/0.557/0.489 Hq1 1.00 d +0.0003 | gen-b 0.690/0.601/0.517 Hq1 0.95 d -0.0002 | gen-long-084 0.692/0.564/0.491 Hq1 0.97 d -0.0019 | gen-code-084 0.803/0.710/0.627 Hq1 0.57 d +0.0002
+10000 gen 0.665/0.558/0.490 Hq1 0.99 d +0.0008 | gen-b 0.690/0.601/0.517 Hq1 0.95 d -0.0000 | gen-long-084 0.693/0.565/0.491 Hq1 0.97 d -0.0015 | gen-code-084 0.803/0.711/0.627 Hq1 0.58 d +0.0003
+
+## cyclesim.py gen-085h --ckpt e51 e111=<run>/train/step-10000/mtp.safetensors --sens
+== e51: 385 sequences, 288221 anchors
+category    seqs  even: a1     a2     a3   tok/cyc   walk: a1   a2|1   a3|2  tok/cyc   walk/even  start share
+chat          50      0.6525 0.5533 0.4863  2.3296     0.5828 0.5949 0.5980  2.1369     -8.27%       46.9%
+explain       89      0.5602 0.4605 0.4010  2.0641     0.4881 0.5107 0.5420  1.8724     -9.29%       53.5%
+prose         10      0.5747 0.4457 0.3743  2.0742     0.4995 0.5012 0.5288  1.8823     -9.25%       53.2%
+code          70      0.6996 0.5960 0.5305  2.4962     0.6302 0.6293 0.6437  2.2821     -8.58%       43.9%
+structured    90      0.7470 0.6516 0.5837  2.6525     0.6937 0.6695 0.6732  2.4709     -6.85%       40.6%
+math          49      0.7803 0.6937 0.6343  2.8062     0.7151 0.7150 0.7183  2.5936     -7.57%       38.6%
+longctx       27      0.6771 0.5569 0.4885  2.3911     0.6006 0.5910 0.6072  2.1711     -9.20%       46.1%
+all          385      0.6791 0.5785 0.5140  2.4357     0.6031 0.6137 0.6337  2.2077     -9.36%       45.4%
+short        358      0.6793 0.5807 0.5165  2.4402     0.6033 0.6160 0.6362  2.2114     -9.37%       45.3%
+== e51: cycles saved per unit of acceptance (short categories, 261949 anchors, 118697 cycles)
+   by draft: share 0.604 / 0.286 / 0.110, relative to draft 1: 1.00 / 0.47 / 0.18
+   weight of an anchor against the mean for that draft, by the draft's own acceptance (share of anchors):
+   draft 1: <0.1 x1.58 (11%)  0.1-0.3 x1.23 (9%)  0.3-0.5 x1.08 (10%)  0.5-0.7 x1.01 (12%)  0.7-0.9 x0.94 (15%)  >0.9 x0.80 (43%)
+   draft 2: <0.1 x0.85 (19%)  0.1-0.3 x1.07 (13%)  0.3-0.5 x1.09 (10%)  0.5-0.7 x1.11 (10%)  0.7-0.9 x1.08 (12%)  >0.9 x0.97 (35%)
+   draft 3: <0.1 x0.69 (25%)  0.1-0.3 x1.03 (14%)  0.3-0.5 x1.18 (10%)  0.5-0.7 x1.18 (10%)  0.7-0.9 x1.11 (11%)  >0.9 x1.08 (30%)
+== e111: 385 sequences, 288221 anchors
+category    seqs  even: a1     a2     a3   tok/cyc   walk: a1   a2|1   a3|2  tok/cyc   walk/even  start share
+chat          50      0.6587 0.5534 0.4827  2.3438     0.5903 0.5953 0.5983  2.1519     -8.19%       46.6%
+explain       89      0.5680 0.4612 0.3969  2.0789     0.4979 0.5115 0.5393  1.8899     -9.09%       53.0%
+prose         10      0.5822 0.4474 0.3717  2.0896     0.5091 0.5032 0.5278  1.9005     -9.05%       52.7%
+code          70      0.7028 0.5953 0.5258  2.4998     0.6357 0.6280 0.6392  2.2901     -8.39%       43.7%
+structured    90      0.7494 0.6505 0.5795  2.6560     0.6966 0.6688 0.6705  2.4749     -6.82%       40.5%
+math          49      0.7811 0.6925 0.6300  2.8056     0.7170 0.7150 0.7148  2.5961     -7.47%       38.6%
+longctx       27      0.6791 0.5576 0.4866  2.3956     0.6041 0.5917 0.6070  2.1786     -9.06%       46.0%
+all          385      0.6832 0.5782 0.5099  2.4426     0.6092 0.6134 0.6307  2.2186     -9.17%       45.2%
+short        358      0.6836 0.5803 0.5123  2.4474     0.6097 0.6156 0.6330  2.2226     -9.18%       45.1%
+== e111: cycles saved per unit of acceptance (short categories, 261949 anchors, 118091 cycles)
+   by draft: share 0.601 / 0.288 / 0.111, relative to draft 1: 1.00 / 0.48 / 0.19
+   weight of an anchor against the mean for that draft, by the draft's own acceptance (share of anchors):
+   draft 1: <0.1 x1.57 (10%)  0.1-0.3 x1.22 (9%)  0.3-0.5 x1.08 (10%)  0.5-0.7 x1.01 (12%)  0.7-0.9 x0.95 (15%)  >0.9 x0.81 (43%)
+   draft 2: <0.1 x0.84 (18%)  0.1-0.3 x1.05 (13%)  0.3-0.5 x1.09 (11%)  0.5-0.7 x1.11 (11%)  0.7-0.9 x1.08 (12%)  >0.9 x0.97 (35%)
+   draft 3: <0.1 x0.67 (24%)  0.1-0.3 x1.01 (15%)  0.3-0.5 x1.17 (11%)  0.5-0.7 x1.16 (10%)  0.7-0.9 x1.12 (11%)  >0.9 x1.10 (29%)
+== e111 vs e51: tokens per cycle, even and walk
+chat         even  +0.61%   walk  +0.70%   walk a1  +0.75 points
+explain      even  +0.71%   walk  +0.94%   walk a1  +0.99 points
+prose        even  +0.74%   walk  +0.97%   walk a1  +0.96 points
+code         even  +0.14%   walk  +0.35%   walk a1  +0.55 points
+structured   even  +0.13%   walk  +0.16%   walk a1  +0.29 points
+math         even  -0.02%   walk  +0.10%   walk a1  +0.19 points
+longctx      even  +0.19%   walk  +0.35%   walk a1  +0.35 points
+all          even  +0.28%   walk  +0.49%   walk a1  +0.62 points
+short        even  +0.29%   walk  +0.51%   walk a1  +0.64 points

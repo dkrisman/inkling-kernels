@@ -1,0 +1,97 @@
+[gpulock] lead: GPU acquired after 0m00s
+##### one copy: base
+e45-base n=1 round 0: wall 5.0 s, aggregate 204.2 tok/s, per stream 205.5 tok/s, distinct-4 min 1.00
+e45-base n=2 round 0: wall 17.8 s, aggregate 115.2 tok/s, per stream 58.3 tok/s, distinct-4 min 0.98
+e45-base n=3 round 0: wall 20.5 s, aggregate 149.5 tok/s, per stream 50.4 tok/s, distinct-4 min 0.99
+e45-base n=4 round 0: wall 22.8 s, aggregate 179.6 tok/s, per stream 45.2 tok/s, distinct-4 min 0.98
+e45-base n=1 round 1: wall 6.0 s, aggregate 170.0 tok/s, per stream 170.8 tok/s, distinct-4 min 0.99
+e45-base n=2 round 1: wall 17.6 s, aggregate 116.6 tok/s, per stream 58.6 tok/s, distinct-4 min 0.99
+e45-base n=3 round 1: wall 20.5 s, aggregate 149.6 tok/s, per stream 50.1 tok/s, distinct-4 min 0.97
+e45-base n=4 round 1: wall 22.7 s, aggregate 178.8 tok/s, per stream 45.5 tok/s, distinct-4 min 0.98
+e45-base n=1 round 2: wall 5.9 s, aggregate 173.3 tok/s, per stream 174.2 tok/s, distinct-4 min 1.00
+e45-base n=2 round 2: wall 17.6 s, aggregate 116.6 tok/s, per stream 58.5 tok/s, distinct-4 min 0.99
+e45-base n=3 round 2: wall 20.5 s, aggregate 149.8 tok/s, per stream 50.2 tok/s, distinct-4 min 0.98
+e45-base n=4 round 2: wall 22.7 s, aggregate 180.4 tok/s, per stream 45.5 tok/s, distinct-4 min 0.99
+e45-base short request alone: 0.26 s (24 tokens)
+e45-base long=2 round 0: short request done in 0.64 s (24 tokens); long requests done at 17.7, 17.8 s, 115 tok/s aggregate, per stream 58
+e45-base long=2 round 1: short request done in 0.63 s (24 tokens); long requests done at 17.8, 17.7 s, 115 tok/s aggregate, per stream 58
+e45-base long=2 round 2: short request done in 0.64 s (24 tokens); long requests done at 17.8, 17.7 s, 115 tok/s aggregate, per stream 58
+e45-base code: alone twice: identical
+e45-base prose: alone twice: identical
+e45-base explain: alone twice: identical
+e45-base code: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 615 of 1216
+e45-base prose: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 318 of 1521
+e45-base code: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 896 of 1216
+e45-base prose: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 415 of 1521
+e45-base explain: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 541 of 1640
+e45-base code: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 896 of 1216
+e45-base prose: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 415 of 1521
+e45-base code: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 688 of 1216
+e45-base prose: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 229 of 1521
+e45-base explain: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 888 of 1640
+e45-base code: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 924 of 1216
+e45-base prose: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 170 of 1521
+e45-base code: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 896 of 1216
+e45-base prose: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 415 of 1521
+e45-base explain: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 888 of 1640
+e45-base: 0 of 15 concurrent outputs identical to the request alone (temperature 0, 400 tokens, stagger 0.7 s)
+AGXResource after stop: AGXResource = 8781
+##### one copy: slice
+e45-slice n=1 round 0: wall 5.2 s, aggregate 198.1 tok/s, per stream 199.3 tok/s, distinct-4 min 1.00
+e45-slice n=2 round 0: wall 11.8 s, aggregate 174.3 tok/s, per stream 91.9 tok/s, distinct-4 min 0.99
+e45-slice n=3 round 0: wall 17.9 s, aggregate 171.8 tok/s, per stream 60.1 tok/s, distinct-4 min 0.99
+e45-slice n=4 round 0: wall 23.6 s, aggregate 172.7 tok/s, per stream 46.4 tok/s, distinct-4 min 1.00
+e45-slice n=1 round 1: wall 5.6 s, aggregate 182.2 tok/s, per stream 183.1 tok/s, distinct-4 min 0.99
+e45-slice n=2 round 1: wall 12.0 s, aggregate 170.2 tok/s, per stream 86.0 tok/s, distinct-4 min 0.99
+e45-slice n=3 round 1: wall 17.8 s, aggregate 172.7 tok/s, per stream 60.9 tok/s, distinct-4 min 0.98
+e45-slice n=4 round 1: wall 24.1 s, aggregate 169.6 tok/s, per stream 44.2 tok/s, distinct-4 min 0.99
+e45-slice n=1 round 2: wall 5.8 s, aggregate 177.0 tok/s, per stream 179.0 tok/s, distinct-4 min 0.99
+e45-slice n=2 round 2: wall 11.9 s, aggregate 172.0 tok/s, per stream 92.6 tok/s, distinct-4 min 1.00
+e45-slice n=3 round 2: wall 17.8 s, aggregate 172.8 tok/s, per stream 61.6 tok/s, distinct-4 min 0.97
+e45-slice n=4 round 2: wall 24.3 s, aggregate 168.5 tok/s, per stream 45.4 tok/s, distinct-4 min 0.99
+e45-slice short request alone: 0.15 s (24 tokens)
+e45-slice long=2 round 0: short request done in 0.67 s (24 tokens); long requests done at 10.7, 11.6 s, 177 tok/s aggregate, per stream 93
+e45-slice long=2 round 1: short request done in 0.68 s (24 tokens); long requests done at 12.7, 11.9 s, 162 tok/s aggregate, per stream 84
+e45-slice long=2 round 2: short request done in 0.69 s (24 tokens); long requests done at 11.8, 11.2 s, 173 tok/s aggregate, per stream 90
+e45-slice code: alone twice: identical
+e45-slice prose: alone twice: identical
+e45-slice explain: alone twice: identical
+e45-slice code: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 573 of 1216
+e45-slice prose: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 1279 of 1488
+e45-slice code: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 573 of 1216
+e45-slice prose: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 318 of 1488
+e45-slice explain: with 2 other request(s), starts 0.7 s apart: identical
+e45-slice code: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 573 of 1216
+e45-slice prose: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 909 of 1488
+e45-slice code: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 573 of 1216
+e45-slice prose: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 318 of 1488
+e45-slice explain: with 2 other request(s), starts 0.7 s apart: identical
+e45-slice code: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 573 of 1216
+e45-slice prose: with 1 other request(s), starts 0.7 s apart: DIFFERS from character 909 of 1488
+e45-slice code: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 573 of 1216
+e45-slice prose: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 318 of 1488
+e45-slice explain: with 2 other request(s), starts 0.7 s apart: identical
+e45-slice: 3 of 15 concurrent outputs identical to the request alone (temperature 0, 400 tokens, stagger 0.7 s)
+AGXResource after stop: AGXResource = 8242
+##### two copies, slice in each
+e45-two-slice n=1 round 0: wall 5.3 s, aggregate 194.8 tok/s, per stream 196.0 tok/s, distinct-4 min 1.00
+e45-two-slice n=2 round 0: wall 8.4 s, aggregate 244.3 tok/s, per stream 134.3 tok/s, distinct-4 min 0.96
+e45-two-slice n=3 round 0: wall 14.0 s, aggregate 218.7 tok/s, per stream 91.2 tok/s, distinct-4 min 0.99
+e45-two-slice n=4 round 0: wall 17.5 s, aggregate 233.6 tok/s, per stream 63.7 tok/s, distinct-4 min 0.99
+e45-two-slice n=6 round 0: wall 26.6 s, aggregate 230.9 tok/s, per stream 40.9 tok/s, distinct-4 min 0.99
+e45-two-slice n=1 round 1: wall 5.7 s, aggregate 179.3 tok/s, per stream 180.1 tok/s, distinct-4 min 0.99
+e45-two-slice n=2 round 1: wall 8.9 s, aggregate 231.1 tok/s, per stream 119.0 tok/s, distinct-4 min 0.98
+e45-two-slice n=3 round 1: wall 14.7 s, aggregate 208.5 tok/s, per stream 87.6 tok/s, distinct-4 min 0.99
+e45-two-slice n=4 round 1: wall 17.8 s, aggregate 230.0 tok/s, per stream 62.2 tok/s, distinct-4 min 0.98
+e45-two-slice n=6 round 1: wall 26.2 s, aggregate 234.4 tok/s, per stream 40.9 tok/s, distinct-4 min 0.97
+e45-two-slice n=1 round 2: wall 6.3 s, aggregate 162.9 tok/s, per stream 163.6 tok/s, distinct-4 min 1.00
+e45-two-slice n=2 round 2: wall 8.1 s, aggregate 252.3 tok/s, per stream 128.5 tok/s, distinct-4 min 0.99
+e45-two-slice n=3 round 2: wall 14.8 s, aggregate 207.9 tok/s, per stream 92.8 tok/s, distinct-4 min 0.99
+e45-two-slice n=4 round 2: wall 18.0 s, aggregate 227.3 tok/s, per stream 61.5 tok/s, distinct-4 min 0.93
+e45-two-slice n=6 round 2: wall 26.2 s, aggregate 234.3 tok/s, per stream 41.8 tok/s, distinct-4 min 0.96
+e45-two-slice short request alone: 0.16 s (24 tokens)
+e45-two-slice long=2 round 0: short request done in 0.73 s (24 tokens); long requests done at 10.9, 11.9 s, 172 tok/s aggregate, per stream 91
+e45-two-slice long=2 round 1: short request done in 0.64 s (24 tokens); long requests done at 12.4, 12.8 s, 159 tok/s aggregate, per stream 82
+e45-two-slice long=2 round 2: short request done in 0.67 s (24 tokens); long requests done at 11.6, 10.4 s, 177 tok/s aggregate, per stream 94
+AGXResource after stop: AGXResource = 8236
+[gpulock] lead: GPU released after 14m39s

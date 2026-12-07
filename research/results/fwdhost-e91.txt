@@ -1,0 +1,11 @@
+# E91: is the batched forward host-bound at 5-16 requests? (2026-12-05; research/batched/fwd_host.py, production settings, compile on)
+# host = _call_backbone_captured returning (overlap.py submits partial graphs on the way); synced = one forward alone;
+# pipelined = per forward over 12 forwards issued back to back with rollback, one sync; slack = pipelined - host - rollback
+5 requests: host 10.5 ms, synced 37.0, rollback host 0.76; pipelined 37.9 ms per forward (host while pipelined 21.6); slack 15.6 ms
+6 requests: host 11.6 ms, synced 32.7, rollback host 0.68; pipelined 34.7 ms per forward (host while pipelined 19.9); slack 14.1 ms
+8 requests: host 12.1 ms, synced 38.1, rollback host 0.72; pipelined 40.2 ms per forward (host while pipelined 23.0); slack 16.5 ms
+12 requests: host 13.2 ms, synced 45.6, rollback host 0.85; pipelined 50.5 ms per forward (host while pipelined 28.5); slack 21.1 ms
+16 requests: host 13.5 ms, synced 49.9, rollback host 0.86; pipelined 57.5 ms per forward (host while pipelined 32.5); slack 24.1 ms
+
+# context: ioreg GPU device utilization ~96% at 8 / 16 / 32 requests (E82); first partial submit after visit 1
+# (INKLING_OVERLAP_EARLY=1,2); E87's sleep test: 2 ms host sleep after rollback -6.9% at 8 requests, ~1% at 16 / 32

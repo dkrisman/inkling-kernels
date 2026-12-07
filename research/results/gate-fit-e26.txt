@@ -1,0 +1,20 @@
+# tools/gate_fit.py ~/src/inkling-research/cap-depth3-e25b --costs "$(cat data/gate-costs-e25.json)" --check '2.8,1.7;lpq:2.78,2.23'
+30761 cycles, 60 requests: code 5397, prose 6608, explain 6790, longctx 6906, edit 5060
+sum rule (2.8, 1.7): depth 1/2/3 share 0.30 / 0.43 / 0.27
+  code     throughput +5.85%  tokens/cycle +9.90%  ms/cycle +3.82%
+  prose    throughput +0.86%  tokens/cycle +0.17%  ms/cycle -0.68%
+  explain  throughput +2.42%  tokens/cycle +2.47%  ms/cycle +0.05%
+  longctx  throughput +3.27%  tokens/cycle +3.72%  ms/cycle +0.43%
+  edit     throughput +7.92%  tokens/cycle +12.61%  ms/cycle +4.35%
+lpq rule (2.78, 2.23): depth 1/2/3 share 0.30 / 0.34 / 0.36
+  code     throughput +6.19%  tokens/cycle +11.48%  ms/cycle +4.97%
+  prose    throughput +1.54%  tokens/cycle +1.90%  ms/cycle +0.35%
+  explain  throughput +2.81%  tokens/cycle +3.97%  ms/cycle +1.13%
+  longctx  throughput +3.52%  tokens/cycle +5.09%  ms/cycle +1.52%
+  edit     throughput +7.92%  tokens/cycle +13.49%  ms/cycle +5.16%
+sum   held-out +4.12%  (code +6.0, prose +1.2, explain +2.5, longctx +3.3, edit +7.8)  fit on all: (2.801, 2.065) -> +4.18%  fold picks (2.80,2.07) (3.12,2.32) (2.80,2.07) (2.80,2.07) (3.01,2.07)
+own   held-out +3.81%  (code +5.6, prose +0.6, explain +2.2, longctx +2.8, edit +7.8)  fit on all: (2.403, 1.448) -> +3.85%  fold picks (2.40,1.45) (2.80,1.29) (2.50,1.29) (2.40,1.45) (2.60,1.29)
+qmax  held-out +3.76%  (code +5.7, prose +1.0, explain +1.9, longctx +2.7, edit +7.5)  fit on all: (0.227, 0.370) -> +3.77%  fold picks (0.23,0.37) (0.23,0.37) (0.23,0.33) (0.23,0.37) (0.23,0.37)
+lpq   held-out +4.37%  (code +6.2, prose +1.5, explain +2.8, longctx +3.5, edit +7.9)  fit on all: (2.776, 2.227) -> +4.40%  fold picks (2.68,2.23) (2.78,2.37) (2.78,2.23) (2.78,2.23) (2.78,2.50)
+lin   held-out +4.30%  (code +6.1, prose +1.5, explain +2.7, longctx +3.3, edit +7.8)  fit on all: (0.450, 0.231) -> +4.33%  fold picks (0.47,0.23) (0.46,0.23) (0.45,0.23) (0.45,0.23) (0.47,0.22)
+      INKLING_GATE_LIN=0.1057,0.1673,0.0441,0.4496;0.0601,0.0799,0.1101,0.0208,0.0214,0.2309

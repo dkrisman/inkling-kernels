@@ -1,0 +1,147 @@
+# E97: batched predraft on oMLX 0.8.5, ours (bpredraft) vs native; side server, 3 rounds alternated, 6 runs per level per arm
+# A (ab.sh): native arm = INKLING_CONC_BATCH_PREDRAFT unset. oMLX's gate refuses (DSpark drafter has context_copy=True),
+#   so this arm ran with no batched predraft (probe2: context_copy=True on every batched step).
+  n=6   ours  324.7- 345.6 ( 335.4)   native  329.8- 337.7 ( 333.6)   ours vs native +0.5%
+  n=8   ours  404.7- 426.0 ( 412.3)   native  383.6- 405.4 ( 396.2)   ours vs native +4.1%
+  n=16  ours  597.1- 602.5 ( 599.4)   native  580.0- 592.9 ( 587.8)   ours vs native +2.0%
+  n=32  ours  732.6- 762.5 ( 745.4)   native  706.4- 735.7 ( 717.8)   ours vs native +3.8%
+# B (ab2.sh): native arm with the gate lifted for batched steps only (probe3/)
+  n=6   ours  332.2- 342.9 ( 339.3)   native  338.8- 357.2 ( 349.6)   ours vs native -3.0%
+  n=8   ours  408.6- 417.2 ( 412.8)   native  415.8- 428.5 ( 424.5)   ours vs native -2.7%
+  n=16  ours  596.3- 617.2 ( 604.9)   native  615.6- 639.4 ( 622.4)   ours vs native -2.8%
+  n=32  ours  741.9- 770.9 ( 755.5)   native  733.2- 772.9 ( 753.6)   ours vs native +0.3%
+# probe2 (one native-arm server, gate inputs):
+#   
+#   - inkling_kernels - WARNING - E97 probe2: predraft_batch call 1 -> True (totals {True: 1})
+#   - inkling_kernels - WARNING - E97 probe2: predraft_batch call 2 -> True (totals {True: 2})
+#   - inkling_kernels - WARNING - E97 probe2: predraft_batch call 3 -> True (totals {True: 3})
+#   - inkling_kernels - WARNING - E97 probe2: advance_group rows=8 drafter=DFlashDrafter predraft_batch=True context_copy=True fb._advance_group is ours=False
+#   - inkling_kernels - WARNING - E97 probe2: advance_group rows=8 drafter=DFlashDrafter predraft_batch=True context_copy=True fb._advance_group is ours=False
+# raw A
+[gpulock] lead: GPU acquired after 0m00s
+##### ours-r1 start 21:21:10
+e97-ours-r1 n=6 round 0: wall 18.3 s, aggregate 335.3 tok/s, per stream 59.7 tok/s, distinct-4 min 0.94
+e97-ours-r1 n=8 round 0: wall 19.9 s, aggregate 411.0 tok/s, per stream 56.2 tok/s, distinct-4 min 0.98
+e97-ours-r1 n=16 round 0: wall 27.4 s, aggregate 598.2 tok/s, per stream 41.8 tok/s, distinct-4 min 0.99
+e97-ours-r1 n=32 round 0: wall 44.3 s, aggregate 739.3 tok/s, per stream 27.2 tok/s, distinct-4 min 0.98
+e97-ours-r1 n=6 round 1: wall 17.8 s, aggregate 345.6 tok/s, per stream 61.2 tok/s, distinct-4 min 0.97
+e97-ours-r1 n=8 round 1: wall 20.1 s, aggregate 408.5 tok/s, per stream 55.2 tok/s, distinct-4 min 0.94
+e97-ours-r1 n=16 round 1: wall 27.2 s, aggregate 602.5 tok/s, per stream 42.3 tok/s, distinct-4 min 0.96
+e97-ours-r1 n=32 round 1: wall 43.2 s, aggregate 758.3 tok/s, per stream 27.7 tok/s, distinct-4 min 0.92
+##### ours-r1 end 21:24:59 errors 0 AGX 9735 predraft-lines: 21 probe: counters on
+##### native-r1 start 21:25:06
+e97-native-r1 n=6 round 0: wall 18.2 s, aggregate 337.7 tok/s, per stream 59.8 tok/s, distinct-4 min 0.93
+e97-native-r1 n=8 round 0: wall 20.7 s, aggregate 395.3 tok/s, per stream 54.5 tok/s, distinct-4 min 0.99
+e97-native-r1 n=16 round 0: wall 28.2 s, aggregate 580.0 tok/s, per stream 40.8 tok/s, distinct-4 min 0.96
+e97-native-r1 n=32 round 0: wall 45.4 s, aggregate 721.1 tok/s, per stream 26.4 tok/s, distinct-4 min 0.98
+e97-native-r1 n=6 round 1: wall 18.3 s, aggregate 336.4 tok/s, per stream 59.5 tok/s, distinct-4 min 0.98
+e97-native-r1 n=8 round 1: wall 20.4 s, aggregate 400.9 tok/s, per stream 53.7 tok/s, distinct-4 min 0.96
+e97-native-r1 n=16 round 1: wall 28.0 s, aggregate 585.6 tok/s, per stream 40.7 tok/s, distinct-4 min 0.98
+e97-native-r1 n=32 round 1: wall 45.4 s, aggregate 721.3 tok/s, per stream 26.2 tok/s, distinct-4 min 0.95
+##### native-r1 end 21:29:00 errors 0 AGX 9333 predraft-lines: 0 probe: counters on
+##### native-r2 start 21:29:08
+e97-native-r2 n=6 round 0: wall 18.6 s, aggregate 329.9 tok/s, per stream 58.8 tok/s, distinct-4 min 0.99
+e97-native-r2 n=8 round 0: wall 20.2 s, aggregate 405.4 tok/s, per stream 54.4 tok/s, distinct-4 min 0.95
+e97-native-r2 n=16 round 0: wall 27.6 s, aggregate 592.9 tok/s, per stream 41.3 tok/s, distinct-4 min 0.95
+e97-native-r2 n=32 round 0: wall 46.4 s, aggregate 706.4 tok/s, per stream 25.8 tok/s, distinct-4 min 0.97
+e97-native-r2 n=6 round 1: wall 18.6 s, aggregate 331.2 tok/s, per stream 59.6 tok/s, distinct-4 min 0.98
+e97-native-r2 n=8 round 1: wall 20.9 s, aggregate 391.1 tok/s, per stream 53.1 tok/s, distinct-4 min 0.98
+e97-native-r2 n=16 round 1: wall 27.7 s, aggregate 590.5 tok/s, per stream 41.0 tok/s, distinct-4 min 0.94
+e97-native-r2 n=32 round 1: wall 46.4 s, aggregate 706.7 tok/s, per stream 26.1 tok/s, distinct-4 min 0.97
+##### native-r2 end 21:33:02 errors 0 AGX 9138 predraft-lines: 0 probe: counters on
+##### ours-r2 start 21:33:10
+e97-ours-r2 n=6 round 0: wall 18.8 s, aggregate 326.3 tok/s, per stream 59.8 tok/s, distinct-4 min 0.99
+e97-ours-r2 n=8 round 0: wall 19.2 s, aggregate 426.0 tok/s, per stream 56.6 tok/s, distinct-4 min 0.94
+e97-ours-r2 n=16 round 0: wall 27.4 s, aggregate 597.7 tok/s, per stream 42.5 tok/s, distinct-4 min 0.98
+e97-ours-r2 n=32 round 0: wall 44.0 s, aggregate 744.0 tok/s, per stream 27.3 tok/s, distinct-4 min 0.97
+e97-ours-r2 n=6 round 1: wall 18.2 s, aggregate 337.2 tok/s, per stream 60.2 tok/s, distinct-4 min 0.98
+e97-ours-r2 n=8 round 1: wall 20.2 s, aggregate 406.1 tok/s, per stream 55.2 tok/s, distinct-4 min 0.96
+e97-ours-r2 n=16 round 1: wall 27.2 s, aggregate 600.9 tok/s, per stream 42.2 tok/s, distinct-4 min 0.98
+e97-ours-r2 n=32 round 1: wall 44.5 s, aggregate 735.6 tok/s, per stream 27.2 tok/s, distinct-4 min 0.98
+##### ours-r2 end 21:36:58 errors 0 AGX 9222 predraft-lines: 21 probe: counters on
+##### ours-r3 start 21:37:05
+e97-ours-r3 n=6 round 0: wall 18.9 s, aggregate 324.7 tok/s, per stream 59.8 tok/s, distinct-4 min 0.97
+e97-ours-r3 n=8 round 0: wall 20.2 s, aggregate 404.7 tok/s, per stream 55.0 tok/s, distinct-4 min 0.99
+e97-ours-r3 n=16 round 0: wall 27.4 s, aggregate 597.1 tok/s, per stream 42.3 tok/s, distinct-4 min 0.98
+e97-ours-r3 n=32 round 0: wall 44.7 s, aggregate 732.6 tok/s, per stream 27.1 tok/s, distinct-4 min 0.97
+e97-ours-r3 n=6 round 1: wall 17.9 s, aggregate 343.2 tok/s, per stream 61.4 tok/s, distinct-4 min 0.97
+e97-ours-r3 n=8 round 1: wall 19.6 s, aggregate 417.7 tok/s, per stream 55.6 tok/s, distinct-4 min 0.97
+e97-ours-r3 n=16 round 1: wall 27.1 s, aggregate 599.8 tok/s, per stream 42.0 tok/s, distinct-4 min 0.96
+e97-ours-r3 n=32 round 1: wall 43.0 s, aggregate 762.5 tok/s, per stream 27.8 tok/s, distinct-4 min 0.97
+##### ours-r3 end 21:40:53 errors 0 AGX 9160 predraft-lines: 21 probe: counters on
+##### native-r3 start 21:41:00
+e97-native-r3 n=6 round 0: wall 18.6 s, aggregate 329.8 tok/s, per stream 58.3 tok/s, distinct-4 min 0.99
+e97-native-r3 n=8 round 0: wall 20.4 s, aggregate 401.0 tok/s, per stream 53.9 tok/s, distinct-4 min 0.97
+e97-native-r3 n=16 round 0: wall 27.8 s, aggregate 589.0 tok/s, per stream 41.2 tok/s, distinct-4 min 0.94
+e97-native-r3 n=32 round 0: wall 45.6 s, aggregate 715.8 tok/s, per stream 26.0 tok/s, distinct-4 min 0.95
+e97-native-r3 n=6 round 1: wall 18.1 s, aggregate 336.3 tok/s, per stream 59.3 tok/s, distinct-4 min 0.99
+e97-native-r3 n=8 round 1: wall 21.4 s, aggregate 383.6 tok/s, per stream 52.9 tok/s, distinct-4 min 0.99
+e97-native-r3 n=16 round 1: wall 27.8 s, aggregate 588.6 tok/s, per stream 40.7 tok/s, distinct-4 min 0.94
+e97-native-r3 n=32 round 1: wall 44.5 s, aggregate 735.7 tok/s, per stream 26.6 tok/s, distinct-4 min 0.98
+##### native-r3 end 21:44:54 errors 0 AGX 9509 predraft-lines: 0 probe: counters on
+[gpulock] lead: AGXResource grew 6998 -> 9509 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 23m52s
+# raw B
+[gpulock] lead: GPU acquired after 0m00s
+##### ours-r1 start 21:47:33
+e97b-ours-r1 n=6 round 0: wall 18.1 s, aggregate 338.7 tok/s, per stream 61.1 tok/s, distinct-4 min 0.99
+e97b-ours-r1 n=8 round 0: wall 19.8 s, aggregate 412.7 tok/s, per stream 56.5 tok/s, distinct-4 min 0.98
+e97b-ours-r1 n=16 round 0: wall 27.5 s, aggregate 596.4 tok/s, per stream 42.6 tok/s, distinct-4 min 0.96
+e97b-ours-r1 n=32 round 0: wall 42.4 s, aggregate 770.9 tok/s, per stream 27.8 tok/s, distinct-4 min 0.96
+e97b-ours-r1 n=6 round 1: wall 17.9 s, aggregate 342.9 tok/s, per stream 61.6 tok/s, distinct-4 min 0.98
+e97b-ours-r1 n=8 round 1: wall 19.7 s, aggregate 416.0 tok/s, per stream 55.7 tok/s, distinct-4 min 0.97
+e97b-ours-r1 n=16 round 1: wall 27.1 s, aggregate 604.5 tok/s, per stream 42.4 tok/s, distinct-4 min 0.96
+e97b-ours-r1 n=32 round 1: wall 43.8 s, aggregate 749.0 tok/s, per stream 27.3 tok/s, distinct-4 min 0.96
+##### ours-r1 end 21:51:19 errors 0 AGX 10280 predraft-lines: 21 probe3: 
+##### native-r1 start 21:51:27
+e97b-native-r1 n=6 round 0: wall 17.5 s, aggregate 351.3 tok/s, per stream 62.6 tok/s, distinct-4 min 0.99
+e97b-native-r1 n=8 round 0: wall 19.3 s, aggregate 425.0 tok/s, per stream 57.7 tok/s, distinct-4 min 0.98
+e97b-native-r1 n=16 round 0: wall 26.6 s, aggregate 616.5 tok/s, per stream 43.5 tok/s, distinct-4 min 0.93
+e97b-native-r1 n=32 round 0: wall 44.7 s, aggregate 733.2 tok/s, per stream 27.3 tok/s, distinct-4 min 0.88
+e97b-native-r1 n=6 round 1: wall 17.5 s, aggregate 350.3 tok/s, per stream 62.7 tok/s, distinct-4 min 0.99
+e97b-native-r1 n=8 round 1: wall 19.3 s, aggregate 424.9 tok/s, per stream 56.9 tok/s, distinct-4 min 0.98
+e97b-native-r1 n=16 round 1: wall 26.2 s, aggregate 625.8 tok/s, per stream 43.3 tok/s, distinct-4 min 0.98
+e97b-native-r1 n=32 round 1: wall 43.9 s, aggregate 746.0 tok/s, per stream 27.4 tok/s, distinct-4 min 0.97
+##### native-r1 end 21:55:11 errors 0 AGX 9825 predraft-lines: 0 probe3: {'queued': 4000, 'refused': 0, 'adopted': 4978, 'discarded': 46}
+##### native-r2 start 21:55:18
+e97b-native-r2 n=6 round 0: wall 18.1 s, aggregate 338.8 tok/s, per stream 62.4 tok/s, distinct-4 min 0.99
+e97b-native-r2 n=8 round 0: wall 19.2 s, aggregate 427.6 tok/s, per stream 58.0 tok/s, distinct-4 min 0.98
+e97b-native-r2 n=16 round 0: wall 26.6 s, aggregate 617.0 tok/s, per stream 43.6 tok/s, distinct-4 min 0.99
+e97b-native-r2 n=32 round 0: wall 42.4 s, aggregate 772.9 tok/s, per stream 28.5 tok/s, distinct-4 min 0.98
+e97b-native-r2 n=6 round 1: wall 17.2 s, aggregate 357.2 tok/s, per stream 63.3 tok/s, distinct-4 min 0.98
+e97b-native-r2 n=8 round 1: wall 19.1 s, aggregate 428.5 tok/s, per stream 57.9 tok/s, distinct-4 min 0.99
+e97b-native-r2 n=16 round 1: wall 26.4 s, aggregate 620.2 tok/s, per stream 43.7 tok/s, distinct-4 min 0.98
+e97b-native-r2 n=32 round 1: wall 43.1 s, aggregate 760.7 tok/s, per stream 28.0 tok/s, distinct-4 min 0.97
+##### native-r2 end 21:59:00 errors 0 AGX 9794 predraft-lines: 0 probe3: {'queued': 4000, 'refused': 0, 'adopted': 4965, 'discarded': 46}
+##### ours-r2 start 21:59:07
+e97b-ours-r2 n=6 round 0: wall 18.5 s, aggregate 332.2 tok/s, per stream 60.7 tok/s, distinct-4 min 0.99
+e97b-ours-r2 n=8 round 0: wall 19.6 s, aggregate 417.2 tok/s, per stream 56.4 tok/s, distinct-4 min 0.99
+e97b-ours-r2 n=16 round 0: wall 27.1 s, aggregate 604.0 tok/s, per stream 42.1 tok/s, distinct-4 min 0.99
+e97b-ours-r2 n=32 round 0: wall 43.9 s, aggregate 745.8 tok/s, per stream 27.1 tok/s, distinct-4 min 0.97
+e97b-ours-r2 n=6 round 1: wall 18.2 s, aggregate 338.2 tok/s, per stream 61.9 tok/s, distinct-4 min 0.96
+e97b-ours-r2 n=8 round 1: wall 20.0 s, aggregate 409.9 tok/s, per stream 55.3 tok/s, distinct-4 min 0.96
+e97b-ours-r2 n=16 round 1: wall 26.5 s, aggregate 617.2 tok/s, per stream 42.8 tok/s, distinct-4 min 0.97
+e97b-ours-r2 n=32 round 1: wall 44.2 s, aggregate 741.9 tok/s, per stream 27.4 tok/s, distinct-4 min 0.94
+##### ours-r2 end 22:02:54 errors 0 AGX 9097 predraft-lines: 20 probe3: 
+##### ours-r3 start 22:03:02
+e97b-ours-r3 n=6 round 0: wall 18.0 s, aggregate 341.5 tok/s, per stream 60.3 tok/s, distinct-4 min 0.95
+e97b-ours-r3 n=8 round 0: wall 19.7 s, aggregate 408.6 tok/s, per stream 55.8 tok/s, distinct-4 min 0.98
+e97b-ours-r3 n=16 round 0: wall 27.5 s, aggregate 596.3 tok/s, per stream 42.3 tok/s, distinct-4 min 0.97
+e97b-ours-r3 n=32 round 0: wall 42.7 s, aggregate 767.5 tok/s, per stream 27.8 tok/s, distinct-4 min 0.97
+e97b-ours-r3 n=6 round 1: wall 18.0 s, aggregate 342.2 tok/s, per stream 61.3 tok/s, distinct-4 min 0.99
+e97b-ours-r3 n=8 round 1: wall 19.9 s, aggregate 412.6 tok/s, per stream 55.7 tok/s, distinct-4 min 0.98
+e97b-ours-r3 n=16 round 1: wall 26.8 s, aggregate 610.8 tok/s, per stream 42.2 tok/s, distinct-4 min 0.98
+e97b-ours-r3 n=32 round 1: wall 43.2 s, aggregate 758.1 tok/s, per stream 27.6 tok/s, distinct-4 min 0.94
+##### ours-r3 end 22:06:47 errors 0 AGX 9102 predraft-lines: 20 probe3: 
+##### native-r3 start 22:06:54
+e97b-native-r3 n=6 round 0: wall 17.8 s, aggregate 345.6 tok/s, per stream 62.4 tok/s, distinct-4 min 0.98
+e97b-native-r3 n=8 round 0: wall 19.3 s, aggregate 425.2 tok/s, per stream 57.7 tok/s, distinct-4 min 0.99
+e97b-native-r3 n=16 round 0: wall 26.6 s, aggregate 615.6 tok/s, per stream 43.2 tok/s, distinct-4 min 0.99
+e97b-native-r3 n=32 round 0: wall 43.7 s, aggregate 750.4 tok/s, per stream 27.7 tok/s, distinct-4 min 0.98
+e97b-native-r3 n=6 round 1: wall 17.3 s, aggregate 354.6 tok/s, per stream 64.1 tok/s, distinct-4 min 0.98
+e97b-native-r3 n=8 round 1: wall 19.7 s, aggregate 415.8 tok/s, per stream 56.6 tok/s, distinct-4 min 0.98
+e97b-native-r3 n=16 round 1: wall 25.6 s, aggregate 639.4 tok/s, per stream 44.2 tok/s, distinct-4 min 0.98
+e97b-native-r3 n=32 round 1: wall 43.2 s, aggregate 758.5 tok/s, per stream 27.8 tok/s, distinct-4 min 0.97
+##### native-r3 end 22:10:37 errors 0 AGX 9218 predraft-lines: 0 probe3: {'queued': 4000, 'refused': 0, 'adopted': 5012, 'discarded': 49}
+[gpulock] lead: AGXResource grew 6337 -> 9218 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 23m12s

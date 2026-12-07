@@ -1,0 +1,5 @@
+warming
+{"prompt": "code", "record_status": 0, "prompt_tokens": 62, "completion_tokens": 2048, "ttft_s": 0.139, "decode_tps": 189.3, "prefill_tps": 447.4, "total_s": 10.95}
+{"prompt": "prose", "record_status": 0, "prompt_tokens": 49, "completion_tokens": 2048, "ttft_s": 0.151, "decode_tps": 172.4, "prefill_tps": 324.4, "total_s": 12.02}
+{"prompt": "explain", "record_status": 0, "prompt_tokens": 54, "completion_tokens": 2048, "ttft_s": 0.141, "decode_tps": 155.2, "prefill_tps": 382.8, "total_s": 13.33}
+{"prompt": "longctx", "record_status": 0, "prompt_tokens": 11027, "completion_tokens": 2048, "ttft_s": 0.184, "decode_tps": 148.0, "prefill_tps": 59959.8, "total_s": 14.02}

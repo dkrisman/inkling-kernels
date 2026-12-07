@@ -1,0 +1,105 @@
+# E47: full4 gate + 5-row fixes on production code (NEON exact, routing, slice); clone ~/src/inkling-research/full4-e47
+[gpulock] lead: GPU acquired after 0m00s
+=== exactness: narrowing 5 -> 2/3/4 rows (gate EMA off so every cycle drafts 4)
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+inkling-kernels: depth gate active (full4: blocks start 5 rows wide, keep d2 iff u0 + H1 <= 2.78, d3 iff u0 + u1 + H2 <= 2.23, d4 iff + u2 + H3 <= 0.95, u_i = (H_i - log q_i(d_i)) / 2, decided after visit 2, forced 1 drafts)
+5 rows narrowed to 2 vs a 2-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+5 rows narrowed to 3 vs a 3-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+5 rows narrowed to 4 vs a 4-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+PASS
+=== exactness: two-stage head at 2-5 rows
+5 rows: PASS  rescored values differing from the live head 0 of 1756135, other values differing from the screen 0; values differing with 8/16/32 tokens per simdgroup 0/0/0
+   tokens at or above the threshold per row: median 4206, min 3668, max 4782; union over the block's rows: median 11768, max 14775
+   thresholds -2.62 to 18.50; screen logits -36.8 to 91.5
+   fidelity over 150 rows: nucleus token left on a screen logit 0, nucleus changed 0 (0.00%), moved mass mean 0.00e+00 (max 0.00e+00), KL top-p off mean 9.85e-06 (max 2.08e-04)
+certificate at 256 exact tokens: PASS  420 rows in 120 blocks; rows where top-p keeps a token off the exact logit 25, of them not flagged 0; rows flagged 27 (6.43%), blocks flagged 22; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+certificate at 1024 exact tokens: PASS  420 rows in 120 blocks; rows where top-p keeps a token off the exact logit 2, of them not flagged 0; rows flagged 2 (0.48%), blocks flagged 2; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+certificate at 4096 exact tokens: PASS  420 rows in 120 blocks; rows where top-p keeps a token off the exact logit 0, of them not flagged 0; rows flagged 0 (0.00%), blocks flagged 0; kernel and host verdicts disagree 0; acceptance overflows 0; rows where the kernel's kept set differs from the ties rule 0
+PASS
+=== test_batch on the clone
+4 sequences x 9 positions, batched vs alone: worst KL 6.75e-02, median KL 9.24e-04, top-1 agree 36/36
+PASS
+base-r1: prose 179.5 code 210.3 longctx 161.9 explain 175.1 mean 181.7 | post 39.29, outside 0.46, setup 0.21, build 6.11, presync 6.10, s2s 37.31, rollback 0.24 ms over 3500
+full4-r1: prose 185.6 code 211.1 longctx 164.1 explain 178.7 mean 184.9 | post 41.78, outside 0.46, setup 0.22, build 6.23, presync 6.24, s2s 40.49, rollback 0.25 ms over 3500
+full4-r2: prose 182.9 code 204.9 longctx 161.4 explain 176.6 mean 181.5 | post 43.94, outside 0.46, setup 0.22, build 6.23, presync 6.18, s2s 43.65, rollback 0.25 ms over 3500
+base-r2: prose 183.8 code 212.6 longctx 159.1 explain 179.9 mean 183.8 | post 36.36, outside 0.48, setup 0.23, build 6.21, presync 6.14, s2s 32.99, rollback 0.25 ms over 3500
+base-r3: prose 186.4 code 209.8 longctx 161.2 explain 172.2 mean 182.4 | post 40.25, outside 0.47, setup 0.22, build 6.28, presync 6.17, s2s 35.23, rollback 0.25 ms over 3500
+full4-r3: prose 183.4 code 211.2 longctx 164.7 explain 184.6 mean 186.0 | post 36.56, outside 0.47, setup 0.22, build 6.27, presync 6.34, s2s 40.71, rollback 0.25 ms over 3500
+full4-r4: prose 174.6 code 209.5 longctx 160.5 explain 179.2 mean 181.0 | post 40.64, outside 0.47, setup 0.22, build 6.31, presync 6.25, s2s 38.95, rollback 0.25 ms over 3500
+base-r4: prose 181.7 code 213.9 longctx 159.4 explain 171.6 mean 181.6 | post 39.91, outside 0.47, setup 0.22, build 6.25, presync 6.09, s2s 35.76, rollback 0.25 ms over 3500
+base-r1: code_sql 213.3 code_go 211.7 code_ts 230.2 code_sh 206.6 code_fix 247.5 code 209.4 code_rust 206.9 code_refactor 234.8 mean 220.1 | post 13.64, outside 0.60, setup 0.32, build 6.36, presync 6.16, s2s 22.01, rollback 0.26 ms over 6000
+full4-r1: code_sql 212.4 code_go 217.2 code_ts 241.7 code_sh 208.6 code_fix 231.2 code 219.9 code_rust 212.4 code_refactor 204.6 mean 218.5 | post 17.47, outside 0.60, setup 0.32, build 6.37, presync 6.75, s2s 28.99, rollback 0.24 ms over 6000
+full4-r2: code_sql 220.3 code_go 226.8 code_ts 225.1 code_sh 217.4 code_fix 216.2 code 207.7 code_rust 207.3 code_refactor 210.5 mean 216.4 | post 18.07, outside 0.59, setup 0.32, build 6.31, presync 6.78, s2s 28.52, rollback 0.24 ms over 6000
+base-r2: code_sql 207.8 code_go 229.9 code_ts 216.6 code_sh 207.6 code_fix 222.7 code 208.4 code_rust 214.2 code_refactor 200.9 mean 213.5 | post 16.02, outside 0.55, setup 0.29, build 6.16, presync 6.23, s2s 23.66, rollback 0.24 ms over 6500
+base-r1: edit 230.7 mean 230.7 | post 10.91, outside 0.37, setup 0.02, build 6.65, presync 7.26, s2s 20.19, rollback 0.25 ms over 2500
+full4-r1: edit 222.2 mean 222.2 | post 13.75, outside 0.36, setup 0.03, build 6.67, presync 8.01, s2s 26.77, rollback 0.25 ms over 2500
+full4-r2: edit 212.4 mean 212.4 | post 19.08, outside 0.35, setup 0.02, build 6.60, presync 7.78, s2s 26.58, rollback 0.25 ms over 2500
+base-r2: edit 220.2 mean 220.2 | post 11.07, outside 0.35, setup 0.03, build 6.49, presync 6.88, s2s 19.58, rollback 0.25 ms over 2500
+base-r3: edit 220.0 mean 220.0 | post 18.32, outside 0.33, setup 0.03, build 6.42, presync 6.78, s2s 21.40, rollback 0.24 ms over 2500
+full4-r3: edit 224.6 mean 224.6 | post 16.27, outside 0.37, setup 0.02, build 6.64, presync 8.03, s2s 25.38, rollback 0.25 ms over 2500
+full4-r4: edit 220.9 mean 220.9 | post 16.52, outside 0.36, setup 0.02, build 6.62, presync 8.03, s2s 26.43, rollback 0.26 ms over 2500
+base-r4: edit 230.6 mean 230.6 | post 9.25, outside 0.35, setup 0.02, build 6.52, presync 6.96, s2s 18.91, rollback 0.25 ms over 2500
+base-r5: edit 240.4 mean 240.4 | post 11.74, outside 0.36, setup 0.01, build 6.57, presync 7.09, s2s 20.11, rollback 0.25 ms over 2000
+full4-r5: edit 221.9 mean 221.9 | post 20.66, outside 0.36, setup 0.02, build 6.61, presync 8.01, s2s 27.09, rollback 0.25 ms over 2500
+[gpulock] lead: AGXResource grew 9205 -> 12653 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 20m34s
+== chat
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code           8   211.6 ± 1.6    2.506 ±0.029    11.83 ±0.05      3.4
+base      prose          8   182.8 ± 1.1    2.041 ±0.021    11.15 ±0.05      2.0
+base      explain        8   174.7 ± 1.4    1.950 ±0.022    11.15 ±0.04      0.8
+base      longctx        8   160.4 ± 1.7    1.991 ±0.027    12.40 ±0.08      2.4
+full4     code           8   209.2 ± 2.6    2.502 ±0.037    11.95 ±0.05      2.8
+full4     prose          8   181.6 ± 2.2    2.034 ±0.028    11.19 ±0.03      1.6
+full4     explain        8   179.8 ± 2.7    2.025 ±0.043    11.24 ±0.08      0.8
+full4     longctx        8   162.7 ± 1.3    2.003 ±0.024    12.30 ±0.07      1.5
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  full4: tok/s +0.63% ±0.73  (code -1.2, prose -0.7, explain +2.9, longctx +1.4)
+            tok/cycle +0.99% ±1.00  (code -0.2, prose -0.4, explain +3.8, longctx +0.6)
+            ms/cycle +0.34% ±0.36  (code +1.0, prose +0.3, explain +0.9, longctx -0.8)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  base: 31 / 37 / 32%  (15567 cycles)
+  full4: 33 / 38 / 29%  (15008 cycles)
+== code
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code           4   208.9 ± 4.3    2.479 ±0.069    11.85 ±0.10      3.8
+base      code_fix       4   235.1 ± 8.0    2.902 ±0.140    12.31 ±0.19     11.2
+base      code_go        4   220.8 ± 5.6    2.658 ±0.079    12.02 ±0.05      1.2
+base      code_refactor  4   217.8 ±10.4    2.642 ±0.187    12.08 ±0.28     13.5
+base      code_rust      4   210.5 ± 2.7    2.496 ±0.038    11.84 ±0.06      4.8
+base      code_sh        4   207.1 ± 3.7    2.449 ±0.066    11.81 ±0.11      3.5
+base      code_sql       4   210.5 ± 4.8    2.500 ±0.067    11.86 ±0.07      1.2
+base      code_ts        4   223.4 ± 6.3    2.682 ±0.107    11.98 ±0.14     10.0
+full4     code           4   213.8 ± 4.7    2.597 ±0.074    12.13 ±0.08      5.2
+full4     code_fix       4   223.7 ± 5.5    2.764 ±0.112    12.33 ±0.20     11.2
+full4     code_go        4   222.0 ± 5.8    2.766 ±0.105    12.44 ±0.15      4.0
+full4     code_refactor  4   207.6 ± 3.1    2.474 ±0.061    11.90 ±0.12      4.5
+full4     code_rust      4   209.9 ± 2.8    2.529 ±0.056    12.03 ±0.13      3.0
+full4     code_sh        4   213.0 ± 3.7    2.594 ±0.073    12.16 ±0.13      5.2
+full4     code_sql       4   216.4 ± 6.1    2.679 ±0.122    12.35 ±0.23      1.8
+full4     code_ts        4   233.4 ± 7.6    2.965 ±0.172    12.66 ±0.32     18.8
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  full4: tok/s +0.39% ±1.28  (code +2.3, code_fix -4.8, code_go +0.5, code_refactor -4.7, code_rust -0.3, code_sh +2.8, code_sql +2.8, code_ts +4.5)
+            tok/cycle +2.83% ±1.96  (code +4.7, code_fix -4.7, code_go +4.1, code_refactor -6.4, code_rust +1.3, code_sh +5.9, code_sql +7.2, code_ts +10.5)
+            ms/cycle +2.36% ±0.69  (code +2.4, code_fix +0.1, code_go +3.4, code_refactor -1.5, code_rust +1.6, code_sh +3.0, code_sql +4.1, code_ts +5.6)
+  full4, code suite (8 prompts): tok/s +0.39% ±1.28  (code +2.3, code_fix -4.8, code_go +0.5, code_refactor -4.7, code_rust -0.3, code_sh +2.8, code_sql +2.8, code_ts +4.5)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  base: 17 / 29 / 54%  (12504 cycles)
+  full4: 20 / 34 / 46%  (10716 cycles)
+== edit
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+base      edit          10   228.4 ± 4.2    3.101 ±0.097    13.55 ±0.18    105.4
+full4     edit          10   220.4 ± 3.3    3.064 ±0.074    13.88 ±0.13     93.1
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  full4: tok/s -3.50% ±2.29  (edit -3.5)
+            tok/cycle -1.19% ±3.90  (edit -1.2)
+            ms/cycle +2.48% ±1.64  (edit +2.5)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  base: 14 / 22 / 65%  (12291 cycles)
+  full4: 21 / 30 / 49%  (9535 cycles)

@@ -1,0 +1,5 @@
+Logged d1/d2/d3 acceptances per total cycle, averaged across complete requests; copy counts are separate.
+code     base 0.6967 0.4538 0.2176   block4 0.7134 0.4690 0.2655   change +0.0168 +0.0152 +0.0478
+prose    base 0.6297 0.2931 0.0767   block4 0.5995 0.2575 0.0591   change -0.0302 -0.0357 -0.0176
+explain  base 0.6183 0.3139 0.1119   block4 0.6050 0.2895 0.0828   change -0.0133 -0.0243 -0.0290
+longctx  base 0.5710 0.2670 0.0879   block4 0.5568 0.2551 0.0875   change -0.0142 -0.0120 -0.0004

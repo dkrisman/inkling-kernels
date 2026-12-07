@@ -1,0 +1,6 @@
+ctx 16384 ours-0.8.3: 3-row blocks (oMLX verify wrapper): 11.24 ms/block (sync, median)
+ctx 16384 ours-0.8.4: 3-row blocks (oMLX verify wrapper): 11.22 ms/block (sync, median)
+ctx 16384 stock-0.8.4: 3-row blocks (oMLX verify wrapper): 14.91 ms/block (sync, median)
+ctx 65536 ours-0.8.3: 3-row blocks (oMLX verify wrapper): 13.62 ms/block (sync, median)
+ctx 65536 ours-0.8.4: 3-row blocks (oMLX verify wrapper): 14.28 ms/block (sync, median)
+ctx 65536 stock-0.8.4: 3-row blocks (oMLX verify wrapper): 17.34 ms/block (sync, median)

@@ -1,0 +1,158 @@
+# E77: projections and loop-controller matmuls in oMLX's batched verify forward (2026-12-04)
+# production batch pieces on (expert pad, attn, split-K fused), ctx 1,024, [B, 3] on a merged cache
+
+## research/batched/proj_bw.py 8 16 32
+reference read rates (GB/s, includes one tiny dependency op per call): {'q4 affine 1 rows': 943, 'bf16 1 rows': 314, 'q4 affine 48 rows': 273, 'bf16 48 rows': 763}
+
+===== 8 requests ([8, 3] rows, 269 recorded calls)
+model.attn.in_proj           QuantizedLinear 8b g64 affine w[8600, 576] x[8, 3, 2304]:  20 calls,    64.5 us/call,  21.05 MB,   326 GB/s,  1.29 ms/forward; 1 row 35.7 us (590 GB/s)
+model.attn.o_proj            QuantizedLinear 8b g64 affine w[2304, 768] x[8, 3, 3072]:  48 calls,    23.5 us/call,   7.52 MB,   320 GB/s,  1.13 ms/forward; 1 row 15.5 us (485 GB/s)
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[2304, 128] x[24, 2304]:  48 calls,    57.8 us/call,   1.18 MB,    20 GB/s,  2.77 ms/forward; as BF16 17.4 us
+model.attn.q_proj            QuantizedLinear 8b g64 affine w[6552, 576] x[8, 3, 2304]:   8 calls,    64.0 us/call,  16.04 MB,   251 GB/s,  0.51 ms/forward; 1 row 15.5 us (1036 GB/s)
+model.attn.k_proj            QuantizedLinear 8b g64 affine w[1056, 576] x[8, 3, 2304]:   8 calls,    20.2 us/call,   2.59 MB,   128 GB/s,  0.16 ms/forward; 1 row 9.9 us (261 GB/s)
+model.attn.v_proj            QuantizedLinear 8b g64 affine w[1056, 576] x[8, 3, 2304]:   8 calls,    20.5 us/call,   2.59 MB,   126 GB/s,  0.16 ms/forward; 1 row 9.9 us (262 GB/s)
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[6, 2304, 64] x[6, 24, 2304]:  24 calls,    68.2 us/call,   3.54 MB,    52 GB/s,  1.64 ms/forward; as BF16 65.2 us
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[3, 64, 4608] x[3, 24, 64]:  24 calls,     9.4 us/call,   3.54 MB,   375 GB/s,  0.23 ms/forward; as BF16 10.0 us
+?                            QuantizedLinear 8b g64 affine w[3072, 576] x[8, 3, 2304]:  20 calls,    20.8 us/call,   7.52 MB,   362 GB/s,  0.42 ms/forward; 1 row 12.9 us (582 GB/s)
+?                            QuantizedLinear 8b g64 affine w[1024, 576] x[8, 3, 2304]:  40 calls,    17.3 us/call,   2.51 MB,   145 GB/s,  0.69 ms/forward; 1 row 10.2 us (245 GB/s)
+?                            QuantizedLinear 8b g64 affine w[3480, 576] x[8, 3, 2304]:  20 calls,    38.1 us/call,   8.52 MB,   224 GB/s,  0.76 ms/forward; 1 row 13.1 us (652 GB/s)
+lm_head                      QuantizedLinear 8b g64 affine w[201024, 576] x[8, 3, 2304]:   1 calls,   607.2 us/call, 492.11 MB,   810 GB/s,  0.61 ms/forward; 1 row 496.0 us (992 GB/s)
+total 10.37 ms/forward; at the 1-row rate where measured 7.80
+
+===== 16 requests ([16, 3] rows, 269 recorded calls)
+model.attn.in_proj           QuantizedLinear 8b g64 affine w[8600, 576] x[16, 3, 2304]:  20 calls,    77.7 us/call,  21.05 MB,   271 GB/s,  1.55 ms/forward; 1 row 35.5 us (593 GB/s)
+model.attn.o_proj            QuantizedLinear 8b g64 affine w[2304, 768] x[16, 3, 3072]:  48 calls,    25.6 us/call,   7.52 MB,   294 GB/s,  1.23 ms/forward; 1 row 15.3 us (493 GB/s)
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[2304, 128] x[48, 2304]:  48 calls,    48.8 us/call,   1.18 MB,    24 GB/s,  2.34 ms/forward; as BF16 14.7 us
+model.attn.q_proj            QuantizedLinear 8b g64 affine w[6552, 576] x[16, 3, 2304]:   8 calls,    71.5 us/call,  16.04 MB,   224 GB/s,  0.57 ms/forward; 1 row 15.6 us (1030 GB/s)
+model.attn.k_proj            QuantizedLinear 8b g64 affine w[1056, 576] x[16, 3, 2304]:   8 calls,    28.8 us/call,   2.59 MB,    90 GB/s,  0.23 ms/forward; 1 row 9.3 us (277 GB/s)
+model.attn.v_proj            QuantizedLinear 8b g64 affine w[1056, 576] x[16, 3, 2304]:   8 calls,    27.8 us/call,   2.59 MB,    93 GB/s,  0.22 ms/forward; 1 row 9.5 us (271 GB/s)
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[6, 2304, 64] x[6, 48, 2304]:  24 calls,    57.5 us/call,   3.54 MB,    62 GB/s,  1.38 ms/forward; as BF16 54.3 us
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[3, 64, 4608] x[3, 48, 64]:  24 calls,    12.9 us/call,   3.54 MB,   274 GB/s,  0.31 ms/forward; as BF16 11.8 us
+?                            QuantizedLinear 8b g64 affine w[3072, 576] x[16, 3, 2304]:  20 calls,    24.7 us/call,   7.52 MB,   305 GB/s,  0.49 ms/forward; 1 row 13.3 us (567 GB/s)
+?                            QuantizedLinear 8b g64 affine w[1024, 576] x[16, 3, 2304]:  40 calls,    18.8 us/call,   2.51 MB,   133 GB/s,  0.75 ms/forward; 1 row 10.4 us (241 GB/s)
+?                            QuantizedLinear 8b g64 affine w[3480, 576] x[16, 3, 2304]:  20 calls,    60.6 us/call,   8.52 MB,   141 GB/s,  1.21 ms/forward; 1 row 14.5 us (589 GB/s)
+lm_head                      QuantizedLinear 8b g64 affine w[201024, 576] x[16, 3, 2304]:   1 calls,   647.0 us/call, 492.11 MB,   761 GB/s,  0.65 ms/forward; 1 row 498.6 us (987 GB/s)
+total 10.94 ms/forward; at the 1-row rate where measured 7.22
+
+===== 32 requests ([32, 3] rows, 269 recorded calls)
+model.attn.in_proj           QuantizedLinear 8b g64 affine w[8600, 576] x[32, 3, 2304]:  20 calls,    86.5 us/call,  21.05 MB,   243 GB/s,  1.73 ms/forward; 1 row 38.0 us (554 GB/s)
+model.attn.o_proj            QuantizedLinear 8b g64 affine w[2304, 768] x[32, 3, 3072]:  48 calls,    37.9 us/call,   7.52 MB,   199 GB/s,  1.82 ms/forward; 1 row 15.4 us (488 GB/s)
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[2304, 128] x[96, 2304]:  48 calls,    47.4 us/call,   1.18 MB,    25 GB/s,  2.27 ms/forward; as BF16 45.8 us
+model.attn.q_proj            QuantizedLinear 8b g64 affine w[6552, 576] x[32, 3, 2304]:   8 calls,    72.1 us/call,  16.04 MB,   222 GB/s,  0.58 ms/forward; 1 row 15.8 us (1016 GB/s)
+model.attn.k_proj            QuantizedLinear 8b g64 affine w[1056, 576] x[32, 3, 2304]:   8 calls,    38.1 us/call,   2.59 MB,    68 GB/s,  0.30 ms/forward; 1 row 10.0 us (258 GB/s)
+model.attn.v_proj            QuantizedLinear 8b g64 affine w[1056, 576] x[32, 3, 2304]:   8 calls,    35.3 us/call,   2.59 MB,    73 GB/s,  0.28 ms/forward; 1 row 9.4 us (274 GB/s)
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[6, 2304, 64] x[6, 96, 2304]:  24 calls,    57.8 us/call,   3.54 MB,    61 GB/s,  1.39 ms/forward; as BF16 54.8 us
+row_matmul                   mlx.core.float32 x mlx.core.float32 w[3, 64, 4608] x[3, 96, 64]:  24 calls,    17.9 us/call,   3.54 MB,   198 GB/s,  0.43 ms/forward; as BF16 15.2 us
+?                            QuantizedLinear 8b g64 affine w[3072, 576] x[32, 3, 2304]:  20 calls,    33.4 us/call,   7.52 MB,   225 GB/s,  0.67 ms/forward; 1 row 12.8 us (588 GB/s)
+?                            QuantizedLinear 8b g64 affine w[1024, 576] x[32, 3, 2304]:  40 calls,    19.7 us/call,   2.51 MB,   127 GB/s,  0.79 ms/forward; 1 row 10.5 us (239 GB/s)
+?                            QuantizedLinear 8b g64 affine w[3480, 576] x[32, 3, 2304]:  20 calls,    65.6 us/call,   8.52 MB,   130 GB/s,  1.31 ms/forward; 1 row 12.9 us (663 GB/s)
+lm_head                      QuantizedLinear 8b g64 affine w[201024, 576] x[32, 3, 2304]:   1 calls,  1230.6 us/call, 492.11 MB,   400 GB/s,  1.23 ms/forward; 1 row 484.6 us (1016 GB/s)
+total 12.80 ms/forward; at the 1-row rate where measured 7.29
+
+## research/batched/proj_alt.py 8 16 32 (first run: skinny qmm and layouts; second run: split-K rows)
+
+===== 8 requests ([8, 3] rows)
+model.attn.in_proj       w[8600, 576] x[8, 3, 2304] x20: stock   63.2 us; skinny   55.4 us (380 GB/s; 100.0% equal, max 1.7e-03)
+model.attn.o_proj        w[2304, 768] x[8, 3, 3072] x48: stock   23.6 us; skinny   20.8 us (362 GB/s; 100.0% equal, max 4.1e-04)
+row_matmul               w[2304, 128] x[24, 2304] x48: stock   57.5 us; contig   61.4 us (100.0% equal, max 0.0e+00); wT@xT   93.1 us (100.0% equal, max 0.0e+00); bf16   27.8 us (0.0% equal, max 3.5e-03)
+model.attn.q_proj        w[6552, 576] x[8, 3, 2304] x8: stock   61.9 us; skinny   80.5 us (199 GB/s; 100.0% equal, max 7.9e-04)
+model.attn.k_proj        w[1056, 576] x[8, 3, 2304] x8: stock   22.2 us; skinny   18.0 us (144 GB/s; 100.0% equal, max 6.5e-06)
+model.attn.v_proj        w[1056, 576] x[8, 3, 2304] x8: stock   22.2 us; skinny   18.0 us (143 GB/s; 100.0% equal, max 2.1e-04)
+row_matmul               w[6, 2304, 64] x[6, 24, 2304] x24: stock   67.7 us; contig   68.8 us (100.0% equal, max 0.0e+00); wT@xT   67.8 us (100.0% equal, max 0.0e+00); bf16   64.9 us (0.0% equal, max 3.4e-03)
+row_matmul               w[3, 64, 4608] x[3, 24, 64] x24: stock   10.2 us; contig   12.2 us (100.0% equal, max 0.0e+00); wT@xT   18.2 us (100.0% equal, max 0.0e+00); bf16   10.1 us (0.0% equal, max 3.6e-03)
+lm_head                  w[201024, 576] x[8, 3, 2304] x1: stock  617.0 us; skinny  571.8 us (861 GB/s; 100.0% equal, max 2.1e-03)
+total 8.49 ms/forward stock, 8.09 with the best same-numbers candidate per group (skinny / contig / wT@xT)
+
+===== 16 requests ([16, 3] rows)
+model.attn.in_proj       w[8600, 576] x[16, 3, 2304] x20: stock   76.3 us; skinny   73.5 us (286 GB/s; 100.0% equal, max 2.1e-03)
+model.attn.o_proj        w[2304, 768] x[16, 3, 3072] x48: stock   26.0 us; skinny   26.1 us (288 GB/s; 100.0% equal, max 9.0e-04)
+row_matmul               w[2304, 128] x[48, 2304] x48: stock   50.3 us; contig   50.7 us (100.0% equal, max 0.0e+00); wT@xT   52.4 us (100.0% equal, max 0.0e+00); bf16   15.3 us (0.0% equal, max 3.6e-03)
+model.attn.q_proj        w[6552, 576] x[16, 3, 2304] x8: stock   71.5 us; skinny   69.8 us (230 GB/s; 100.0% equal, max 2.8e-03)
+model.attn.k_proj        w[1056, 576] x[16, 3, 2304] x8: stock   61.8 us; skinny   19.7 us (131 GB/s; 100.0% equal, max 4.8e-05)
+model.attn.v_proj        w[1056, 576] x[16, 3, 2304] x8: stock   26.6 us; skinny   19.7 us (131 GB/s; 100.0% equal, max 1.6e-03)
+row_matmul               w[6, 2304, 64] x[6, 48, 2304] x24: stock   57.9 us; contig   58.0 us (100.0% equal, max 0.0e+00); wT@xT   61.0 us (100.0% equal, max 0.0e+00); bf16   54.0 us (0.0% equal, max 3.7e-03)
+row_matmul               w[3, 64, 4608] x[3, 48, 64] x24: stock   12.7 us; contig   14.9 us (100.0% equal, max 0.0e+00); wT@xT   21.7 us (100.0% equal, max 0.0e+00); bf16   12.2 us (0.0% equal, max 3.6e-03)
+lm_head                  w[201024, 576] x[16, 3, 2304] x1: stock  640.7 us; skinny  659.0 us (747 GB/s; 100.0% equal, max 2.3e-03)
+total 8.80 ms/forward stock, 8.34 with the best same-numbers candidate per group (skinny / contig / wT@xT)
+
+===== 32 requests ([32, 3] rows)
+model.attn.in_proj       w[8600, 576] x[32, 3, 2304] x20: stock   85.4 us; skinny  138.9 us (152 GB/s; 100.0% equal, max 2.1e-03)
+model.attn.o_proj        w[2304, 768] x[32, 3, 3072] x48: stock   41.6 us; skinny   50.6 us (149 GB/s; 100.0% equal, max 1.5e-03)
+row_matmul               w[2304, 128] x[96, 2304] x48: stock   49.6 us; contig   51.9 us (100.0% equal, max 0.0e+00); wT@xT   54.2 us (100.0% equal, max 0.0e+00); bf16   47.1 us (0.0% equal, max 3.6e-03)
+model.attn.q_proj        w[6552, 576] x[32, 3, 2304] x8: stock   72.5 us; skinny  110.5 us (145 GB/s; 100.0% equal, max 1.6e-03)
+model.attn.k_proj        w[1056, 576] x[32, 3, 2304] x8: stock   34.0 us; skinny   36.2 us (71 GB/s; 100.0% equal, max 8.1e-04)
+model.attn.v_proj        w[1056, 576] x[32, 3, 2304] x8: stock   34.1 us; skinny   36.4 us (71 GB/s; 100.0% equal, max 1.7e-03)
+row_matmul               w[6, 2304, 64] x[6, 96, 2304] x24: stock   56.7 us; contig   56.4 us (100.0% equal, max 0.0e+00); wT@xT   60.2 us (100.0% equal, max 0.0e+00); bf16   53.9 us (0.0% equal, max 3.7e-03)
+row_matmul               w[3, 64, 4608] x[3, 96, 64] x24: stock   17.7 us; contig   18.2 us (100.0% equal, max 0.0e+00); wT@xT   25.6 us (100.0% equal, max 0.0e+00); bf16   14.7 us (0.0% equal, max 3.7e-03)
+lm_head                  w[201024, 576] x[32, 3, 2304] x1: stock 1232.3 us; skinny 1388.7 us (354 GB/s; 100.0% equal, max 2.8e-03)
+total 10.23 ms/forward stock, 10.22 with the best same-numbers candidate per group (skinny / contig / wT@xT)
+
+===== 8 requests ([8, 3] rows)
+row_matmul               w[2304, 128] x[24, 2304] x48: stock   59.1 us; contig   61.0 us (100.0% equal, max 0.0e+00); wT@xT   54.7 us (100.0% equal, max 0.0e+00); bf16   17.7 us (0.0% equal, max 3.5e-03); splitK8   21.6 us (11.7% equal, max 9.7e-07); splitK16   18.6 us (11.8% equal, max 9.9e-07); splitK32   16.4 us (11.2% equal, max 9.1e-07)
+row_matmul               w[6, 2304, 64] x[6, 24, 2304] x24: stock   68.2 us; contig   69.5 us (100.0% equal, max 0.0e+00); wT@xT   61.3 us (100.0% equal, max 0.0e+00); bf16   64.3 us (0.0% equal, max 3.4e-03); splitK8   26.0 us (12.3% equal, max 1.1e-06); splitK16   22.5 us (12.2% equal, max 1.1e-06); splitK32   20.6 us (12.3% equal, max 1.0e-06)
+row_matmul               w[3, 64, 4608] x[3, 24, 64] x24: stock    9.4 us; contig   10.9 us (100.0% equal, max 0.0e+00); wT@xT   18.9 us (100.0% equal, max 0.0e+00); bf16    9.2 us (0.0% equal, max 3.6e-03); splitK8   33.5 us (76.1% equal, max 2.3e-07); splitK16   53.2 us (66.4% equal, max 2.6e-07); splitK32   89.6 us (69.0% equal, max 2.0e-07)
+total 8.59 ms/forward stock, 4.91 with the best same-numbers candidate per group (skinny / contig / wT@xT / splitK)
+===== 16 requests ([16, 3] rows)
+row_matmul               w[2304, 128] x[48, 2304] x48: stock   48.6 us; contig   50.9 us (100.0% equal, max 0.0e+00); wT@xT   53.3 us (100.0% equal, max 0.0e+00); bf16   15.3 us (0.0% equal, max 3.6e-03); splitK8   24.3 us (11.6% equal, max 9.7e-07); splitK16   21.9 us (11.5% equal, max 9.9e-07); splitK32   20.0 us (11.5% equal, max 9.1e-07)
+row_matmul               w[6, 2304, 64] x[6, 48, 2304] x24: stock   57.3 us; contig   57.4 us (100.0% equal, max 0.0e+00); wT@xT   62.9 us (100.0% equal, max 0.0e+00); bf16   58.7 us (0.0% equal, max 3.7e-03); splitK8   32.4 us (12.0% equal, max 8.8e-07); splitK16   25.1 us (11.9% equal, max 9.6e-07); splitK32   25.4 us (11.6% equal, max 9.6e-07)
+row_matmul               w[3, 64, 4608] x[3, 48, 64] x24: stock   13.3 us; contig   15.3 us (100.0% equal, max 0.0e+00); wT@xT   21.0 us (100.0% equal, max 0.0e+00); bf16   12.1 us (0.0% equal, max 3.6e-03); splitK8   53.0 us (76.2% equal, max 2.2e-07); splitK16   87.0 us (66.6% equal, max 2.5e-07); splitK32  164.7 us (69.5% equal, max 2.0e-07)
+total 8.47 ms/forward stock, 6.03 with the best same-numbers candidate per group (skinny / contig / wT@xT / splitK)
+===== 32 requests ([32, 3] rows)
+row_matmul               w[2304, 128] x[96, 2304] x48: stock   48.5 us; contig   46.1 us (100.0% equal, max 0.0e+00); wT@xT   56.7 us (100.0% equal, max 0.0e+00); bf16   49.7 us (0.0% equal, max 3.6e-03); splitK8   25.6 us (11.5% equal, max 1.0e-06); splitK16   23.4 us (11.5% equal, max 9.9e-07); splitK32   22.6 us (11.6% equal, max 1.0e-06)
+row_matmul               w[6, 2304, 64] x[6, 96, 2304] x24: stock   56.5 us; contig   56.6 us (100.0% equal, max 0.0e+00); wT@xT   60.7 us (100.0% equal, max 0.0e+00); bf16   53.9 us (0.0% equal, max 3.7e-03); splitK8   24.8 us (12.3% equal, max 9.1e-07); splitK16   32.7 us (12.1% equal, max 9.7e-07); splitK32   26.7 us (12.0% equal, max 1.0e-06)
+row_matmul               w[3, 64, 4608] x[3, 96, 64] x24: stock   17.9 us; contig   17.5 us (100.0% equal, max 0.0e+00); wT@xT   25.2 us (100.0% equal, max 0.0e+00); bf16   15.2 us (0.0% equal, max 3.7e-03); splitK8   86.6 us (76.2% equal, max 3.9e-07); splitK16  172.6 us (66.6% equal, max 2.9e-07); splitK32  373.7 us (69.3% equal, max 2.4e-07)
+total 10.04 ms/forward stock, 8.03 with the best same-numbers candidate per group (skinny / contig / wT@xT / splitK)
+
+## chaincost.py --kernels $LIVE_KERNELS --batch 8 --rows 3 --rounds 2 --blocks 40 --tiny 2
+calls per block: {'routes': 48, 'linear': 93, 'qlin': 173, 'rowmm': 96, 'msgnorm': 24, 'gqa': 48, 'longattn': 0, 'lmhead': 1, 'resfused': 47, 'qkvpost': 48, 'dynconv': 16, 'moeconv': 0}
+
+base 37.79 ms/block synced, 42.63 pipelined (median of rounds)
+tiny x2/visit: +0.12 ms/block -> 1.2 us per dependent tiny kernel
+routes   calls  48  dep -0.04  dup-dep +17.28 ms/block  ->  360.0 us/call
+linear   calls  93  dep +0.76  dup-dep +2.26 ms/block  ->   24.3 us/call
+qlin     calls 173  dep -0.10  dup-dep +4.64 ms/block  ->   26.8 us/call
+rowmm    calls  96  dep +0.04  dup-dep +4.64 ms/block  ->   48.3 us/call
+msgnorm  calls  24  dep -0.05  dup-dep +1.84 ms/block  ->   76.8 us/call
+gqa      calls  48  dep +0.65  dup-dep +3.75 ms/block  ->   78.1 us/call
+longattn calls   0  dep -0.04  dup-dep +0.31 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.25  dup-dep +0.49 ms/block  ->  493.7 us/call
+resfused calls  47  dep +0.33  dup-dep +0.26 ms/block  ->    5.5 us/call
+qkvpost  calls  48  dep +0.62  dup-dep +0.38 ms/block  ->    7.9 us/call
+dynconv  calls  16  dep +1.03  dup-dep -0.81 ms/block  ->  -50.6 us/call
+moeconv  calls   0  dep +0.38  dup-dep -0.15 ms/block  ->    nan us/call
+
+## chaincost.py --kernels $LIVE_KERNELS --batch 16 --rows 3 --rounds 2 --blocks 40 --tiny 2
+calls per block: {'routes': 48, 'linear': 93, 'qlin': 173, 'rowmm': 96, 'msgnorm': 24, 'gqa': 48, 'longattn': 0, 'lmhead': 1, 'resfused': 47, 'qkvpost': 48, 'dynconv': 16, 'moeconv': 0}
+
+base 46.62 ms/block synced, 60.05 pipelined (median of rounds)
+tiny x2/visit: +0.09 ms/block -> 0.9 us per dependent tiny kernel
+routes   calls  48  dep +0.26  dup-dep +21.25 ms/block  ->  442.6 us/call
+linear   calls  93  dep +0.49  dup-dep +3.10 ms/block  ->   33.3 us/call
+qlin     calls 173  dep -0.06  dup-dep +6.01 ms/block  ->   34.7 us/call
+rowmm    calls  96  dep +0.21  dup-dep +3.99 ms/block  ->   41.6 us/call
+msgnorm  calls  24  dep -0.03  dup-dep +1.56 ms/block  ->   65.1 us/call
+gqa      calls  48  dep +0.70  dup-dep +5.74 ms/block  ->  119.7 us/call
+longattn calls   0  dep +0.03  dup-dep +0.17 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.25  dup-dep +1.05 ms/block  -> 1052.0 us/call
+resfused calls  47  dep +0.87  dup-dep +0.04 ms/block  ->    0.9 us/call
+qkvpost  calls  48  dep +0.20  dup-dep +0.70 ms/block  ->   14.6 us/call
+dynconv  calls  16  dep +1.09  dup-dep -0.29 ms/block  ->  -18.2 us/call
+moeconv  calls   0  dep +0.77  dup-dep -0.31 ms/block  ->    nan us/call
+
+## chaincost.py --kernels $LIVE_KERNELS --batch 32 --rows 3 --rounds 2 --blocks 40 --tiny 2
+calls per block: {'routes': 48, 'linear': 93, 'qlin': 173, 'rowmm': 96, 'msgnorm': 24, 'gqa': 48, 'longattn': 0, 'lmhead': 1, 'resfused': 47, 'qkvpost': 48, 'dynconv': 16, 'moeconv': 0}
+
+base 60.52 ms/block synced, 92.57 pipelined (median of rounds)
+tiny x2/visit: +0.31 ms/block -> 3.3 us per dependent tiny kernel
+routes   calls  48  dep +0.24  dup-dep +27.22 ms/block  ->  567.1 us/call
+linear   calls  93  dep +0.63  dup-dep +5.50 ms/block  ->   59.2 us/call
+qlin     calls 173  dep +0.65  dup-dep +7.74 ms/block  ->   44.7 us/call
+rowmm    calls  96  dep +0.86  dup-dep +3.57 ms/block  ->   37.2 us/call
+msgnorm  calls  24  dep +0.51  dup-dep +2.08 ms/block  ->   86.7 us/call
+gqa      calls  48  dep +1.12  dup-dep +11.67 ms/block  ->  243.1 us/call
+longattn calls   0  dep +0.55  dup-dep +0.15 ms/block  ->    nan us/call
+lmhead   calls   1  dep +0.74  dup-dep +1.40 ms/block  -> 1402.5 us/call
+resfused calls  47  dep +1.16  dup-dep +0.38 ms/block  ->    8.1 us/call
+qkvpost  calls  48  dep +2.17  dup-dep -0.49 ms/block  ->  -10.3 us/call
+dynconv  calls  16  dep +1.24  dup-dep +0.23 ms/block  ->   14.2 us/call
+moeconv  calls   0  dep +1.14  dup-dep +0.13 ms/block  ->    nan us/call

@@ -1,0 +1,51 @@
+-- test_depthgate.py
+installed overlap: 24
+4 rows narrowed to 2 vs a 2-row verify: 208 of 208 arrays bit-identical (40 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+4 rows narrowed to 3 vs a 3-row verify: 208 of 208 arrays bit-identical (40 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+PASS
+-- test_head2_redraft.py
+valid 0 accepted 1: redraw ('gen', 'cap', [11, 22]) ok
+valid 0 accepted 3: redraw ('gen', 'cap', [11, 12, 13, 99]) ok
+valid 1 accepted 2: redraw None ok
+PASS
+-- test_draftshort.py
+   restricted q matches the reference on 18 positions: True
+2b. greedy: whole-vocabulary [44813, 27197, 45472] == draftfuse [44813, 27197, 45472], shortlist [48097, 27197, 3479] == restricted argmax [48097, 27197, 3479]: True
+3. no rebuild without new tokens True, grows True, new request resets True, capacity True
+PASS
+-- test_batch.py
+installed attnfuse: 20
+installed overlap: 24
+4 sequences x 9 positions, batched vs alone: worst KL 2.22e-02, median KL 7.38e-04, top-1 agree 35/36
+PASS
+-- test_draftfuse.py
+acceptance nucleus flat second token: 5854 samples, TV to target 0.4363 (direct draws 0.4402), outside support 0 ok
+acceptance first  token: 10000 samples, TV to target 0.2215 (direct draws 0.2286), outside support 0 ok
+acceptance second token: 1556 samples, TV to target 0.3419 (direct draws 0.3386), outside support 0 ok
+PASS
+-- test_draftbatch.py
+8 rows, one draft position: 8 single-request samplers 0.34 ms, batched 0.28 ms
+16 rows, one draft position: 16 single-request samplers 0.57 ms, batched 0.34 ms
+32 rows, one draft position: 32 single-request samplers 0.90 ms, batched 0.44 ms
+PASS
+-- test_draftattn.py
+8 requests: concat + SDPA 0.442 ms; kernel chunk 128 nsg 4 0.332; kernel chunk 256 nsg 4 0.306; kernel chunk 512 nsg 4 0.367; kernel chunk 256 nsg 8 0.872
+16 requests: concat + SDPA 0.757 ms; kernel chunk 128 nsg 4 0.365; kernel chunk 256 nsg 4 0.343; kernel chunk 512 nsg 4 0.351; kernel chunk 256 nsg 8 0.378
+32 requests: concat + SDPA 1.209 ms; kernel chunk 128 nsg 4 0.518; kernel chunk 256 nsg 4 0.496; kernel chunk 512 nsg 4 0.472; kernel chunk 256 nsg 8 0.509
+PASS
+-- test_acceptb.py
+8 requests: per request 1.77 ms, batched 1.24 ms
+16 requests: per request 2.09 ms, batched 1.07 ms
+32 requests: per request 6.26 ms, batched 3.48 ms
+PASS
+-- test_rowsplit.py
+48 rows loop down: stock 57.0 us; S8 29.8; S16 22.9; S32 22.9
+96 rows router: stock 45.0 us; S8 25.8; S16 23.5; S32 24.4
+96 rows loop down: stock 55.1 us; S8 25.1; S16 23.1; S32 25.9
+PASS
+-- test_draftvec.py
+installed attnfuse: 20
+installed overlap: 24
+12 requests, 16 rounds: 800 of 800 checks equal
+PASS
+AGXResource AGXResource = 23299

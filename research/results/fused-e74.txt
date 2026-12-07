@@ -1,0 +1,50 @@
+E74 fused split-K expert block (INKLING_EXPERT_SPLITK_FUSE=1, expsplit.fused_routes)
+
+expert block per visit, routes + moe_sum, chain of 48 (test_expsplit_fused.py): stock sorted / E70 / fused, us; fused bit-identical to E70
+  192 pairs 762 / 592 / 549; 240: 904 / 645 / 601; 288: 1036 / 690 / 644; 384: 1298 / 730 / 679; 576: 951 / 760 / 703; 768: 976 / 779 / 718
+
+batched forward (fable_bxr --modes batch, rows 3, ctx 1024, production settings), ms per forward:
+B=8 e70 rep 1	B=8 R=3 ctx=1024: 39.28 ms/cycle (p25 38.78, p75 39.72; 4.91 per request)
+B=8 fused rep 1	B=8 R=3 ctx=1024: 38.76 ms/cycle (p25 38.30, p75 39.19; 4.84 per request)
+B=16 e70 rep 1	B=16 R=3 ctx=1024: 48.50 ms/cycle (p25 48.20, p75 48.81; 3.03 per request)
+B=16 fused rep 1	B=16 R=3 ctx=1024: 47.86 ms/cycle (p25 47.49, p75 48.11; 2.99 per request)
+B=24 e70 rep 1	B=24 R=3 ctx=1024: 56.11 ms/cycle (p25 55.81, p75 56.37; 2.34 per request)
+B=24 fused rep 1	B=24 R=3 ctx=1024: 55.42 ms/cycle (p25 55.23, p75 55.69; 2.31 per request)
+B=32 e70 rep 1	B=32 R=3 ctx=1024: 61.75 ms/cycle (p25 61.51, p75 61.94; 1.93 per request)
+B=32 fused rep 1	B=32 R=3 ctx=1024: 61.06 ms/cycle (p25 60.86, p75 61.27; 1.91 per request)
+B=8 e70 rep 2	B=8 R=3 ctx=1024: 39.58 ms/cycle (p25 39.07, p75 40.03; 4.95 per request)
+B=8 fused rep 2	B=8 R=3 ctx=1024: 38.97 ms/cycle (p25 38.50, p75 39.34; 4.87 per request)
+B=16 e70 rep 2	B=16 R=3 ctx=1024: 48.69 ms/cycle (p25 48.36, p75 49.05; 3.04 per request)
+B=16 fused rep 2	B=16 R=3 ctx=1024: 48.04 ms/cycle (p25 47.71, p75 48.32; 3.00 per request)
+B=24 e70 rep 2	B=24 R=3 ctx=1024: 56.18 ms/cycle (p25 55.93, p75 56.46; 2.34 per request)
+B=24 fused rep 2	B=24 R=3 ctx=1024: 55.51 ms/cycle (p25 55.30, p75 55.76; 2.31 per request)
+B=32 e70 rep 2	B=32 R=3 ctx=1024: 61.73 ms/cycle (p25 61.54, p75 61.95; 1.93 per request)
+B=32 fused rep 2	B=32 R=3 ctx=1024: 61.07 ms/cycle (p25 60.86, p75 61.25; 1.91 per request)
+
+side servers on production settings, interleaved, 1024 tokens, temperature 1.0 / top-p 0.95:
+base-a n=8 round 0: wall 29.7 s, aggregate 276.2 tok/s, per stream 36.8 tok/s, distinct-4 min 0.99
+base-a n=16 round 0: wall 43.0 s, aggregate 381.4 tok/s, per stream 25.5 tok/s, distinct-4 min 0.98
+base-a n=32 round 0: wall 70.3 s, aggregate 465.9 tok/s, per stream 16.0 tok/s, distinct-4 min 0.98
+base-a n=8 round 1: wall 30.0 s, aggregate 273.3 tok/s, per stream 36.2 tok/s, distinct-4 min 0.99
+base-a n=16 round 1: wall 43.5 s, aggregate 375.7 tok/s, per stream 25.4 tok/s, distinct-4 min 0.97
+base-a n=32 round 1: wall 71.5 s, aggregate 458.3 tok/s, per stream 15.9 tok/s, distinct-4 min 0.98
+fused-a n=8 round 0: wall 29.4 s, aggregate 278.3 tok/s, per stream 37.0 tok/s, distinct-4 min 0.98
+fused-a n=16 round 0: wall 42.8 s, aggregate 383.2 tok/s, per stream 26.0 tok/s, distinct-4 min 0.97
+fused-a n=32 round 0: wall 70.0 s, aggregate 467.9 tok/s, per stream 16.3 tok/s, distinct-4 min 0.98
+fused-a n=8 round 1: wall 28.7 s, aggregate 285.7 tok/s, per stream 37.4 tok/s, distinct-4 min 0.96
+fused-a n=16 round 1: wall 42.6 s, aggregate 383.7 tok/s, per stream 25.9 tok/s, distinct-4 min 0.95
+fused-a n=32 round 1: wall 70.7 s, aggregate 463.5 tok/s, per stream 16.0 tok/s, distinct-4 min 0.98
+base-b n=8 round 0: wall 29.6 s, aggregate 277.2 tok/s, per stream 36.9 tok/s, distinct-4 min 0.99
+base-b n=16 round 0: wall 42.7 s, aggregate 383.4 tok/s, per stream 26.0 tok/s, distinct-4 min 0.99
+base-b n=32 round 0: wall 72.6 s, aggregate 451.5 tok/s, per stream 15.8 tok/s, distinct-4 min 0.97
+base-b n=8 round 1: wall 30.0 s, aggregate 273.1 tok/s, per stream 36.5 tok/s, distinct-4 min 0.98
+base-b n=16 round 1: wall 43.1 s, aggregate 379.9 tok/s, per stream 25.3 tok/s, distinct-4 min 0.98
+base-b n=32 round 1: wall 72.3 s, aggregate 453.3 tok/s, per stream 15.7 tok/s, distinct-4 min 0.93
+fused-b n=8 round 0: wall 29.7 s, aggregate 275.5 tok/s, per stream 36.8 tok/s, distinct-4 min 0.98
+fused-b n=16 round 0: wall 42.9 s, aggregate 382.0 tok/s, per stream 25.9 tok/s, distinct-4 min 0.99
+fused-b n=32 round 0: wall 70.1 s, aggregate 467.5 tok/s, per stream 16.0 tok/s, distinct-4 min 0.92
+fused-b n=8 round 1: wall 29.0 s, aggregate 282.4 tok/s, per stream 37.4 tok/s, distinct-4 min 0.96
+fused-b n=16 round 1: wall 42.0 s, aggregate 389.7 tok/s, per stream 26.2 tok/s, distinct-4 min 0.96
+fused-b n=32 round 1: wall 70.3 s, aggregate 466.4 tok/s, per stream 16.0 tok/s, distinct-4 min 0.97
+
+means (4 runs): 8 requests 274.9 -> 280.5 (+2.0%), 16 380.1 -> 384.6 (+1.2%), 32 457.2 -> 466.3 (+2.0%)

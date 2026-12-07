@@ -1,0 +1,60 @@
+# E51: retrained long trunk (0.8.4 taps + code-edit corpus, TV-heavy loss) vs r4Lay vs no routing; sampled, interleaved, ROTATE=1, 0.8.4
+== offline, all held-out (mean per-position acceptance 1-TV, K=3)
+== intuit
+step 0: gen-long-084: loss=0.7077 acc=[0.6366000175476074, 0.5317000150680542, 0.4650999903678894] mean=0.5445   | gen-code-084: loss=0.4514 acc=[0.772599995136261, 0.6829000115394592, 0.6172999739646912] mean=0.6910  
+== r4lay
+step 0: gen-long-084: loss=0.7033 acc=[0.6671000123023987, 0.5586000084877014, 0.486299991607666] mean=0.5706   | gen-code-084: loss=0.4316 acc=[0.7871999740600586, 0.6938999891281128, 0.6276000142097473] mean=0.7029  
+== e51
+step 0: gen-long-084: loss=0.5697 acc=[0.6823999881744385, 0.5659999847412109, 0.4918000102043152] mean=0.5801   | gen-code-084: loss=0.3455 acc=[0.8069999814033508, 0.7081999778747559, 0.64410001039505] mean=0.7198  
+== training curve (30 held-out per set, TV-heavy run)
+step 0: gen-long-084: loss=0.4048 mean=0.5745   | gen-code-084: loss=0.2497 mean=0.7179  
+step 1000: gen-long-084: loss=0.3773 mean=0.5695  d_mean=-0.0051 | gen-code-084: loss=0.2295 mean=0.7217  d_mean=+0.0038
+step 2000: gen-long-084: loss=0.3724 mean=0.5727  d_mean=-0.0018 | gen-code-084: loss=0.2251 mean=0.7265  d_mean=+0.0085
+step 3000: gen-long-084: loss=0.3684 mean=0.5768  d_mean=+0.0023 | gen-code-084: loss=0.2209 mean=0.7302  d_mean=+0.0123
+step 4000: gen-long-084: loss=0.3654 mean=0.5792  d_mean=+0.0047 | gen-code-084: loss=0.2193 mean=0.7314  d_mean=+0.0135
+step 5000: gen-long-084: loss=0.3634 mean=0.5798  d_mean=+0.0053 | gen-code-084: loss=0.2160 mean=0.7345  d_mean=+0.0166
+step 6000: gen-long-084: loss=0.3614 mean=0.5825  d_mean=+0.0080 | gen-code-084: loss=0.2149 mean=0.7359  d_mean=+0.0179
+step 7000: gen-long-084: loss=0.3600 mean=0.5837  d_mean=+0.0091 | gen-code-084: loss=0.2139 mean=0.7370  d_mean=+0.0191
+step 8000: gen-long-084: loss=0.3589 mean=0.5848  d_mean=+0.0103 | gen-code-084: loss=0.2130 mean=0.7380  d_mean=+0.0200
+step 9000: gen-long-084: loss=0.3584 mean=0.5848  d_mean=+0.0103 | gen-code-084: loss=0.2120 mean=0.7390  d_mean=+0.0210
+step 10000: gen-long-084: loss=0.3579 mean=0.5855  d_mean=+0.0110 | gen-code-084: loss=0.2118 mean=0.7391  d_mean=+0.0212
+== run 1 (CARBON loss 0.55/0.35/0.15), stopped at step 2000
+step 0: gen-long-084: loss=0.7037 mean=0.5745 Hq=[0.7900000214576721, 0.9350000023841858, 1.0089999437332153]  | gen-code-084: loss=0.4105 mean=0.7179 Hq=[0.46700000762939453, 0.5770000219345093, 0.7039999961853027] 
+step 1000: gen-long-084: loss=0.5924 mean=0.5590 Hq=[1.097000002861023, 1.399999976158142, 1.4910000562667847] d_mean=-0.0155 | gen-code-084: loss=0.3360 mean=0.7143 Hq=[0.625, 0.8220000267028809, 0.9900000095367432] d_mean=-0.0036
+step 2000: gen-long-084: loss=0.5800 mean=0.5626 Hq=[1.0809999704360962, 1.3949999809265137, 1.50600004196167] d_mean=-0.0120 | gen-code-084: loss=0.3286 mean=0.7174 Hq=[0.6190000176429749, 0.824999988079071, 0.9929999709129333] d_mean=-0.0005
+== sampled A/B, longctx (~/src/inkling-research/ab-e51-longctx)
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+noroute   longctx       12   159.4 ± 1.2    1.953 ±0.016    12.24 ±0.04      2.2
+e51       longctx       12   164.2 ± 1.7    1.999 ±0.024    12.16 ±0.03      2.1
+r4lay     longctx       12   161.5 ± 1.4    2.010 ±0.020    12.43 ±0.03      1.2
+
+vs noroute (mean of per-prompt ratios; ± is the propagated standard error):
+  e51: tok/s +2.98% ±1.31  (longctx +3.0)
+            tok/cycle +2.34% ±1.48  (longctx +2.3)
+            ms/cycle -0.64% ±0.42  (longctx -0.6)
+  r4lay: tok/s +1.31% ±1.17  (longctx +1.3)
+            tok/cycle +2.91% ±1.31  (longctx +2.9)
+            ms/cycle +1.57% ±0.42  (longctx +1.6)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  noroute: 38 / 36 / 26%  (6290 cycles)
+  e51: 42 / 34 / 24%  (6153 cycles)
+  r4lay: 29 / 36 / 35%  (6127 cycles)
+== sampled A/B, edit (~/src/inkling-research/ab-e51-edit)
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+noroute   edit           8   219.9 ± 2.8    2.892 ±0.060    13.14 ±0.11     85.5
+e51       edit           8   223.1 ± 3.5    2.952 ±0.085    13.21 ±0.17     92.2
+r4lay     edit           8   218.9 ± 4.0    2.931 ±0.081    13.37 ±0.15     78.1
+
+vs noroute (mean of per-prompt ratios; ± is the propagated standard error):
+  e51: tok/s +1.46% ±2.06  (edit +1.5)
+            tok/cycle +2.07% ±3.62  (edit +2.1)
+            ms/cycle +0.53% ±1.56  (edit +0.5)
+  r4lay: tok/s -0.45% ±2.21  (edit -0.4)
+            tok/cycle +1.36% ±3.50  (edit +1.4)
+            ms/cycle +1.78% ±1.41  (edit +1.8)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  noroute: 18 / 23 / 58%  (10701 cycles)
+  e51: 22 / 24 / 55%  (10445 cycles)
+  r4lay: 12 / 22 / 66%  (10638 cycles)

@@ -1,0 +1,36 @@
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+block_size=8 (3 drafts, live draftq+shortlist): host_build=0.919 ms, synced_total=2.489 ms (iqr 0.047 ms)
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+block_size=4 (3 drafts, live draftq+shortlist): host_build=0.839 ms, synced_total=2.327 ms (iqr 0.052 ms)
+pos 0 shift (bs=8 vs bs=4): mean TV=0.9379, top-1 agree=5.0%
+pos 1 shift (bs=8 vs bs=4): mean TV=0.9780, top-1 agree=0.0%
+pos 2 shift (bs=8 vs bs=4): mean TV=0.9512, top-1 agree=2.5%
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+pos0 overlap E[sum min(p,q)]: bs=8 -> 0.2505, bs=4 -> 0.2632 (delta +0.0126)
+identical-state pos 0: mean TV=0.0759, top-1 agree=100.0%
+identical-state pos 1: mean TV=0.3336, top-1 agree=75.0%
+identical-state pos 2: mean TV=0.5976, top-1 agree=40.0%

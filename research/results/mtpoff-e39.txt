@@ -1,0 +1,10 @@
+# MTP off, side server with its own oMLX data folder (mtp_enabled false there only), chat_bench 4 prompts x 2 runs, 3 interleaved rounds
+mtpoff-stock-r1: prose 62.0 code 62.1 longctx 59.8 explain 62.0 mean 61.5
+mtpoff-live-r1: prose 114.8 code 114.7 longctx 101.2 explain 114.6 mean 111.3
+mtpoff-fastpath-r1: prose 103.5 code 103.5 longctx 93.2 explain 103.3 mean 100.9
+mtpoff-stock-r2: prose 62.5 code 62.2 longctx 60.2 explain 62.5 mean 61.9
+mtpoff-live-r2: prose 114.5 code 114.5 longctx 101.0 explain 114.6 mean 111.2
+mtpoff-fastpath-r2: prose 103.0 code 103.0 longctx 92.8 explain 103.0 mean 100.4
+mtpoff-stock-r3: prose 62.3 code 62.2 longctx 60.1 explain 62.4 mean 61.8
+mtpoff-live-r3: prose 114.2 code 114.2 longctx 100.7 explain 114.2 mean 110.8
+mtpoff-fastpath-r3: prose 103.1 code 103.1 longctx 92.8 explain 103.1 mean 100.5

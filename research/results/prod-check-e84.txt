@@ -1,0 +1,13 @@
+# E84 live: production check after enabling INKLING_DRAFT_VEC=1 (4 Dec), wall-clock aggregate, prefill included
+# previous check (E83): 1 request 202 / 214, 8 355 / 361, 16 509 / 509, 32 623 / 617
+1 requests pass 0: 1024 tokens in 5.6 s, 183.3 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 4.9 s, 209.4 tok/s aggregate (prefill included)
+8 requests pass 0: 8192 tokens in 21.5 s, 380.8 tok/s aggregate (prefill included)
+8 requests pass 1: 8192 tokens in 20.7 s, 396.4 tok/s aggregate (prefill included)
+16 requests pass 0: 16313 tokens in 28.8 s, 566.7 tok/s aggregate (prefill included)
+16 requests pass 1: 16286 tokens in 29.2 s, 557.2 tok/s aggregate (prefill included)
+32 requests pass 0: 32720 tokens in 47.0 s, 696.0 tok/s aggregate (prefill included)
+32 requests pass 1: 32765 tokens in 45.9 s, 714.5 tok/s aggregate (prefill included)
+# no tracebacks; E84 install line at startup; batched draft tail: 2000 drafts, 14.0 rows each, 0 fallbacks; accept-kernel misses 0 of 52,000;
+# AGXResource 41,151 right after the 32-request passes, 21,535 a minute later; RSS 16.6 GB
+# (the 1-request pass 0 includes the first request's cold start after the restart)

@@ -1,0 +1,99 @@
+diff --git a/draftblock.py b/draftblock.py
+new file mode 100644
+index 0000000..0244689
+--- /dev/null
++++ b/draftblock.py
+@@ -0,0 +1,37 @@
++"""Shorter DSpark input for the fixed-depth, three-proposal gate on Inkling 2 Mini."""
++import logging
++
++_installed = False
++
++
++def activate(size):
++    from omlx.patches.inkling2 import dspark
++    from omlx.speculative.dflash import DFlashDrafter
++
++    global _installed
++    if _installed or size not in (4, 5, 6, 7):
++        return
++    original = dspark.wrap_inkling2_dspark
++
++    class ShortBlockDrafter(DFlashDrafter):
++        @property
++        def capacity(self):
++            # Keep the trained ring layout, including spare slots for wide copy verifies.
++            return self.ring_slots + self.model.config.block_size
++
++    def wrap(model, source_path, depth=None, fixed=False):
++        if not (fixed and depth == 2 and model.config.block_size == 8
++                and getattr(model, "markov_head", None) is not None):
++            return original(model, source_path, depth, fixed)
++        drafter = ShortBlockDrafter(model, block_size=size, source_path=source_path,
++                                    adaptive=False, mask_embedding=model.mask_embed)
++        drafter.depth = depth
++        drafter.context_copy = True
++        anchor_slot = int(bool(getattr(model.config, "sample_from_anchor", False)))
++        logging.getLogger("inkling_kernels").warning(
++            "inkling-kernels: DSpark proposal input uses %d rows (trained %d); ring capacity %d",
++            size - anchor_slot, model.config.block_size - anchor_slot, drafter.capacity)
++        return drafter
++
++    dspark.wrap_inkling2_dspark = wrap
++    _installed = True
+diff --git a/omlx_hook/sitecustomize.py b/omlx_hook/sitecustomize.py
+index 6b8ee2f..5abb80c 100644
+--- a/omlx_hook/sitecustomize.py
++++ b/omlx_hook/sitecustomize.py
+@@ -132,6 +132,9 @@ if os.environ.get("INKLING_GATE"):   # per-cycle depth gate (depthgate.py); afte
+         import depthgate
+ 
+         depthgate.activate()
++        if os.environ["INKLING_GATE"] == "full" and os.environ.get("INKLING_DRAFT_BLOCK"):
++            import draftblock
++            draftblock.activate(int(os.environ["INKLING_DRAFT_BLOCK"]))
+     except Exception as exc:
+         import sys
+ 
+diff --git a/test_draftblock_guard.py b/test_draftblock_guard.py
+new file mode 100644
+index 0000000..8394ef0
+--- /dev/null
++++ b/test_draftblock_guard.py
+@@ -0,0 +1,36 @@
++"""Exercise shorter-draft activation, trained cache capacity and the original fallbacks."""
++from pathlib import Path
++import sys
++from types import SimpleNamespace as NS
++from unittest.mock import patch
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++from omlx.patches.inkling2 import dspark
++import draftblock
++
++model = NS(config=NS(block_size=8, target_layer_ids=[1, 9], sliding_window=1024,
++                     sample_from_anchor=False), markov_head=object(), mask_embed=object(),
++           layers=[NS(self_attn=NS(causal=False))])
++with patch.object(dspark, "wrap_inkling2_dspark", wraps=dspark.wrap_inkling2_dspark) as original:
++    draftblock.activate(3)
++    assert dspark.wrap_inkling2_dspark is original
++    draftblock.activate(4)
++    wrap = dspark.wrap_inkling2_dspark
++    draftblock.activate(4)
++    assert dspark.wrap_inkling2_dspark is wrap
++    for anchor_slot in (False, True):
++        model.config.sample_from_anchor = anchor_slot
++        drafter = wrap(model, "local-test", 2, True)
++        assert drafter.block_size == 4 and drafter.depth == 2 and drafter.context_copy
++        assert drafter.capacity == 1031 and drafter.mask_embedding is model.mask_embed
++        assert drafter.adaptive is False and drafter.target_layer_ids == [1, 9]
++    original.assert_not_called()
++    for depth, fixed in ((2, False), (1, True), (3, True), (None, True)):
++        assert wrap(model, "local-test", depth, fixed).block_size == 8
++    model.config.block_size = 7
++    assert wrap(model, "local-test", 2, True).block_size == 7
++    model.config.block_size = 8
++    model.markov_head = None
++    assert wrap(model, "local-test", 2, True).block_size == 8
++    assert original.call_count == 6
++print("PASS: short input, trained ring, six fallback cases")

@@ -1,0 +1,89 @@
+=== 0. Question B: Fable Idea 5 ([1, 8, 3*L, 128] matrix SDPA vs omlx sdpa_decode) ===
+  L=3 S=1028: sdpa_decode= 44.8 us/visit | matrix_sdpa(no_sink)= 10.5 us | matrix_sdpa(exact_sink_col, max_diff=9.77e-04)= 10.4 us  (40-visit delta: -1.37 ms)
+  L=3 S=1024: sdpa_decode= 27.6 us/visit | matrix_sdpa(no_sink)= 10.4 us | matrix_sdpa(exact_sink_col, max_diff=9.77e-04)= 10.4 us  (40-visit delta: -0.69 ms)
+  L=4 S=1028: sdpa_decode= 23.8 us/visit | matrix_sdpa(no_sink)= 10.6 us | matrix_sdpa(exact_sink_col, max_diff=9.77e-04)= 10.4 us  (40-visit delta: -0.54 ms)
+  L=4 S=1024: sdpa_decode= 23.6 us/visit | matrix_sdpa(no_sink)= 10.6 us | matrix_sdpa(exact_sink_col, max_diff=9.77e-04)= 10.5 us  (40-visit delta: -0.52 ms)
+
+Loading model...
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+
+=== 1. Fidelity & Bit-Identity Verification ===
+  K2G layer  0 (nvfp4): 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+  K2G layer  7 (nvfp4): 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+  K2G layer 13 (nvfp4): 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+  K2G layer 20 (affine): 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+  K2G layer 23 (affine): 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+  oproj_a2 (RPT=16): max_abs=1.526e-05 mean_abs=1.656e-09 row_count_invariant(4->2)=True
+  oproj_a2 (RPT=32): max_abs=1.526e-05 mean_abs=1.656e-09 row_count_invariant(4->2)=True
+  lmhead_a2: top1_agree=100.0% mean_KL=-2.038e-10 max_dlogit=7.794e-03 pad_-inf=True row_count_invariant(4->2)=True
+  lmhead microbench L=2: stock= 775.5 us  lmhead_a2= 773.5 us  delta=  -2.0 us
+  lmhead microbench L=3: stock= 786.4 us  lmhead_a2= 782.4 us  delta=  -4.0 us
+  lmhead microbench L=4: stock= 797.6 us  lmhead_a2= 775.1 us  delta= -22.5 us
+  vattn_gqa_rel (S=11264, L=4): max_abs=1.907e-06 mean_abs=3.566e-10 row_count_invariant(4->2)=True
+    vattn_gqa_rel (KPS= 32): 0.934 ms
+  8-visit full-attn @ S=11264 L=3: stock_vattn=1.113 ms
+    vattn_gqa_rel (KPS= 64): 0.786 ms
+    vattn_gqa_rel (KPS=128): 0.676 ms
+    vattn_gqa_rel (KPS= 32): 1.028 ms
+  8-visit full-attn @ S=11264 L=4: stock_vattn=1.030 ms
+    vattn_gqa_rel (KPS= 64): 0.860 ms
+    vattn_gqa_rel (KPS=128): 0.789 ms
+
+=== 2. Interleaved In-Model Block Benchmarks @ ctx=1024 (3 rounds x 30 blocks) ===
+
+--- ctx=1024, ROWS=3 ---
+  base             synced=11.581 ms (+0.000)  pipelined=11.189 ms (+0.000)  [rounds sync: 11.54, 11.61, 11.59]
+  +oproj_a2_16     synced=12.165 ms (+0.584)  pipelined=11.702 ms (+0.513)  [rounds sync: 12.14, 12.18, 12.18]
+  +oproj_a2_32     synced=12.521 ms (+0.940)  pipelined=12.029 ms (+0.839)  [rounds sync: 12.54, 12.51, 12.51]
+  +layer0          synced=11.520 ms (-0.060)  pipelined=11.149 ms (-0.040)  [rounds sync: 11.53, 11.49, 11.55]
+  +k2g             synced=12.034 ms (+0.453)  pipelined=11.582 ms (+0.393)  [rounds sync: 12.00, 12.06, 12.04]
+  +lmhead_a2       synced=11.608 ms (+0.027)  pipelined=11.185 ms (-0.004)  [rounds sync: 11.60, 11.60, 11.63]
+  +gqa_mat         synced=15.731 ms (+4.150)  pipelined=15.096 ms (+3.907)  [rounds sync: 15.69, 15.70, 15.80]
+  +all_kernels     synced=16.749 ms (+5.168)  pipelined=16.141 ms (+4.952)  [rounds sync: 16.73, 16.72, 16.80]
+  +all+early2      synced=16.909 ms (+5.329)  pipelined=13.008 ms (+1.818)  [rounds sync: 17.04, 16.83, 16.86]
+
+--- ctx=1024, ROWS=4 ---
+  base             synced=13.040 ms (+0.000)  pipelined=12.658 ms (+0.000)  [rounds sync: 13.05, 13.04, 13.03]
+  +oproj_a2_16     synced=13.275 ms (+0.235)  pipelined=12.837 ms (+0.179)  [rounds sync: 13.27, 13.26, 13.30]
+  +oproj_a2_32     synced=13.587 ms (+0.547)  pipelined=13.128 ms (+0.470)  [rounds sync: 13.58, 13.58, 13.60]
+  +layer0          synced=12.973 ms (-0.068)  pipelined=12.622 ms (-0.037)  [rounds sync: 12.97, 12.98, 12.96]
+  +k2g             synced=13.441 ms (+0.401)  pipelined=13.019 ms (+0.360)  [rounds sync: 13.43, 13.47, 13.43]
+  +lmhead_a2       synced=13.050 ms (+0.009)  pipelined=12.659 ms (+0.001)  [rounds sync: 13.05, 13.04, 13.06]
+  +gqa_mat         synced=17.137 ms (+4.097)  pipelined=16.544 ms (+3.885)  [rounds sync: 17.14, 17.11, 17.16]
+  +all_kernels     synced=17.727 ms (+4.687)  pipelined=17.138 ms (+4.480)  [rounds sync: 17.73, 17.72, 17.73]
+  +all+early2      synced=17.838 ms (+4.797)  pipelined=14.230 ms (+1.572)  [rounds sync: 17.82, 17.85, 17.84]
+
+--- ctx=1024, ROWS=2 ---
+  base             synced=10.389 ms (+0.000)  pipelined= 9.903 ms (+0.000)  [rounds sync: 10.33, 10.42, 10.42]
+  +oproj_a2_16     synced=10.684 ms (+0.295)  pipelined=10.187 ms (+0.284)  [rounds sync: 10.67, 10.68, 10.70]
+  +oproj_a2_32     synced=10.998 ms (+0.609)  pipelined=10.488 ms (+0.585)  [rounds sync: 11.00, 10.99, 11.01]
+  +layer0          synced=10.358 ms (-0.031)  pipelined= 9.871 ms (-0.032)  [rounds sync: 10.34, 10.36, 10.37]
+  +k2g             synced=10.592 ms (+0.202)  pipelined=10.080 ms (+0.177)  [rounds sync: 10.54, 10.62, 10.62]
+  +lmhead_a2       synced=10.403 ms (+0.014)  pipelined= 9.908 ms (+0.005)  [rounds sync: 10.41, 10.40, 10.40]
+  +gqa_mat         synced=14.522 ms (+4.133)  pipelined=13.866 ms (+3.963)  [rounds sync: 14.53, 14.51, 14.53]
+  +all_kernels     synced=15.010 ms (+4.621)  pipelined=14.380 ms (+4.476)  [rounds sync: 15.01, 15.00, 15.02]
+  +all+early2      synced=15.122 ms (+4.733)  pipelined=11.654 ms (+1.751)  [rounds sync: 15.12, 15.11, 15.13]
+
+=== 3. Interleaved In-Model Block Benchmarks @ ctx=11264 (3 rounds x 25 blocks) ===
+
+--- ctx=11264, ROWS=3 ---
+  base_11k         synced=12.294 ms (+0.000)  pipelined=12.191 ms (+0.000)  [rounds sync: 12.26, 12.31, 12.31]
+  +vattn_nomask    synced=13.008 ms (+0.714)  pipelined=13.171 ms (+0.980)  [rounds sync: 13.00, 13.00, 13.03]
+  +gqa_mat_11k     synced=16.410 ms (+4.116)  pipelined=16.616 ms (+4.424)  [rounds sync: 16.36, 16.45, 16.42]
+  +all_11k         synced=18.045 ms (+5.751)  pipelined=17.554 ms (+5.362)  [rounds sync: 17.99, 18.05, 18.09]
+  +all_11k+e2      synced=18.152 ms (+5.858)  pipelined=14.358 ms (+2.166)  [rounds sync: 18.11, 18.17, 18.18]
+
+--- ctx=11264, ROWS=4 ---
+  base_11k         synced=13.927 ms (+0.000)  pipelined=13.692 ms (+0.000)  [rounds sync: 13.91, 13.94, 13.93]
+  +vattn_nomask    synced=14.677 ms (+0.749)  pipelined=14.521 ms (+0.829)  [rounds sync: 14.68, 14.69, 14.66]
+  +gqa_mat_11k     synced=18.027 ms (+4.099)  pipelined=17.666 ms (+3.974)  [rounds sync: 18.03, 18.01, 18.04]
+  +all_11k         synced=19.359 ms (+5.431)  pipelined=19.113 ms (+5.421)  [rounds sync: 19.38, 19.34, 19.36]
+  +all_11k+e2      synced=19.479 ms (+5.552)  pipelined=15.968 ms (+2.276)  [rounds sync: 19.50, 19.45, 19.48]

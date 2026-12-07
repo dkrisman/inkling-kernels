@@ -1,0 +1,651 @@
+diff --git a/attnfuse.py b/attnfuse.py
+index c84a903..5f42e9f 100644
+--- a/attnfuse.py
++++ b/attnfuse.py
+@@ -28,6 +28,8 @@ import mlx.core as mx
+ import preproj
+ 
+ _BTG = preproj._BTG
++_EPI2_SP = int(os.environ.get("INKLING_ATTNFUSE_EPI2_SP", "0"))   # >0: parallel row-shared seg 3 splits (2, 4, 8)
++_EPI2_TG = int(os.environ.get("INKLING_ATTNFUSE_EPI2_TG", str(_BTG)))
+ _ATTN = os.environ.get("INKLING_ATTNFUSE_ATTN", "sdpa")   # sdpa | gqa (gqattn.py) | omlx (oMLX sdpa_decode)
+ HOST_DIET = os.environ.get("INKLING_HOST_DIET", "0") == "1"
+ ENABLED = True
+@@ -86,14 +88,14 @@ _SRC = """
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+ 
+     if (seg == 1 || seg == 2) {
+-        if (tid < D) {
+-            uint ch = unit * D + tid;
++        for (uint d_i = tid; d_i < D; d_i += TG) {
++            uint ch = unit * D + d_i;
+             const device bfloat* cw = ((seg == 1) ? kconv : vconv) + ch * KC;
+             const device float* st = (seg == 1) ? kst : vst;
+             device float* xp = (seg == 1) ? kxp : vxp;
+             float win[KC - 1 + L];
+             for (int j = 0; j < KC - 1; ++j) { win[j] = st[j * DKV + ch]; xp[j * DKV + ch] = win[j]; }
+-            for (uint l = 0; l < L; ++l) { win[KC - 1 + l] = ys[l][tid]; xp[(KC - 1 + l) * DKV + ch] = win[KC - 1 + l]; }
++            for (uint l = 0; l < L; ++l) { win[KC - 1 + l] = ys[l][d_i]; xp[(KC - 1 + l) * DKV + ch] = win[KC - 1 + l]; }
+             for (uint l = 0; l < L; ++l) {
+                 float a = float(cw[0]) * win[l];
+                 for (int j = 1; j < KC; ++j) {
+@@ -104,7 +106,7 @@ _SRC = """
+                 const float conv = float(bfloat(a));
+                 const float res = conv + win[KC - 1 + l];
+                 const float o = res * cscale;
+-                ys[l][tid] = float(bfloat(o));
++                ys[l][d_i] = float(bfloat(o));
+             }
+         }
+         threadgroup_barrier(mem_flags::mem_threadgroup);
+@@ -158,6 +160,120 @@ _SRC = """
+     }
+ """
+ 
++_SRC_SP = """
++    // Kernel B' (parallel seg 3): SPLITS threadgroups per r-head, distance-major row-shared rel_proj.
++    constexpr uint NSG = TG / 32;
++    const int S = prm[0], first = prm[1], nold = prm[2], cap = prm[3];
++    uint tg = threadgroup_position_in_grid.x;
++    uint tid = thread_position_in_threadgroup.x;
++    uint lane = thread_index_in_simdgroup;
++    uint sg = simdgroup_index_in_threadgroup;
++    int seg; uint unit; uint row0; uint sp = 0;
++    if (tg < HQ)              { seg = 0; unit = tg;              row0 = unit * D; }
++    else if (tg < HQ + HKV)   { seg = 1; unit = tg - HQ;         row0 = C0 + unit * D; }
++    else if (tg < HQ + 2*HKV) { seg = 2; unit = tg - HQ - HKV;   row0 = C1 + unit * D; }
++    else {
++        seg = 3;
++        uint ridx = tg - HQ - 2 * HKV;
++        unit = ridx / SPLITS;
++        sp = ridx % SPLITS;
++        row0 = C2 + unit * DR;
++    }
++    const float qk_clip = consts[0], r_clip = consts[1], cscale = consts[2];
++
++    threadgroup float ys[L][D];
++    uint n = (seg == 3) ? DR : D;
++    for (uint l = 0; l < L; ++l)
++        for (uint i = tid; i < n; i += TG) ys[l][i] = float(y[(size_t)l * NROWS + row0 + i]);
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++
++    if (seg == 1 || seg == 2) {
++        for (uint d_i = tid; d_i < D; d_i += TG) {
++            uint ch = unit * D + d_i;
++            const device bfloat* cw = ((seg == 1) ? kconv : vconv) + ch * KC;
++            const device float* st = (seg == 1) ? kst : vst;
++            device float* xp = (seg == 1) ? kxp : vxp;
++            float win[KC - 1 + L];
++            for (int j = 0; j < KC - 1; ++j) { win[j] = st[j * DKV + ch]; xp[j * DKV + ch] = win[j]; }
++            for (uint l = 0; l < L; ++l) { win[KC - 1 + l] = ys[l][d_i]; xp[(KC - 1 + l) * DKV + ch] = win[KC - 1 + l]; }
++            for (uint l = 0; l < L; ++l) {
++                float a = float(cw[0]) * win[l];
++                for (int j = 1; j < KC; ++j) {
++                    const float tap = float(cw[j]);
++                    const float term = tap * win[l + j];
++                    a = a + term;
++                }
++                const float conv = float(bfloat(a));
++                const float res = conv + win[KC - 1 + l];
++                const float o = res * cscale;
++                ys[l][d_i] = float(bfloat(o));
++            }
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++    }
++    threadgroup bfloat rq[L][DR];
++    for (uint l = sg; l < L; l += NSG) {
++        float ssum = 0.0f;
++        float vals[D / 32];
++        for (uint k = 0; k < D / 32; ++k) {
++            uint i = lane + 32 * k;
++            float x = 0.0f;
++            if (i < n) {
++                x = ys[l][i];
++                if (seg == 0) x *= float(qscale[unit * D + i]);
++                if (seg == 3) x *= float(rscale[unit * DR + i]);
++            }
++            vals[k] = x;
++            ssum += x * x;
++        }
++        ssum = simd_sum(ssum);
++        float f;
++        if (seg == 2) f = metal::precise::rsqrt(ssum / D + 1e-6f);
++        else          f = min(((seg == 3) ? r_clip : qk_clip) / (metal::precise::sqrt(ssum) + 1e-6f), 1.0f);
++        device bfloat* kvw = (device bfloat*)((seg == 1) ? kbuf : vbuf);
++        for (uint k = 0; k < D / 32; ++k) {
++            uint i = lane + 32 * k;
++            if (i >= n) continue;
++            bfloat o = bfloat(vals[k] * f);
++            if (seg == 0) qo[((size_t)unit * L + l) * D + i] = o;
++            else if (seg == 3) rq[l][i] = o;
++            else kvw[((size_t)unit * cap + nold + l) * D + i] = o;
++        }
++    }
++    if (seg != 3) return;
++    if (sp == 0 && tid < L) so[unit * L + tid] = y[(size_t)tid * NROWS + C4 + unit];
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    // 1. In-range distances dist in [0, min(R, S)): share relp loads across all L rows
++    const int max_d = min(int(R), S);
++    for (int dist = int(sp * TG + tid); dist < max_d; dist += int(SPLITS * TG)) {
++        float a[L];
++        for (uint l = 0; l < L; ++l) a[l] = 0.0f;
++        for (uint i = 0; i < DR; ++i) {
++            const float rv = float(relp[i * R + dist]);
++            for (uint l = 0; l < L; ++l) a[l] += float(rq[l][i]) * rv;
++        }
++        for (uint l = 0; l < L; ++l) {
++            const int j = S - int(L) + int(l) - dist;
++            if (j >= 0) mask[((size_t)unit * L + l) * S + j] = bfloat(a[l]);
++        }
++    }
++    // 2. Causal upper triangle (dist < 0: j > S - L + l)
++    if (sp == 0 && tid < L) {
++        const uint l = tid;
++        device bfloat* mrow = mask + ((size_t)unit * L + l) * S;
++        for (int j = S - int(L) + int(l) + 1; j < S; ++j) mrow[j] = bfloat(-INFINITY);
++    }
++    // 3. Far keys (dist >= R, only when S > R; j < S - R)
++    const int far_end = S - int(R);
++    for (int j = int(sp * TG + tid); j < far_end; j += int(SPLITS * TG)) {
++        for (uint l = 0; l < L; ++l) {
++            const int dist = S - int(L) + int(l) - j;
++            if (dist >= int(R))
++                mask[((size_t)unit * L + l) * S + j] = (dist >= int(W)) ? bfloat(-INFINITY) : bfloat(0.0f);
++        }
++    }
++"""
++
+ _epi = mx.fast.metal_kernel(
+     name="inkling_sliding_epilogue_sdpa",
+     input_names=["y", "kconv", "vconv", "kst", "vst", "qscale", "rscale", "relp", "consts",
+@@ -165,6 +281,13 @@ _epi = mx.fast.metal_kernel(
+     output_names=["qo", "so", "mask", "kxp", "vxp"],
+     source=_SRC,
+ )
++_epi_sp = mx.fast.metal_kernel(
++    name="inkling_sliding_epilogue_sdpa_sp",
++    input_names=["y", "kconv", "vconv", "kst", "vst", "qscale", "rscale", "relp", "consts",
++                 "kbuf", "vbuf", "prm"],
++    output_names=["qo", "so", "mask", "kxp", "vxp"],
++    source=_SRC_SP,
++)
+ 
+ 
+ def _window(self, cache, length, dtype):
+@@ -224,23 +347,43 @@ def _call(self, h, blocks, cache=None, bank=None, tau=None):
+                     S = nold + length - first
+                     vb = buffer.values
+                     prm = mx.array([S, first, nold, cap], dtype=mx.int32)
+-                    tpl = tpl_cache.get(length)
+-                    if tpl is None:
+-                        tpl = [("L", length), ("NROWS", nrows), ("TG", _BTG), ("C0", c0), ("C1", c1), ("C2", c2),
+-                               ("C4", c4), ("D", d), ("HQ", hq), ("HKV", hkv), ("DR", dr), ("R", rel_ext),
+-                               ("W", win_sz), ("DKV", dkv), ("KC", conv_k)]
+-                        tpl_cache[length] = tpl
+                     hql = hq * length
+-                    qo, so, mask, kxp, vxp = _epi(
+-                        inputs=[y, k_conv, v_conv, s0, s1, q_scale, r_scale, rel_proj,
+-                                pp_consts, kb, vb, prm],
+-                        template=tpl,
+-                        grid=(grid_x, 1, 1),
+-                        threadgroup=(_BTG, 1, 1),
+-                        output_shapes=[(1, hql, 1, d), (hql,), (1, hql, 1, S),
+-                                       (b, conv_k_m1 + length, dkv), (b, conv_k_m1 + length, dkv)],
+-                        output_dtypes=[mx.bfloat16, mx.bfloat16, mx.bfloat16, mx.float32, mx.float32],
+-                    )
++                    if _EPI2_SP > 0:
++                        tg_sp = _EPI2_TG
++                        tkey = (length, _EPI2_SP, tg_sp)
++                        tpl = tpl_cache.get(tkey)
++                        if tpl is None:
++                            tpl = [("L", length), ("NROWS", nrows), ("TG", tg_sp), ("C0", c0), ("C1", c1), ("C2", c2),
++                                   ("C4", c4), ("D", d), ("HQ", hq), ("HKV", hkv), ("DR", dr), ("R", rel_ext),
++                                   ("W", win_sz), ("DKV", dkv), ("KC", conv_k), ("SPLITS", _EPI2_SP)]
++                            tpl_cache[tkey] = tpl
++                        qo, so, mask, kxp, vxp = _epi_sp(
++                            inputs=[y, k_conv, v_conv, s0, s1, q_scale, r_scale, rel_proj,
++                                    pp_consts, kb, vb, prm],
++                            template=tpl,
++                            grid=((hq + 2 * hkv + hq * _EPI2_SP) * tg_sp, 1, 1),
++                            threadgroup=(tg_sp, 1, 1),
++                            output_shapes=[(1, hql, 1, d), (hql,), (1, hql, 1, S),
++                                           (b, conv_k_m1 + length, dkv), (b, conv_k_m1 + length, dkv)],
++                            output_dtypes=[mx.bfloat16, mx.bfloat16, mx.bfloat16, mx.float32, mx.float32],
++                        )
++                    else:
++                        tpl = tpl_cache.get(length)
++                        if tpl is None:
++                            tpl = [("L", length), ("NROWS", nrows), ("TG", _BTG), ("C0", c0), ("C1", c1), ("C2", c2),
++                                   ("C4", c4), ("D", d), ("HQ", hq), ("HKV", hkv), ("DR", dr), ("R", rel_ext),
++                                   ("W", win_sz), ("DKV", dkv), ("KC", conv_k)]
++                            tpl_cache[length] = tpl
++                        qo, so, mask, kxp, vxp = _epi(
++                            inputs=[y, k_conv, v_conv, s0, s1, q_scale, r_scale, rel_proj,
++                                    pp_consts, kb, vb, prm],
++                            template=tpl,
++                            grid=(grid_x, 1, 1),
++                            threadgroup=(_BTG, 1, 1),
++                            output_shapes=[(1, hql, 1, d), (hql,), (1, hql, 1, S),
++                                           (b, conv_k_m1 + length, dkv), (b, conv_k_m1 + length, dkv)],
++                            output_dtypes=[mx.bfloat16, mx.bfloat16, mx.bfloat16, mx.float32, mx.float32],
++                        )
+                     c_list[0] = c_list[1] = buffer.view = None
+                     nnew = nold + length
+                     buffer.n = nnew
+@@ -308,18 +451,33 @@ def _call(self, h, blocks, cache=None, bank=None, tau=None):
+     S = nold + length - first
+     kb, vb = buffer.keys, buffer.values
+     prm = mx.array([S, first, nold, cap], dtype=mx.int32)
+-    qo, so, mask, kxp, vxp = _epi(
+-        inputs=[y, a.k_conv, a.v_conv, states[0], states[1], a.q_scale, a.r_scale, a.rel_proj,
+-                self._preproj_consts, kb, vb, prm],
+-        template=[("L", length), ("NROWS", nrows), ("TG", _BTG), ("C0", c0), ("C1", c1), ("C2", c2),
+-                  ("C4", c4), ("D", d), ("HQ", hq), ("HKV", hkv), ("DR", dr), ("R", a.rel_extent),
+-                  ("W", a.window), ("DKV", dkv), ("KC", a.conv_k)],
+-        grid=((2 * hq + 2 * hkv) * _BTG, 1, 1),
+-        threadgroup=(_BTG, 1, 1),
+-        output_shapes=[(1, hq * length, 1, d), (hq * length,), (1, hq * length, 1, S),
+-                       (b, a.conv_k - 1 + length, dkv), (b, a.conv_k - 1 + length, dkv)],
+-        output_dtypes=[h.dtype, h.dtype, h.dtype, mx.float32, mx.float32],
+-    )
++    if _EPI2_SP > 0:
++        tg_sp = _EPI2_TG
++        qo, so, mask, kxp, vxp = _epi_sp(
++            inputs=[y, a.k_conv, a.v_conv, states[0], states[1], a.q_scale, a.r_scale, a.rel_proj,
++                    self._preproj_consts, kb, vb, prm],
++            template=[("L", length), ("NROWS", nrows), ("TG", tg_sp), ("C0", c0), ("C1", c1), ("C2", c2),
++                      ("C4", c4), ("D", d), ("HQ", hq), ("HKV", hkv), ("DR", dr), ("R", a.rel_extent),
++                      ("W", a.window), ("DKV", dkv), ("KC", a.conv_k), ("SPLITS", _EPI2_SP)],
++            grid=((hq + 2 * hkv + hq * _EPI2_SP) * tg_sp, 1, 1),
++            threadgroup=(tg_sp, 1, 1),
++            output_shapes=[(1, hq * length, 1, d), (hq * length,), (1, hq * length, 1, S),
++                           (b, a.conv_k - 1 + length, dkv), (b, a.conv_k - 1 + length, dkv)],
++            output_dtypes=[h.dtype, h.dtype, h.dtype, mx.float32, mx.float32],
++        )
++    else:
++        qo, so, mask, kxp, vxp = _epi(
++            inputs=[y, a.k_conv, a.v_conv, states[0], states[1], a.q_scale, a.r_scale, a.rel_proj,
++                    self._preproj_consts, kb, vb, prm],
++            template=[("L", length), ("NROWS", nrows), ("TG", _BTG), ("C0", c0), ("C1", c1), ("C2", c2),
++                      ("C4", c4), ("D", d), ("HQ", hq), ("HKV", hkv), ("DR", dr), ("R", a.rel_extent),
++                      ("W", a.window), ("DKV", dkv), ("KC", a.conv_k)],
++            grid=((2 * hq + 2 * hkv) * _BTG, 1, 1),
++            threadgroup=(_BTG, 1, 1),
++            output_shapes=[(1, hq * length, 1, d), (hq * length,), (1, hq * length, 1, S),
++                           (b, a.conv_k - 1 + length, dkv), (b, a.conv_k - 1 + length, dkv)],
++            output_dtypes=[h.dtype, h.dtype, h.dtype, mx.float32, mx.float32],
++        )
+     # the window append happened inside the kernel: publish the new extent, and make
+     # everything that reads the state (or the buffers) wait for it
+     state.cache[windows.KEYS] = state.cache[windows.VALUES] = buffer.view = None
+diff --git a/loopmix.py b/loopmix.py
+index bc23d23..36ffb86 100644
+--- a/loopmix.py
++++ b/loopmix.py
+@@ -313,13 +313,17 @@ _UPST_SOURCE = """
+     size_t o = (size_t)nr * H + c;
+     out[o] = (1.0f - metal::precise::tanh(f)) * x[o] + metal::precise::tanh(g) * m[(size_t)nr * MS + c];
+ """
++_LM_FASTMATH = os.environ.get("INKLING_LOOPMIX_FASTMATH", "0") == "1"
+ _ups_kernel = None
+ if _UPS:
++    _ups_src = _UPSX_SOURCE if _UPS_MODE == "x" else _UPST_SOURCE
++    if _LM_FASTMATH:
++        _ups_src = _ups_src.replace("metal::precise::tanh(", "metal::fast::tanh(")
+     _ups_kernel = mx.fast.metal_kernel(
+-        name=f"inkling_loopmix_ups_{_UPS_MODE}",
++        name=f"inkling_loopmix_ups_{_UPS_MODE}" + ("_fm" if _LM_FASTMATH else ""),
+         input_names=["low", "gain_forget", "x", "m"],
+         output_names=["out"],
+-        source=_UPSX_SOURCE if _UPS_MODE == "x" else _UPST_SOURCE,
++        source=_ups_src,
+     )
+ 
+ 
+diff --git a/moe.py b/moe.py
+index ce7c71c..1f48a63 100644
+--- a/moe.py
++++ b/moe.py
+@@ -695,6 +695,169 @@ _k1g = mx.fast.metal_kernel(
+     source=_K1G_SOURCE,
+     header=_HEADER + "#define K1G_PROBE %d\n" % int(os.environ.get("INKLING_MOE_K1G_PROBE", "0")),
+ )
++
++# K1G_V2 (INKLING_MOE_K1G_V2=1, wave gamma NEON): bit-identical K1G with simd_ballot leader election,
++# direct FP32 E4M3*16384 scale bit-trick, 19-op masked-shift FP4 decode, inlined single-row (nr==1)
++# fast path (zero hg[4]/hu[4] register array on the 4th row's new experts), and adaptive TG (64 at
++# ROWS >= 4, 128 below). Optional INKLING_MOE_K1G_FASTMATH=1 swaps precise::exp/tanh for fast::.
++_V2_HDR = """
++inline void dec_fp4_19(uint32_t qw, thread uint32_t h[4]) {
++    h[0] = ((qw & 0x00070007u) << 9) | ((qw & 0x00080008u) << 12);
++    h[1] = ((qw & 0x00700070u) << 5) | ((qw & 0x00800080u) << 8);
++    h[2] = ((qw & 0x07000700u) << 1) | ((qw & 0x08000800u) << 4);
++    h[3] = ((qw & 0x70007000u) >> 3) | (qw & 0x80008000u);
++}
++inline float2 dec_pair(uint32_t qw, int j) {
++    if (j == 0) return float2(as_type<half2>(((qw & 0x00070007u) << 9) | ((qw & 0x00080008u) << 12)));
++    if (j == 1) return float2(as_type<half2>(((qw & 0x00700070u) << 5) | ((qw & 0x00800080u) << 8)));
++    if (j == 2) return float2(as_type<half2>(((qw & 0x07000700u) << 1) | ((qw & 0x08000800u) << 4)));
++    return float2(as_type<half2>(((qw & 0x70007000u) >> 3) | (qw & 0x80008000u)));
++}
++inline float sc_fp32_16384(uint8_t b) {
++    return as_type<float>((uint(b) << 20) + 0x43000000u);
++}
++"""
++K1G_V2 = os.environ.get("INKLING_MOE_K1G_V2", "0") == "1"
++K1G_FASTMATH = os.environ.get("INKLING_MOE_K1G_FASTMATH", "0") == "1"
++K1G_V2_TG = int(os.environ.get("INKLING_MOE_K1G_TG", "128"))
++K1G_V2_TG4 = int(os.environ.get("INKLING_MOE_K1G_TG4", "64"))
++_k1g_v2 = None
++if K1G_V2:
++    _swi = (
++        "            float gcap = caps[0], ucap = caps[1];\n"
++        "            float sig = 1.0f / (1.0f + metal::fast::exp(-gb));\n"
++        "            float o = metal::fast::tanh(gb * (1.0f / gcap)) * gcap * sig * (metal::fast::tanh(ub * (1.0f / ucap)) * ucap);\n"
++    ) if K1G_FASTMATH else (
++        "            float gcap = caps[0], ucap = caps[1];\n"
++        "            float sig = 1.0f / (1.0f + metal::precise::exp(-gb));\n"
++        "            float o = metal::precise::tanh(gb / gcap) * gcap * sig * (metal::precise::tanh(ub / ucap) * ucap);\n"
++    )
++    _K1G_V2_SRC = f"""
++    constexpr uint TOTAL = ROWS * K * I;
++    constexpr uint S = ROWS * K;
++    constexpr uint NONE = 0xFFFFu;
++    const uint lane = thread_index_in_simdgroup;
++    const uint gsg = threadgroup_position_in_grid.x * (TG / 32) + simdgroup_index_in_threadgroup;
++    if (gsg >= TOTAL) return;
++    const uint i = gsg % I;
++    const uint rk = gsg / I;
++    const uint e = inds[rk];
++    const bool hit = lane < S && inds[min(lane, S - 1)] == e;
++    const uint mask = uint(simd_vote::vote_t(simd_ballot(hit)));
++    if (ctz(mask) != rk) return;
++    const size_t rg = (size_t)e * 2 * I + 2 * i;
++    const device uint32_t* wg = w + rg * (H / 8);
++    const device uint32_t* wu = wg + H / 8;
++    const device uint8_t* sg8 = s8 + rg * (H / 16);
++    const device uint8_t* su8 = sg8 + H / 16;
++    if ((mask & (mask - 1u)) == 0u) {{
++        const uint q0 = rk >> 3;
++        float cg0 = 0.0f, cu0 = 0.0f;
++        const device T* xbase = x + (size_t)q0 * H;
++        for (uint v = lane; v < H / 8; v += 32) {{
++            const uint32_t qg = wg[v], qu = wu[v];
++            const device T* xp = xbase + v * 8;
++            if (MODE == 0) {{
++                const float sgv = sc_fp32_16384(sg8[v >> 1]);
++                const float suv = sc_fp32_16384(su8[v >> 1]);
++                float ag = 0.0f, au = 0.0f;
++                for (int j = 0; j < 4; ++j) {{
++                    const float xa = float(xp[j]), xb = float(xp[j + 4]);
++                    const float2 vg = dec_pair(qg, j);
++                    const float2 vu = dec_pair(qu, j);
++                    ag += xa * vg.x + xb * vg.y;
++                    au += xa * vu.x + xb * vu.y;
++                }}
++                cg0 += ag * sgv;
++                cu0 += au * suv;
++            }} else {{
++                const size_t gi = rg * (H / 64) + (v >> 3);
++                const float sgv = float(sb[gi]), bgv = float(bb[gi]);
++                const float suv = float(sb[gi + H / 64]), buv = float(bb[gi + H / 64]);
++                float ag = 0.0f, au = 0.0f, sx = 0.0f;
++                for (int j = 0; j < 4; ++j) {{
++                    const float xa = float(xp[j]), xb = float(xp[j + 4]);
++                    const float2 vg = float2(as_type<half2>(((qg >> (4 * j)) & 0x000F000Fu) | 0x64006400u)) - 1024.0f;
++                    const float2 vu = float2(as_type<half2>(((qu >> (4 * j)) & 0x000F000Fu) | 0x64006400u)) - 1024.0f;
++                    ag += xa * vg.x + xb * vg.y; au += xa * vu.x + xb * vu.y; sx += xa + xb;
++                }}
++                cg0 += sgv * ag + bgv * sx; cu0 += suv * au + buv * sx;
++            }}
++        }}
++        const float g = simd_sum(cg0), u = simd_sum(cu0);
++        if (lane == 0) {{
++            float gb = float(T(g)), ub = float(T(u));
++            if (MODE == 0) {{
++                float s = float(T(gscale[e] * (1.0f / 2688.0f)));
++                gb = float(T(gb * s)); ub = float(T(ub * s));
++            }}
++{_swi}
++            act[(size_t)rk * I + i] = T(o);
++        }}
++        return;
++    }}
++    float cg[ROWS], cu[ROWS];
++    for (uint q = 0; q < ROWS; ++q) {{ cg[q] = 0.0f; cu[q] = 0.0f; }}
++    for (uint v = lane; v < H / 8; v += 32) {{
++        const uint32_t qg = wg[v], qu = wu[v];
++        float sgv, suv, bgv = 0.0f, buv = 0.0f;
++        uint32_t hg[4], hu[4];
++        if (MODE == 0) {{
++            sgv = sc_fp32_16384(sg8[v >> 1]);
++            suv = sc_fp32_16384(su8[v >> 1]);
++            dec_fp4_19(qg, hg); dec_fp4_19(qu, hu);
++        }} else {{
++            const size_t gi = rg * (H / 64) + (v >> 3);
++            sgv = float(sb[gi]); bgv = float(bb[gi]);
++            suv = float(sb[gi + H / 64]); buv = float(bb[gi + H / 64]);
++            for (int j = 0; j < 4; ++j) {{
++                hg[j] = ((qg >> (4 * j)) & 0x000F000Fu) | 0x64006400u;
++                hu[j] = ((qu >> (4 * j)) & 0x000F000Fu) | 0x64006400u;
++            }}
++        }}
++        for (uint q = 0; q < ROWS; ++q) {{
++            if ((mask >> (q * 8)) & 0xFFu) {{
++                const device T* xp = x + (size_t)q * H + v * 8;
++                float ag = 0.0f, au = 0.0f, sx = 0.0f;
++                for (int j = 0; j < 4; ++j) {{
++                    const float xa = float(xp[j]), xb = float(xp[j + 4]);
++                    float2 vg = float2(as_type<half2>(hg[j])), vu = float2(as_type<half2>(hu[j]));
++                    if (MODE != 0) {{ vg = vg - 1024.0f; vu = vu - 1024.0f; }}
++                    ag += xa * vg.x + xb * vg.y;
++                    au += xa * vu.x + xb * vu.y;
++                    if (MODE != 0) sx += xa + xb;
++                }}
++                if (MODE == 0) {{ cg[q] += ag * sgv; cu[q] += au * suv; }}
++                else {{ cg[q] += sgv * ag + bgv * sx; cu[q] += suv * au + buv * sx; }}
++            }}
++        }}
++    }}
++    float gk = 0.0f, uk = 0.0f;
++    uint sk = NONE;
++    for (uint q = 0; q < ROWS; ++q) {{
++        const uint mb = (mask >> (q * 8)) & 0xFFu;
++        if (mb) {{
++            const float g = simd_sum(cg[q]), u = simd_sum(cu[q]);
++            if (lane == q) {{ gk = g; uk = u; sk = q * 8 + ctz(mb); }}
++        }}
++    }}
++    if (sk != NONE) {{
++        float gb = float(T(gk)), ub = float(T(uk));
++        if (MODE == 0) {{
++            float s = float(T(gscale[e] * (1.0f / 2688.0f)));
++            gb = float(T(gb * s)); ub = float(T(ub * s));
++        }}
++{_swi}
++        act[(size_t)sk * I + i] = T(o);
++    }}
++"""
++    _k1g_v2 = mx.fast.metal_kernel(
++        name="inkling_moe_w13_swiglu_gv2" + ("_fm" if K1G_FASTMATH else ""),
++        input_names=["x", "inds", "w", "s8", "sb", "bb", "gscale", "caps"],
++        output_names=["act"],
++        source=_K1G_V2_SRC,
++        header=_HEADER + _V2_HDR,
++    )
+ # INKLING_MOE_SCH=1 (E37): NVFP4 scales pre-decoded once to FP16 (the same half the bit trick makes,
+ # so bit-identical) for K1G and K2E: no decode in the loop, twice the scale bytes. Off unless set.
+ SCH = os.environ.get("INKLING_MOE_SCH", "0") == "1"
+@@ -791,13 +954,17 @@ def fused_experts(experts, x, inds, weights, stage=None):
+     plain = FP4_FAST and (experts.__dict__.get("_plain_scales") if mode1 == 0 else K1_AFFINE)
+     if K1G and plain and K1G <= rows and rows * k <= 32:
+         k1g_fn = _k1g
++        k1g_tg = K1N_TG
+         if _k1g_sch is not None and mode1 == 0:
+             k1g_fn, s8 = _k1g_sch, _scales_h(experts.w13, "_s16")
++        elif _k1g_v2 is not None and k == 8:
++            k1g_fn = _k1g_v2
++            k1g_tg = K1G_V2_TG4 if rows >= 4 else K1G_V2_TG
+         act = k1g_fn(
+             inputs=[xr, inds, experts.w13.weight, s8, sb, bb, gs, caps],
+-            template=[("T", dtype), ("MODE", mode1), ("H", h), ("I", i), ("K", k), ("ROWS", rows), ("TG", K1N_TG)],
+-            grid=(-(-sg * 32 // K1N_TG) * K1N_TG, 1, 1),
+-            threadgroup=(K1N_TG, 1, 1),
++            template=[("T", dtype), ("MODE", mode1), ("H", h), ("I", i), ("K", k), ("ROWS", rows), ("TG", k1g_tg)],
++            grid=(-(-sg * 32 // k1g_tg) * k1g_tg, 1, 1),
++            threadgroup=(k1g_tg, 1, 1),
+             output_shapes=[(rows, k, i)],
+             output_dtypes=[dtype],
+         )[0]
+@@ -1130,6 +1297,108 @@ if K2E_O and SCH:
+                                              output_names=["out", "xp"], source=_k2e_source(K2E_G, True, sch=True),
+                                              header=_HEADER)
+ 
++# K2E_V3 (INKLING_MOE_K2E_V3=1, wave gamma NEON): bit-identical 16-lane K2EH at ROWS >= 4 without
++# the LUT fill / initial 1024-thread barrier, direct FP32 E4M3*16384 scale bit-trick, inlined 19-op
++# dec_pair, shared xp loads across G=2 rows, and hoisted scale pointers.
++K2E_V3 = os.environ.get("INKLING_MOE_K2E_V3", "0") == "1"
++_k2e_half_v3 = None
++if K2E_O and K2E_HALF and K2E_V3 and K2E_G == 2:
++    _K2E_HALF_V3_SRC = """
++    constexpr uint NT = ROWS * K * 32;
++    constexpr int P = KC - 1;
++    threadgroup float zk[ROWS][K][O];
++    threadgroup float zs[ROWS][O];
++    threadgroup float cf[ROWS][K];
++    const uint tid = thread_position_in_threadgroup.x;
++    const uint lane = thread_index_in_simdgroup;
++    const uint hl = lane & 15, hs = lane >> 4;
++    const uint sg = simdgroup_index_in_threadgroup;
++    const uint r = sg / K;
++    const uint k = sg % K;
++    const uint o0 = threadgroup_position_in_grid.x * O;
++    const uint rk = r * K + k;
++    const uint e = inds[rk];
++    const device T* a = act + (size_t)rk * I;
++    if (lane == 0) {
++        float coef = rw[rk];
++        if (MODE == 0) coef *= gscale[e] * (1.0f / 2688.0f);
++        cf[r][k] = coef;
++    }
++    for (uint oi = 0; oi < O; oi += 4) {
++        const size_t row0 = (size_t)e * H + o0 + oi + hs * 2;
++        const size_t row1 = row0 + 1;
++        const device uint32_t* w0 = w + row0 * (I / 8);
++        const device uint32_t* w1 = w + row1 * (I / 8);
++        const device uint8_t* sp0 = s8 + row0 * (I / 16);
++        const device uint8_t* sp1 = s8 + row1 * (I / 16);
++        float c0 = 0.0f, c1 = 0.0f;
++        for (uint v = hl; v < I / 8; v += 16) {
++            const uint32_t q0 = w0[v], q1 = w1[v];
++            const device T* xp = a + v * 8;
++            if (MODE == 0) {
++                float a0 = 0.0f, a1 = 0.0f;
++                for (int jj = 0; jj < 4; ++jj) {
++                    const float xa = float(xp[jj]), xb = float(xp[jj + 4]);
++                    const float2 v0 = dec_pair(q0, jj), v1 = dec_pair(q1, jj);
++                    a0 += xa * v0.x + xb * v0.y;
++                    a1 += xa * v1.x + xb * v1.y;
++                }
++                c0 += a0 * sc_fp32_16384(sp0[v >> 1]);
++                c1 += a1 * sc_fp32_16384(sp1[v >> 1]);
++            } else {
++                const uint gi = v >> 3;
++                const float2 d0 = dot8_int4(xp, q0), d1 = dot8_int4(xp, q1);
++                c0 += float(sb[row0 * (I / 64) + gi]) * d0.x + float(bb[row0 * (I / 64) + gi]) * d0.y;
++                c1 += float(sb[row1 * (I / 64) + gi]) * d1.x + float(bb[row1 * (I / 64) + gi]) * d1.y;
++            }
++        }
++        { float z = c0; z += simd_shuffle_xor(z, 8); z += simd_shuffle_xor(z, 4);
++          z += simd_shuffle_xor(z, 2); z += simd_shuffle_xor(z, 1);
++          if (hl == 0) zk[r][k][oi + hs * 2] = float(T(z)); }
++        { float z = c1; z += simd_shuffle_xor(z, 8); z += simd_shuffle_xor(z, 4);
++          z += simd_shuffle_xor(z, 2); z += simd_shuffle_xor(z, 1);
++          if (hl == 0) zk[r][k][oi + hs * 2 + 1] = float(T(z)); }
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    if (tid < ROWS * O) {
++        const uint rr = tid / O, oo = tid % O;
++        float total = 0.0f;
++        for (uint kk = 0; kk < K; ++kk) total += zk[rr][kk][oo] * cf[rr][kk];
++        zs[rr][oo] = total;
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    if (tid >= (uint)(P + ROWS) * O) return;
++    const int y = int(tid / O);
++    const uint ci = tid % O;
++    const uint c = o0 + ci;
++    #define PADDED(i) ((i) < P ? float(state[(size_t)(i) * H + c]) : float(T(zs[(i) - P][ci])))
++    const float own = PADDED(y);
++    xp[(size_t)y * H + c] = own;
++    if (y < P) return;
++    const int t = y - P;
++    const device CW* wrow = cw + (size_t)c * KC;
++    float acc = float(wrow[0]) * PADDED(t);
++    for (int j = 1; j < KC; ++j) {
++        const float tap = float(wrow[j]);
++        const float term = tap * PADDED(t + j);
++        acc = acc + term;
++    }
++    const float conv = float(CW(acc));
++    const float res = conv + own;
++    const float ov = res * cscale[0];
++    float v = float(T(ov));
++    v = float(residual[(size_t)t * H + c]) + v;
++    out[(size_t)t * H + c] = T(v);
++    #undef PADDED
++"""
++    _k2e_half_v3 = mx.fast.metal_kernel(
++        name="inkling_moe_w2_sum_conv_em_hv3",
++        input_names=["act", "inds", "w", "s8", "sb", "bb", "gscale", "rw", "cw", "state", "residual", "cscale"],
++        output_names=["out", "xp"],
++        source=_K2E_HALF_V3_SRC,
++        header=_HEADER + _V2_HDR,
++    )
++
+ 
+ def _w2_i8(experts):
+     """The 8-bit copy of an NVFP4 w2 ([E, H, I / 4] uint32 words, 2 * E2M1 per byte in code order)."""
+@@ -1194,12 +1463,15 @@ def fused_experts_conv(experts, x, inds, weights, cw, state, cscale, residual):
+             and (kc - 1 + rows) * K2E_O <= rows * k * 32):
+         nt = rows * k * 32
+         k2e_fn = _k2e_half if use_half else _k2e
++        if (use_half and _k2e_half_v3 is not None and FP4_FAST
++                and (mode2 != 0 or experts.__dict__.get("_plain_scales"))):
++            k2e_fn = _k2e_half_v3
+         if K2E_W8 and _k2e_w8 is not None and mode2 == 0 and FP4_FAST:
+             k2e_fn = _k2e_half_w8 if use_half else _k2e_w8
+             ins[2] = _w2_i8(experts)
+         plain = bool(K2E_PLAIN and FP4_FAST and mode2 == 0 and experts.__dict__.get("_plain_scales"))
+         if _k2e_sch is not None and mode2 == 0 and FP4_FAST and experts.__dict__.get("_plain_scales") \
+-                and k2e_fn in (_k2e, _k2e_half):
++                and k2e_fn in (_k2e, _k2e_half, _k2e_half_v3):
+             k2e_fn = _k2e_half_sch if use_half else _k2e_sch
+             ins[3], plain = _scales_h(experts.w2, "_s16"), True
+         out, xp = k2e_fn(
+diff --git a/postmix.py b/postmix.py
+index ba1389c..d8144b6 100644
+--- a/postmix.py
++++ b/postmix.py
+@@ -555,6 +555,7 @@ _OP_SOURCE = """
+ _OP_TG = int(os.environ.get("INKLING_OPROJ_TG", "1024"))
+ _OP_RPS = int(os.environ.get("INKLING_OPROJ_RPS", "1"))
+ OPROJ = os.environ.get("INKLING_POSTMIX_OPROJ", "0") == "1"   # gate+o_proj kernel
++_OP_FASTMATH = os.environ.get("INKLING_OPROJ_FASTMATH", "0") == "1"
+ _OP_FAST_SOURCE = r"""
+     constexpr uint NSG = TG / 32;
+     const uint tg = threadgroup_position_in_grid.x;
+@@ -623,8 +624,10 @@ def gated_oproj(layer, out, gate):
+     c = p.weight.shape[0]
+     if _OP_RPS == 1 and d % 4 == 0:
+         if "op_fast" not in _K:
+-            _K["op_fast"] = mx.fast.metal_kernel(name="ik_postmix_oproj_fast", input_names=["att", "gate", "w", "ws", "wb"],
+-                                                 output_names=["out"], source=_OP_FAST_SOURCE, ensure_row_contiguous=False)
++            src = _OP_FAST_SOURCE.replace("metal::precise::exp(", "metal::fast::exp(") if _OP_FASTMATH else _OP_FAST_SOURCE
++            _K["op_fast"] = mx.fast.metal_kernel(name="ik_postmix_oproj_fast" + ("_fm" if _OP_FASTMATH else ""),
++                                                 input_names=["att", "gate", "w", "ws", "wb"],
++                                                 output_names=["out"], source=src, ensure_row_contiguous=False)
+         return _K["op_fast"](inputs=[out, gate, p.weight, p.scales, p.biases],
+                              template=[("L", L), ("IN", hq * d), ("C", c), ("D", d), ("TG", _OP_TG)],
+                              grid=(c // (_OP_TG // 32) * _OP_TG, 1, 1), threadgroup=(_OP_TG, 1, 1),

@@ -1,0 +1,13 @@
+cycles=18134 requests=40 five folds by request, mean of four chat prompt ratios
+code     cycles=3895 requests=10 match2=0.283 match4=0.093 structural_mass=0.448
+prose    cycles=4605 requests=10 match2=0.214 match4=0.038 structural_mass=0.313
+explain  cycles=4734 requests=10 match2=0.162 match4=0.020 structural_mass=0.297
+longctx  cycles=4900 requests=10 match2=0.326 match4=0.084 structural_mass=0.352
+vary decision at draft 2; other threshold stays live
+threshold   vs live +0.000% [+0.000,+0.000] vs threshold control +0.000% [+0.000,+0.000] code +0.000 prose +0.000 explain +0.000 longctx +0.000; picks [(2.8, 0, 0), (2.8, 0, 0), (2.8, 0, 0), (2.8, 0, 0), (2.8, 0, 0)]
+structural  vs live -0.036% [-0.074,-0.000] vs threshold control -0.036% [-0.074,-0.000] code -0.018 prose -0.024 explain -0.036 longctx -0.067; picks [(2.8, -0.25, 0), (2.8, -0.5, 0), (2.8, 0, 0), (2.8, -0.25, 0), (2.8, -0.5, 0)]
+copy        vs live -0.023% [-0.045,-0.002] vs threshold control -0.023% [-0.045,-0.002] code -0.052 prose +0.022 explain -0.040 longctx -0.023; picks [(2.8, 0.25, 1), (3.05, 0.5, 0), (2.8, 0.5, 1), (2.8, 0.5, 1), (3.05, 0.5, 0)]
+vary decision at draft 3; other threshold stays live
+threshold   vs live +0.092% [+0.008,+0.174] vs threshold control +0.000% [+0.000,+0.000] code -0.080 prose +0.473 explain -0.041 longctx +0.016; picks [(2.5, 0, 0), (2.5, 0, 0), (2.3, 0, 0), (2.5, 0, 0), (2.5, 0, 0)]
+structural  vs live +0.124% [+0.059,+0.190] vs threshold control +0.033% [-0.001,+0.069] code -0.004 prose +0.438 explain +0.020 longctx +0.044; picks [(2.3, 0.25, 0), (2.3, 0.25, 0), (2.3, 0.25, 0), (2.3, 0.25, 0), (2.5, 0.25, 0)]
+copy        vs live +0.096% [+0.012,+0.178] vs threshold control +0.004% [-0.002,+0.011] code -0.080 prose +0.483 explain -0.038 longctx +0.020; picks [(2.5, 0.25, 1), (2.5, 0.25, 1), (2.3, 0.5, 1), (2.5, 0.25, 1), (2.5, 0.25, 1)]

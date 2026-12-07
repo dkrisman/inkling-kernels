@@ -1,0 +1,20 @@
+[gpulock] lead: GPU acquired after 0m00s
+depthgate: 4 rows narrowed to 2 vs a 2-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps) 4 rows narrowed to 3 vs a 3-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2,
+attnfuse: PASS 
+prod-r1: prose 185.3 code 202.2 longctx 164.4 explain 180.6 mean 183.2 | post 35.09, outside 0.38, setup 0.14, build 6.09, presync 6.30, s2s 36.59, rollback 0.24 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 27: 60625 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+port-r1: prose 173.8 code 203.1 longctx 162.5 explain 178.1 mean 179.4 | post 33.35, outside 0.38, setup 0.14, build 5.79, presync 6.52, s2s 32.89, rollback 0.00 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 22: 60784 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+port-r2: prose 173.1 code 199.1 longctx 159.5 explain 183.2 mean 178.7 | post 34.46, outside 0.38, setup 0.14, build 5.83, presync 6.51, s2s 34.61, rollback 0.00 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 27: 60954 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+prod-r2: prose 174.6 code 199.6 longctx 157.9 explain 181.4 mean 178.4 | post 37.04, outside 0.36, setup 0.12, build 6.10, presync 6.29, s2s 36.41, rollback 0.25 ms over 4000
+~/src/inkling-research/port-084/tools/ab_host.sh: line 22: 61103 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+prod-r3: prose 179.6 code 207.2 longctx 159.4 explain 176.1 mean 180.6 | post 37.02, outside 0.38, setup 0.14, build 6.07, presync 6.24, s2s 34.46, rollback 0.24 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 22: 61272 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+port-r3: prose 179.1 code 205.5 longctx 165.6 explain 179.1 mean 182.3 | post 36.74, outside 0.38, setup 0.14, build 5.79, presync 6.53, s2s 34.56, rollback 0.00 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 22: 61439 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+port-r4: prose 184.2 code 215.3 longctx 159.2 explain 176.4 mean 183.8 | post 34.25, outside 0.39, setup 0.14, build 5.78, presync 6.68, s2s 33.28, rollback 0.00 ms over 3500
+~/src/inkling-research/port-084/tools/ab_host.sh: line 22: 61611 Terminated: 15          env INKLING_PROBE=3 $envs nohup $S/side.sh $LIVE_KERNELS > $OUT/side-$label.log 2>&1
+prod-r4: prose 182.4 code 203.5 longctx 155.5 explain 179.6 mean 180.2 | post 38.44, outside 0.36, setup 0.13, build 6.06, presync 6.33, s2s 38.99, rollback 0.25 ms over 4000
+[gpulock] lead: AGXResource grew 8790 -> 13056 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+[gpulock] lead: GPU released after 7m08s

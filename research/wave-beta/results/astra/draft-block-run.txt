@@ -1,0 +1,10 @@
+base-r1 warmed
+base-r1 finished
+Traceback (most recent call last):
+  File "~/src/inkling-research/wave-beta/astra-scratch/draft_ab.py", line 88, in <module>
+    main()
+  File "~/src/inkling-research/wave-beta/astra-scratch/draft_ab.py", line 84, in main
+    run_arm(bench, prompts, args.out, arm, round_id, args.runs)
+  File "~/src/inkling-research/wave-beta/astra-scratch/draft_ab.py", line 50, in run_arm
+    raise RuntimeError(f"wrong draft path for {tag}")
+RuntimeError: wrong draft path for block4-r1

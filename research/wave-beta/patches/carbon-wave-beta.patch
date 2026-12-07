@@ -1,0 +1,163 @@
+diff --git a/depthgate.py b/depthgate.py
+index c1a49b7..9417e20 100644
+--- a/depthgate.py
++++ b/depthgate.py
+@@ -57,15 +57,19 @@ log = logging.getLogger("inkling_kernels")
+ 
+ MODE = os.environ.get("INKLING_GATE", "")
+ K = 3 if MODE == "full" else 2                         # drafts a gated block starts with
+-HMAX = float(os.environ.get("INKLING_GATE_HMAX", "2.8" if K == 3 else "2.2"))
+-H3MAX = float(os.environ.get("INKLING_GATE_H3MAX", "1.7"))
++SCORE_MODE = os.environ.get("INKLING_GATE_SCORE", "ent")   # ent | lpq (0.5 * -log q_i(d_i) + 0.5 * H(q_i) on prefix)
++NOPAD_LOGITS = os.environ.get("INKLING_GATE_NOPAD_LOGITS", "0") == "1"
++_DEF_HMAX = ("2.6" if SCORE_MODE == "lpq" else "2.8") if K == 3 else ("2.05" if SCORE_MODE == "lpq" else "2.2")
++_DEF_H3MAX = "1.6" if SCORE_MODE == "lpq" else "1.7"
++HMAX = float(os.environ.get("INKLING_GATE_HMAX", _DEF_HMAX))
++H3MAX = float(os.environ.get("INKLING_GATE_H3MAX", _DEF_H3MAX))
+ GATE_VISIT = max(1, min(5, int(os.environ.get("INKLING_GATE_VISIT", "2"))))
+ _F = os.environ.get("INKLING_GATE_FORCE", "")
+ FORCE = {"narrow": 1, "wide": K}.get(_F, int(_F) if _F.isdigit() else 0)
+ FORCE = min(FORCE, K)
+ STATS = {"armed": 0, "kept": [0, 0, 0, 0], "acc": [0, 0, 0, 0], "miss": 0, "hsum": 0.0, "repaired": 0}
+ 
+-_SCORES: dict = {}     # id(q._logq[K-1]) -> [logq array (kept alive), entropy vector, scheduled]
++_SCORES: dict = {}     # id(q._logq[K-1]) -> [logq array (kept alive), score vector, scheduled]
+ _ORDER: list = []
+ _CYC = None            # context of the verify cycle in progress (one generation thread)
+ _PENDING: dict = {}    # a narrowed verify awaiting its cache rollback: {"wide", "drop", "cache"}
+@@ -79,10 +83,37 @@ def entropies(logqs):
+     return -(p * mx.where(p > 0, lq, 0.0)).sum(axis=-1)
+ 
+ 
++def prefix_scores(q):
++    """[H_0..H_{K-1}, -log q_0(d_0)..-log q_{K-1}(d_{K-1})] when drawn tokens are attached, else H."""
++    ent = entropies(q._logq[:K])
++    toks = getattr(q, "_tokens", None)
++    if SCORE_MODE != "lpq" or not isinstance(toks, list) or len(toks) < K:
++        return ent
++    ids = mx.stack(q._ids[:K]).astype(mx.int32)
++    lq = mx.stack(q._logq[:K]).astype(mx.float32)
++    tok = mx.stack([t.reshape(-1)[0].astype(mx.int32) for t in toks[:K]])[:, None]
++    live = mx.isfinite(lq) & (ids == tok)
++    nlpq = -mx.sum(mx.where(live, lq, 0.0), axis=-1)
++    return mx.concatenate([ent, nlpq], axis=0)
++
++
+ def kept_drafts(h) -> int:
+-    """Drafts to verify from the entropies [H0, .., H_{K-1}]."""
++    """Drafts to verify from [H0..H_{K-1}] (or + [-log q_0(d_0)..] in lpq prefix-surprise mode).
++    In lpq mode, deciding j >= 2 reads only (H0, H1, -log q_0(d_0)); deciding j >= 3 reads only
++    (H0, H1, H2, -log q_0(d_0), -log q_1(d_1)), keeping every decision strictly prefix-measurable.
++    """
+     if FORCE:
+         return FORCE
++    if len(h) >= 2 * K and SCORE_MODE == "lpq":
++        u0 = 0.5 * h[K] + 0.5 * h[0]
++        if u0 + h[1] > HMAX:
++            return 1
++        if K < 3:
++            return 2
++        u1 = 0.5 * h[K + 1] + 0.5 * h[1]
++        if u0 + u1 + h[2] > H3MAX:
++            return 2
++        return 3
+     s2 = h[0] + h[1]
+     if s2 > HMAX:
+         return 1
+@@ -95,7 +126,7 @@ def _score_entry(q):
+     key = id(q._logq[K - 1])
+     entry = _SCORES.get(key)
+     if entry is None or entry[0] is not q._logq[K - 1]:
+-        entry = [q._logq[K - 1], entropies(q._logq[:K]), False]
++        entry = [q._logq[K - 1], prefix_scores(q), False]
+         _SCORES[key] = entry
+         _ORDER.append(key)
+         while len(_ORDER) > 16:
+@@ -328,7 +359,8 @@ def activate() -> None:
+         logits, hidden, rollback_state, captured = res
+         if captured is not None:
+             captured = [pad_rows(x, n) for x in captured]
+-        return pad_rows(logits, n), pad_rows(hidden, n), rollback_state, captured
++        out_logits = logits if NOPAD_LOGITS else pad_rows(logits, n)
++        return out_logits, pad_rows(hidden, n), rollback_state, captured
+ 
+     bg._call_backbone_captured = backbone
+ 
+diff --git a/draftfuse.py b/draftfuse.py
+index 9296156..ccc6426 100644
+--- a/draftfuse.py
++++ b/draftfuse.py
+@@ -326,7 +326,11 @@ def select_markov(markov, logits, anchors, samplers, _orig=None):
+         tokens.append(prev)
+     markov._state = state
+     markov._step += steps
+-    accept = [] if sampler is None else _STATE["sparse"](ids, logq, vocab)
++    if sampler is None:
++        accept = []
++    else:
++        accept = _STATE["sparse"](ids, logq, vocab)
++        accept._tokens = list(tokens)
+     return [(tokens, accept)]
+ 
+ 
+diff --git a/draftshort.py b/draftshort.py
+index 643bfc8..9c13083 100644
+--- a/draftshort.py
++++ b/draftshort.py
+@@ -227,7 +227,11 @@ def activate(spec: str) -> list[str]:
+             tokens.append(prev)
+         markov._state = state
+         markov._step += steps
+-        accept = [] if sampler is None else F._STATE["sparse"](ids, logq, _S["short"].vocab)
++        if sampler is None:
++            accept = []
++        else:
++            accept = F._STATE["sparse"](ids, logq, _S["short"].vocab)
++            accept._tokens = list(tokens)
+         return [(tokens, accept)]
+ 
+     F.select_markov = select_markov   # draftfuse's selection hook looks this name up per call
+diff --git a/mixa.py b/mixa.py
+index 61882e9..32073d0 100644
+--- a/mixa.py
++++ b/mixa.py
+@@ -137,6 +137,8 @@ def _kernel(nb):
+ 
+ def ok(layer, h, blocks, messages) -> bool:
+     import attnres
++    if layer.layer_idx == 0:
++        return False
+     q_in = layer.attn_input
+     return (ENABLED and messages is None and h.shape[0] == 1 and h.shape[-1] % _MT == 0
+             and attnres._TG == _MT and preproj._ATG >= _MT and q_in.query.shape[0] == 1
+diff --git a/preproj.py b/preproj.py
+index df3a991..8f5470d 100644
+--- a/preproj.py
++++ b/preproj.py
+@@ -367,11 +367,14 @@ _epi = mx.fast.metal_kernel(
+ )
+ 
+ 
++LAYER0 = os.environ.get("INKLING_LAYER0_FUSE", "0") == "1"
++
++
+ def supported(layer, rows: int, dtype) -> bool:
+     a = layer.attn
+     p = a.in_proj if a.sliding else None
+     rpt = _ATG // 32 * _RPS
+-    return (a.sliding and layer.layer_idx > 0 and rows <= MAX_ROWS and dtype == mx.bfloat16
++    return (a.sliding and (layer.layer_idx > 0 or LAYER0) and rows <= MAX_ROWS and dtype == mx.bfloat16
+             and all(c % rpt == 0 for c in a._cuts[:3])
+             and type(p) is __import__("mlx.nn").nn.QuantizedLinear and p.bits == 8 and p.group_size == 64
+             and getattr(p, "mode", "affine") == "affine" and a.head_dim == 128 and a.conv_k == 4)
+@@ -469,6 +472,10 @@ def attn_inputs(self, h, blocks, messages=None):
+     """The attention-residual mix and loop controllers: (xq, xk, xv, h_n), FP32."""
+     from omlx.patches.inkling2 import model as M
+ 
++    if self.layer_idx == 0:
++        xf = h if h.dtype == mx.float32 else h.astype(mx.float32)
++        h_n = M._unit_rms(xf)
++        return xf, xf, xf, h_n
+     q_in = self.attn_input
+     rms_ok = "_rms_scale" in getattr(q_in, "__dict__", {}) and all(x.dtype == mx.float32 for x in blocks)
+     if rms_ok and messages is not None:

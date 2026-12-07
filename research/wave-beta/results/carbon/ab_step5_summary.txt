@@ -1,0 +1,45 @@
+=== Running 3 interleaved rounds x 2 runs across 3 arms on :8011 ===
+
+--- Round 1/3 (base, host_l0, full_combo) ---
+  base-r1         : code 197.2  prose 168.4  explain 164.7  longctx 153.1  | mean 170.88 tok/s
+  host_l0-r1      : code 194.2  prose 171.0  explain 168.2  longctx 151.4  | mean 171.20 tok/s
+  full_combo-r1   : code 199.7  prose 171.7  explain 173.4  longctx 158.1  | mean 175.74 tok/s
+
+--- Round 2/3 (full_combo, host_l0, base) ---
+  full_combo-r2   : code 197.2  prose 174.6  explain 171.9  longctx 150.5  | mean 173.57 tok/s
+  host_l0-r2      : code 198.1  prose 171.7  explain 171.3  longctx 150.6  | mean 172.89 tok/s
+  base-r2         : code 193.8  prose 167.1  explain 170.8  longctx 147.4  | mean 169.76 tok/s
+
+--- Round 3/3 (base, host_l0, full_combo) ---
+  base-r3         : code 190.7  prose 169.3  explain 173.4  longctx 152.1  | mean 171.35 tok/s
+  host_l0-r3      : code 199.8  prose 169.5  explain 174.9  longctx 152.1  | mean 174.07 tok/s
+  full_combo-r3   : code 188.0  prose 170.3  explain 170.2  longctx 152.4  | mean 170.24 tok/s
+
+=== ab_analyze.py Summary ===
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code      6   193.9 ± 1.9    2.379 ±0.028    12.26 ±0.03      1.7
+base      prose     6   168.3 ± 1.1    1.966 ±0.018    11.67 ±0.04      1.7
+base      explain   6   169.6 ± 1.8    1.991 ±0.031    11.73 ±0.07      0.8
+base      longctx   6   150.8 ± 1.8    1.911 ±0.028    12.66 ±0.05      1.7
+full_combo code      6   195.0 ± 3.9    2.411 ±0.061    12.35 ±0.07      4.3
+full_combo prose     6   172.2 ± 2.0    2.009 ±0.033    11.65 ±0.06      2.3
+full_combo explain   6   171.9 ± 1.2    2.041 ±0.017    11.86 ±0.02      0.2
+full_combo longctx   6   153.7 ± 2.4    1.937 ±0.040    12.59 ±0.08      1.5
+host_l0   code      6   197.4 ± 1.2    2.446 ±0.025    12.38 ±0.06      4.7
+host_l0   prose     6   170.7 ± 1.5    1.999 ±0.022    11.69 ±0.05      2.0
+host_l0   explain   6   171.5 ± 1.5    2.023 ±0.026    11.79 ±0.06      0.7
+host_l0   longctx   6   151.3 ± 1.0    1.930 ±0.016    12.74 ±0.09      2.8
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  full_combo: tok/s +1.52% ±0.89  (code +0.6, prose +2.3, explain +1.3, longctx +1.9)
+            tok/cycle +1.84% ±1.16  (code +1.3, prose +2.2, explain +2.5, longctx +1.3)
+            ms/cycle +0.30% ±0.32  (code +0.7, prose -0.2, explain +1.2, longctx -0.5)
+  host_l0: tok/s +1.16% ±0.64  (code +1.8, prose +1.5, explain +1.1, longctx +0.3)
+            tok/cycle +1.76% ±0.86  (code +2.8, prose +1.7, explain +1.6, longctx +1.0)
+            ms/cycle +0.60% ±0.35  (code +1.0, prose +0.2, explain +0.5, longctx +0.7)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles, last count of each server):
+  base: 34 / 45 / 20%  (10000 cycles)
+  full_combo: 35 / 41 / 23%  (8000 cycles)
+  host_l0: 32 / 45 / 23%  (8000 cycles)
+

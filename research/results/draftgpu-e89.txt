@@ -1,0 +1,56 @@
+# E89: the batched draft's remaining GPU work (2026-12-05), production settings incl. E88
+
+## section profile (scratch diagnostic, eval + sync per section, sums over 3 layers, ms): 8 requests / 32 requests
+context 0.17 / 0.21; rings, positions, mask 0.29 / 0.49; attn norm + qkv proj + ctx k norm/rope 1.07 / 1.44; ring write
+0.85 / 1.52; q/k norm + rope 0.53 / 0.57; attention kernel 0.91 / 1.63; gate + o_proj 0.59 / 0.72; MLP 0.90 / 1.66;
+norm 0.15 / 0.16; LM head 0.47 / 0.67; Markov + sampling 0.87 / 1.17 (synced total 6.6 / 10.2; unsynced ~3.7 / ~6.6)
+
+## draft_cost.py, INKLING_DRAFT_BLOCK (block 8 = the drafter's own)
+block 8: 8 requests 3.73 ms, 16 4.89, 32 6.64; block 5: 3.43 / 4.80 / 6.03; block 4: 3.27 / 4.58 / 5.69
+INKLING_DRAFT_BLOCK=4 test_bpredraft.py 12 16: 416 of 416 checks equal
+
+## A/B (base, cnt = INKLING_BATCH_DRAFT_COUNT=1, blk = cnt + INKLING_DRAFT_BLOCK=4), 2 rounds per arm, interleaved
+base-a n=8 round 0: wall 22.7 s, aggregate 361.0 tok/s, per stream 49.1 tok/s, distinct-4 min 0.99
+base-a n=16 round 0: wall 29.4 s, aggregate 556.4 tok/s, per stream 39.2 tok/s, distinct-4 min 0.97
+base-a n=32 round 0: wall 45.8 s, aggregate 716.2 tok/s, per stream 25.3 tok/s, distinct-4 min 0.96
+base-a n=8 round 1: wall 22.1 s, aggregate 370.1 tok/s, per stream 50.2 tok/s, distinct-4 min 0.98
+base-a n=16 round 1: wall 28.9 s, aggregate 566.7 tok/s, per stream 38.9 tok/s, distinct-4 min 0.97
+base-a n=32 round 1: wall 47.0 s, aggregate 695.0 tok/s, per stream 25.0 tok/s, distinct-4 min 0.98
+cnt-a n=8 round 0: wall 22.0 s, aggregate 371.5 tok/s, per stream 50.5 tok/s, distinct-4 min 0.95
+cnt-a n=16 round 0: wall 28.7 s, aggregate 570.9 tok/s, per stream 39.2 tok/s, distinct-4 min 0.97
+cnt-a n=32 round 0: wall 46.4 s, aggregate 706.7 tok/s, per stream 25.2 tok/s, distinct-4 min 0.94
+cnt-a n=8 round 1: wall 21.0 s, aggregate 389.5 tok/s, per stream 52.3 tok/s, distinct-4 min 0.99
+cnt-a n=16 round 1: wall 29.2 s, aggregate 560.7 tok/s, per stream 38.6 tok/s, distinct-4 min 0.98
+cnt-a n=32 round 1: wall 45.9 s, aggregate 714.1 tok/s, per stream 25.3 tok/s, distinct-4 min 0.84
+blk-a n=8 round 0: wall 22.5 s, aggregate 360.5 tok/s, per stream 49.8 tok/s, distinct-4 min 0.99
+blk-a n=16 round 0: wall 28.3 s, aggregate 578.9 tok/s, per stream 39.8 tok/s, distinct-4 min 0.99
+blk-a n=32 round 0: wall 46.0 s, aggregate 711.9 tok/s, per stream 25.5 tok/s, distinct-4 min 0.90
+blk-a n=8 round 1: wall 21.8 s, aggregate 375.5 tok/s, per stream 50.8 tok/s, distinct-4 min 0.99
+blk-a n=16 round 1: wall 29.0 s, aggregate 565.8 tok/s, per stream 38.8 tok/s, distinct-4 min 0.99
+blk-a n=32 round 1: wall 45.1 s, aggregate 726.5 tok/s, per stream 25.9 tok/s, distinct-4 min 0.96
+base-b n=8 round 0: wall 21.8 s, aggregate 375.9 tok/s, per stream 50.6 tok/s, distinct-4 min 0.99
+base-b n=16 round 0: wall 28.8 s, aggregate 568.8 tok/s, per stream 38.8 tok/s, distinct-4 min 0.98
+base-b n=32 round 0: wall 46.4 s, aggregate 706.3 tok/s, per stream 25.0 tok/s, distinct-4 min 0.93
+base-b n=8 round 1: wall 21.3 s, aggregate 385.4 tok/s, per stream 50.8 tok/s, distinct-4 min 0.96
+base-b n=16 round 1: wall 28.7 s, aggregate 570.7 tok/s, per stream 38.7 tok/s, distinct-4 min 0.96
+base-b n=32 round 1: wall 46.9 s, aggregate 698.5 tok/s, per stream 25.1 tok/s, distinct-4 min 0.95
+cnt-b n=8 round 0: wall 21.6 s, aggregate 378.7 tok/s, per stream 51.5 tok/s, distinct-4 min 0.97
+cnt-b n=16 round 0: wall 28.6 s, aggregate 572.6 tok/s, per stream 39.0 tok/s, distinct-4 min 0.94
+cnt-b n=32 round 0: wall 45.5 s, aggregate 719.1 tok/s, per stream 25.3 tok/s, distinct-4 min 0.98
+cnt-b n=8 round 1: wall 21.3 s, aggregate 372.5 tok/s, per stream 51.4 tok/s, distinct-4 min 0.98
+cnt-b n=16 round 1: wall 29.5 s, aggregate 554.9 tok/s, per stream 38.2 tok/s, distinct-4 min 0.97
+cnt-b n=32 round 1: wall 46.0 s, aggregate 713.0 tok/s, per stream 25.5 tok/s, distinct-4 min 0.96
+blk-b n=8 round 0: wall 21.6 s, aggregate 379.6 tok/s, per stream 51.2 tok/s, distinct-4 min 0.96
+blk-b n=16 round 0: wall 29.2 s, aggregate 562.0 tok/s, per stream 39.6 tok/s, distinct-4 min 0.92
+blk-b n=32 round 0: wall 46.7 s, aggregate 700.3 tok/s, per stream 25.0 tok/s, distinct-4 min 0.98
+blk-b n=8 round 1: wall 21.4 s, aggregate 382.8 tok/s, per stream 52.0 tok/s, distinct-4 min 0.99
+blk-b n=16 round 1: wall 29.0 s, aggregate 564.3 tok/s, per stream 38.5 tok/s, distinct-4 min 0.96
+blk-b n=32 round 1: wall 45.9 s, aggregate 713.5 tok/s, per stream 25.4 tok/s, distinct-4 min 0.96
+means: 8 requests 373.1 / 378.1 (+1.3%) / 374.6 (+0.4%); 16 565.6 / 564.8 (-0.2%) / 567.8 (+0.4%); 32 704.0 / 713.2 (+1.3%)
+/ 713.0 (+1.3%): inside the runs' spread
+side-base-a.log: tracebacks 0; accept kernel misses 3 of 54000 (0.01%); accepted 1.048 of 2.00 drafts per cycle (2.048 tokens per cycle)
+side-base-b.log: tracebacks 0; accept kernel misses 5 of 54000 (0.01%); accepted 1.060 of 2.00 drafts per cycle (2.060 tokens per cycle)
+side-blk-a.log: tracebacks 0; accept kernel misses 4 of 54000 (0.01%); accepted 1.052 of 2.01 drafts per cycle (2.052 tokens per cycle)
+side-blk-b.log: tracebacks 0; accept kernel misses 5 of 54000 (0.01%); accepted 1.043 of 2.00 drafts per cycle (2.043 tokens per cycle)
+side-cnt-a.log: tracebacks 0; accept kernel misses 3 of 54000 (0.01%); accepted 1.048 of 2.01 drafts per cycle (2.048 tokens per cycle)
+side-cnt-b.log: tracebacks 0; accept kernel misses 2 of 54000 (0.00%); accepted 1.051 of 2.00 drafts per cycle (2.051 tokens per cycle)

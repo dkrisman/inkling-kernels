@@ -1,0 +1,61 @@
+# E85: drafter attention kernel (draftattn.py, INKLING_DRAFT_ATTN=1) and batched acceptance (accept.verify_packets, INKLING_ACCEPT_BATCH=1), 2026-12-04
+
+## re-profile after E84 (INKLING_PREDRAFT_PROF=1, synced phases, ms per step)
+inkling-kernels: predraft profile: 400 steps, 8.0 requests; ms per step (synced): forward 36.0, (acceptance host) 0.2, acceptance 1.1, (draft host) 1.8, draft 5.2, settle 0.0, row cycles 0.4, rollback 0.9, adopt 0.5, total 46.1
+inkling-kernels: predraft profile: 400 steps, 32.0 requests; ms per step (synced): forward 60.2, (acceptance host) 0.6, acceptance 3.9, (draft host) 6.0, draft 14.6, settle 0.1, row cycles 1.1, rollback 1.2, adopt 0.9, total 88.5
+
+## draft section profile, 32 requests (scratch diagnostic, eval + sync per section, sums over 3 layers, ms)
+context 0.40, rings/positions/mask 1.06, attn norm + qkv proj + ctx k norm/rope 2.10, ring write 1.50, q/k norm + rope 0.59, concat 1.32, SDPA 3.41, gate + o_proj 0.76, MLP 1.66, norm 0.16, LM head 0.69, Markov + sampling 2.58
+
+## test_draftattn.py (synthetic drafter shapes: 24 heads, 8 KV heads, 8 block rows, 1,031 ring slots)
+max |diff| vs concat + SDPA 1.95e-03 .. 7.81e-03 (outputs up to 2.5; one bf16 step), with and without sinks, ring fill 2-100%: PASS
+8 requests: concat + SDPA 0.422 ms; kernel (chunk 256, 4 simdgroups) 0.245
+16 requests: 0.675 -> 0.327; 32 requests: 1.184 -> 0.456 (per layer)
+
+## test_acceptb.py: verify_packets vs verify_packet per request with the same seeds: packets identical (1, 5, 12 requests): PASS
+8 requests: per request 1.81 ms, batched 1.28; 16: 1.85 / 1.11; 32: 4.27 / 3.34 (synthetic logits, logprobs included)
+
+## tests with the switches
+test_draftvec.py (attention switch off): 800 of 800 checks equal
+INKLING_DRAFT_ATTN=1 test_bpredraft.py 12 16 (draftvec installed): 416 of 416 checks equal; adopted 15, dropped 1
+
+## research/batched/draft_cost.py (one sampled batched predraft; host / GPU)
+E84:            8 requests 4.43 ms (1.24 / 3.19); 16 6.93 (1.85 / 5.08); 32 10.82 (2.47 / 8.35)
++ attention:    8 requests 3.98 ms (1.34 / 2.64); 16 5.38 (1.68 / 3.70); 32  9.20 (2.76 / 6.45)
+
+## side server, both switches, synced phases
+inkling-kernels: predraft profile: 400 steps, 8.0 requests; ms per step (synced): forward 36.4, (acceptance host) 0.1, acceptance 1.2, (draft host) 1.8, draft 4.7, settle 0.0, row cycles 0.4, rollback 0.8, adopt 0.5, total 46.0
+inkling-kernels: predraft profile: 400 steps, 32.0 requests; ms per step (synced): forward 60.4, (acceptance host) 0.2, acceptance 2.2, (draft host) 5.2, draft 11.8, settle 0.1, row cycles 1.0, rollback 1.2, adopt 0.9, total 83.1
+
+## research/batched/server_arms.sh (production settings incl. E84, interleaved, 2 rounds per arm)
+base-a n=8 round 0: wall 22.6 s, aggregate 361.8 tok/s, per stream 48.7 tok/s, distinct-4 min 0.98
+base-a n=16 round 0: wall 30.9 s, aggregate 530.8 tok/s, per stream 36.9 tok/s, distinct-4 min 0.95
+base-a n=32 round 0: wall 49.8 s, aggregate 656.1 tok/s, per stream 23.3 tok/s, distinct-4 min 0.97
+base-a n=8 round 1: wall 22.8 s, aggregate 359.4 tok/s, per stream 48.3 tok/s, distinct-4 min 0.93
+base-a n=16 round 1: wall 30.6 s, aggregate 535.2 tok/s, per stream 37.1 tok/s, distinct-4 min 0.97
+base-a n=32 round 1: wall 49.9 s, aggregate 653.9 tok/s, per stream 23.2 tok/s, distinct-4 min 0.98
+e85-a n=8 round 0: wall 22.5 s, aggregate 364.6 tok/s, per stream 49.4 tok/s, distinct-4 min 0.99
+e85-a n=16 round 0: wall 30.5 s, aggregate 537.9 tok/s, per stream 37.1 tok/s, distinct-4 min 0.89
+e85-a n=32 round 0: wall 48.0 s, aggregate 682.3 tok/s, per stream 24.6 tok/s, distinct-4 min 0.96
+e85-a n=8 round 1: wall 22.6 s, aggregate 362.9 tok/s, per stream 48.8 tok/s, distinct-4 min 0.98
+e85-a n=16 round 1: wall 30.3 s, aggregate 540.7 tok/s, per stream 37.5 tok/s, distinct-4 min 0.98
+e85-a n=32 round 1: wall 48.5 s, aggregate 676.3 tok/s, per stream 24.1 tok/s, distinct-4 min 0.90
+base-b n=8 round 0: wall 22.5 s, aggregate 363.9 tok/s, per stream 49.7 tok/s, distinct-4 min 0.97
+base-b n=16 round 0: wall 29.8 s, aggregate 550.2 tok/s, per stream 37.7 tok/s, distinct-4 min 0.95
+base-b n=32 round 0: wall 50.2 s, aggregate 652.4 tok/s, per stream 23.3 tok/s, distinct-4 min 0.97
+base-b n=8 round 1: wall 22.2 s, aggregate 368.9 tok/s, per stream 49.4 tok/s, distinct-4 min 0.96
+base-b n=16 round 1: wall 30.7 s, aggregate 533.7 tok/s, per stream 36.5 tok/s, distinct-4 min 0.97
+base-b n=32 round 1: wall 49.6 s, aggregate 660.6 tok/s, per stream 23.2 tok/s, distinct-4 min 0.96
+e85-b n=8 round 0: wall 23.3 s, aggregate 351.7 tok/s, per stream 48.6 tok/s, distinct-4 min 0.98
+e85-b n=16 round 0: wall 29.6 s, aggregate 553.0 tok/s, per stream 38.1 tok/s, distinct-4 min 0.97
+e85-b n=32 round 0: wall 47.8 s, aggregate 681.7 tok/s, per stream 24.3 tok/s, distinct-4 min 0.98
+e85-b n=8 round 1: wall 22.4 s, aggregate 366.2 tok/s, per stream 49.5 tok/s, distinct-4 min 0.99
+e85-b n=16 round 1: wall 29.9 s, aggregate 548.7 tok/s, per stream 37.6 tok/s, distinct-4 min 0.97
+e85-b n=32 round 1: wall 46.7 s, aggregate 701.7 tok/s, per stream 24.8 tok/s, distinct-4 min 0.93
+means: 8 requests 363.5 -> 361.4 (-0.6%, noise), 16 537.5 -> 545.1 (+1.4%), 32 655.8 -> 685.5 (+4.5%)
+side-base-a.log: tracebacks 0; accept kernel misses 2 of 54000 (0.00%); accepted 1.056 of 2.01 drafts per cycle (2.056 tokens per cycle)
+side-base-b.log: tracebacks 0; accept kernel misses 4 of 54000 (0.01%); accepted 1.062 of 2.00 drafts per cycle (2.062 tokens per cycle)
+side-e85-a.log: tracebacks 0; accept kernel misses 6 of 54000 (0.01%); accepted 1.050 of 2.00 drafts per cycle (2.050 tokens per cycle)
+  batched acceptance: 2000 steps batched, 0 per request
+side-e85-b.log: tracebacks 0; accept kernel misses 2 of 54000 (0.00%); accepted 1.042 of 2.00 drafts per cycle (2.042 tokens per cycle)
+  batched acceptance: 2000 steps batched, 0 per request

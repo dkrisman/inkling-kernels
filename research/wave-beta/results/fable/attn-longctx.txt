@@ -1,0 +1,10 @@
+=== 3 rows, context 1024
+calls per block: {'sdpas': 48, 'sdpaf': 0}
+base 11.68 ms/block synced, 11.32 pipelined (median of rounds)
+sdpas    calls  48  dep +0.36  dup-dep +0.70 ms/block  ->   14.6 us/call
+sdpaf    calls   0  dep +0.03  dup-dep +0.01 ms/block  ->    nan us/call
+=== 3 rows, context 11000
+calls per block: {'sdpas': 40, 'sdpaf': 8}
+base 12.15 ms/block synced, 12.11 pipelined (median of rounds)
+sdpas    calls  40  dep +0.24  dup-dep +0.71 ms/block  ->   17.6 us/call
+sdpaf    calls   8  dep +0.16  dup-dep +0.59 ms/block  ->   73.3 us/call

@@ -1,0 +1,12 @@
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      edit      8   207.6 ± 3.8    2.860 ±0.074    13.76 ±0.11     84.2
+both      edit      8   216.3 ± 4.1    2.892 ±0.088    13.35 ±0.16     87.1
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  both: tok/s +4.21% ±2.76  (edit +4.2)
+            tok/cycle +1.15% ±4.05  (edit +1.1)
+            ms/cycle -3.00% ±1.39  (edit -3.0)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles, last count of each server):
+  base: 18 / 32 / 50%  (8000 cycles)
+  both: 18 / 33 / 49%  (8000 cycles)

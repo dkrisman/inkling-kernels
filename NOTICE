@@ -1,0 +1,15 @@
+inkling-kernels
+Copyright 2026 Devon Krisman
+
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+This project patches oMLX (https://github.com/jundot/omlx, Apache License 2.0, Copyright the omlx
+contributors) at runtime. Several kernels reproduce the arithmetic of oMLX's stock Inkling 2 kernels
+statement by statement, and the patched functions are oMLX's. vfa.py (an experiment, off by default)
+adapts oMLX's attention kernel source.
+
+It runs on MLX and mlx-lm (https://github.com/ml-explore, MIT License, Copyright Apple Inc.).
+
+The drafter checkpoint the launcher loads, algr-net/Inkling-2-Mini-dspark-long-algr, is a fine-tune
+of intuit/Inkling-2-Mini-dspark (Apache-2.0), published separately under Apache-2.0. Neither is
+included here.

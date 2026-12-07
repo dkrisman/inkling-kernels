@@ -1,0 +1,8 @@
+=== 3 rows: sdpa_decode (dup) vs matrix-shaped MLX SDPA (alt)
+calls per block: {'sdpad': 48}
+base 11.65 ms/block synced, 11.20 pipelined (median of rounds)
+sdpad    calls  48  dep +0.29  dup-dep +0.88 ms/block  ->   18.3 us/call   alt  131.5 us/call
+=== 4 rows: sdpa_decode (dup) vs matrix-shaped MLX SDPA (alt)
+calls per block: {'sdpad': 48}
+base 13.10 ms/block synced, 12.84 pipelined (median of rounds)
+sdpad    calls  48  dep +0.32  dup-dep +1.08 ms/block  ->   22.4 us/call   alt  132.7 us/call

@@ -1,0 +1,120 @@
+diff --git a/moe.py b/moe.py
+index 0dbf608..8faaf81 100644
+--- a/moe.py
++++ b/moe.py
+@@ -352,7 +352,12 @@ _K1G_SOURCE = """
+     const device uint8_t* su8 = sg8 + H / 16;
+     float cg[ROWS], cu[ROWS];
+     for (uint q = 0; q < ROWS; ++q) { cg[q] = 0.0f; cu[q] = 0.0f; }
+-    for (uint v = lane; v < H / 8; v += 32) {
++    // LM (wave beta experiment): lane-major walk, each lane takes H / 256 consecutive words (one
++    // cache line per projection row) instead of every 32nd word. Changes the summation order.
++    const uint v_lo = LM ? lane * (H / 256) : lane;
++    const uint v_hi = LM ? v_lo + H / 256 : H / 8;
++    const uint v_st = LM ? 1u : 32u;
++    for (uint v = v_lo; v < v_hi; v += v_st) {
+         const uint32_t qg = wg[v], qu = wu[v];
+         float sgv, suv, bgv = 0.0f, buv = 0.0f;
+         if (MODE == 0) {
+@@ -417,6 +422,7 @@ _K1G_SOURCE = """
+     }
+ """
+ K1G = int(os.environ.get("INKLING_MOE_K1G", "0"))            # smallest block on K1G (0: off)
++K1G_LM = int(os.environ.get("INKLING_MOE_K1G_LM", "0"))      # 1: lane-major word walk (experiment, not bit-identical)
+ K1_AFFINE = os.environ.get("INKLING_MOE_K1_AFFINE", "1") != "0"   # K1N / K1G on affine 4-bit experts too
+ 
+ _K1R_SOURCE = """
+@@ -744,7 +750,8 @@ def fused_experts(experts, x, inds, weights, stage=None):
+     if K1G and plain and K1G <= rows and rows * k <= 32:
+         act = _k1g(
+             inputs=[xr, inds, experts.w13.weight, s8, sb, bb, gs, caps],
+-            template=[("T", dtype), ("MODE", mode1), ("H", h), ("I", i), ("K", k), ("ROWS", rows), ("TG", K1N_TG)],
++            template=[("T", dtype), ("MODE", mode1), ("H", h), ("I", i), ("K", k), ("ROWS", rows), ("TG", K1N_TG),
++                      ("LM", K1G_LM if h % 256 == 0 else 0)],
+             grid=(-(-sg * 32 // K1N_TG) * K1N_TG, 1, 1),
+             threadgroup=(K1N_TG, 1, 1),
+             output_shapes=[(rows, k, i)],
+@@ -790,7 +797,26 @@ def fused_experts(experts, x, inds, weights, stage=None):
+ K2E_PROBE = int(os.environ.get("INKLING_MOE_K2E_PROBE", "0"))
+ 
+ 
+-def _k2e_source(g: int, half: bool = False) -> str:
++# K2E_HOIST (wave beta, FABLE): a lane's activations are the same for all O output rows of the
++# threadgroup, but K2E reloads them for every pair of rows (O / G = 4 times). Load them once, keep
++# the BF16 bits in 16-bit registers (kernel A2's idiom) and convert at use: the same float values
++# in the same statements, so the result is bit-identical. NVFP4 layers with the fast decode only.
++_HOIST_HEADER = """
++inline float dot8_fp4_h(const ushort* x, uint32_t w) {
++    float acc = 0.0f;
++    for (int j = 0; j < 4; ++j) {
++        uint32_t t = (w >> (4 * j)) & 0x000F000Fu;
++        uint32_t hb = ((t & 0x00070007u) << 9) | ((t & 0x00080008u) << 12);
++        float2 v = float2(as_type<half2>(hb));
++        acc += as_type<float>(uint(x[j]) << 16) * v.x + as_type<float>(uint(x[j + 4]) << 16) * v.y;
++    }
++    return acc * 16384.0f;
++}
++"""
++K2E_HOIST = os.environ.get("INKLING_MOE_K2E_HOIST", "0") == "1" and FP4_FAST
++
++
++def _k2e_source(g: int, half: bool = False, hoist: bool = False) -> str:
+     """K2E: K2C with the work turned expert-major. Threadgroup = ROWS x K simdgroups for O
+     consecutive output channels; simdgroup (r, k) runs row_dot over the O rows of expert
+     inds[r, k] (g rows interleaved, sharing the activation loads), so each simdgroup reads one
+@@ -806,12 +832,20 @@ def _k2e_source(g: int, half: bool = False) -> str:
+         L.append(f"        const size_t row{j} = (size_t)e * H + o0 + oi + {base}{j};")
+         L.append(f"        const device uint32_t* w{j} = w + row{j} * (I / 8);")
+         L.append(f"        float c{j} = 0.0f;")
++    hoist = hoist and not half
++    if hoist:
++        L.append("        uint xn = 0;")
+     L.append(f"        for (uint v = {lanev}; v < I / 8; v += {16 if half else 32}) {{")
+     L.append("            const device T* xp = a + v * 8;")
+     L.append("            " + " ".join(f"const uint32_t q{j} = w{j}[v];" for j in J))
+     L.append("            if (MODE == 0) {")
+     for j in J:
+-        L.append(f"                c{j} += dot8_fp4(xp, q{j}, lut2) * SC8(s8[row{j} * (I / 16) + v / 2]);")
++        if hoist:
++            L.append(f"                c{j} += dot8_fp4_h(xh + xn, q{j}) * SC8(s8[row{j} * (I / 16) + v / 2]);")
++        else:
++            L.append(f"                c{j} += dot8_fp4(xp, q{j}, lut2) * SC8(s8[row{j} * (I / 16) + v / 2]);")
++    if hoist:
++        L.append("                xn += 8;")
+     L.append("            } else {")
+     L.append("                const uint gi = v / 8;")
+     for j in J:
+@@ -869,7 +903,17 @@ def _k2e_source(g: int, half: bool = False) -> str:
+     if (MODE == 0) coef *= gscale[e] * (1.0f / 2688.0f);
+     if (lane == 0) cf[r][k] = coef;
+     float dz = 0.0f;
+-""" + loop + """
++""" + ("""
++    ushort xh[((I / 8 + 31) / 32) * 8];
++    if (MODE == 0) {
++        uint n = 0;
++        for (uint v = lane; v < I / 8; v += 32) {
++            const device T* xs = a + v * 8;
++            for (int j = 0; j < 8; ++j) xh[n + j] = as_type<ushort>(xs[j]);
++            n += 8;
++        }
++    }
++""" if (hoist and not half) else "") + loop + """
+     if (PROBE) { dz = simd_sum(dz); if (lane == 0 && dz == 123456.0f) cf[r][k] = 0.0f; }
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+     if (tid < ROWS * O) {
+@@ -1016,11 +1060,11 @@ K2E_PLAIN = os.environ.get("INKLING_MOE_K2E_PLAIN", "0") == "1"   # LUT-free sca
+ _k2e = None
+ if K2E_O:
+     _k2e = mx.fast.metal_kernel(
+-        name="inkling_moe_w2_sum_conv_em_h" if K2E_HALF else "inkling_moe_w2_sum_conv_em",
++        name="inkling_moe_w2_sum_conv_em_h" if K2E_HALF else ("inkling_moe_w2_sum_conv_em_x" if K2E_HOIST else "inkling_moe_w2_sum_conv_em"),
+         input_names=["act", "inds", "w", "s8", "sb", "bb", "gscale", "rw", "cw", "state", "residual", "cscale"],
+         output_names=["out", "xp"],
+-        source=_k2e_source(K2E_G, K2E_HALF),
+-        header=_HEADER,
++        source=_k2e_source(K2E_G, K2E_HALF, K2E_HOIST),
++        header=_HEADER + (_HOIST_HEADER if K2E_HOIST else ""),
+     )
+ 
+ 

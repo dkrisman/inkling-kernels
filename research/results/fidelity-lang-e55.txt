@@ -1,0 +1,161 @@
+# E55 multilingual teacher-forced logits on oMLX 0.8.4 (research/fidelity/run_e55.sh, 400 steps, langs.json)
+# 1. production stack (LIVE_KERNELS + live_env) vs stock 0.8.4, with stock's batched-vs-step floor (prefill)
+[gpulock] lead: GPU acquired after 0m00s
+== zh
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 95.4%, KL mean 1.39e-02 max 4.71e-01, |dlogp(ref token)| mean 1.08e-01 max 1.60e+00, KL median 2.74e-03, positions over 0.1: 7
+patched  vs stock: top-1 agree 95.7%, KL mean 1.35e-02 max 5.29e-01, |dlogp(ref token)| mean 1.12e-01 max 1.82e+00, KL median 2.80e-03, positions over 0.1: 8
+           pos 206: KL 0.529 (stock prefill path 0.044), stock top prob 0.642, top-1 same
+           pos 120: KL 0.299 (stock prefill path 0.305), stock top prob 0.516, top-1 differs
+           pos 35: KL 0.213 (stock prefill path 0.001), stock top prob 0.249, top-1 same
+== ja
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.3%, KL mean 3.21e-02 max 8.29e+00, |dlogp(ref token)| mean 7.23e-02 max 1.88e+00, KL median 1.04e-03, positions over 0.1: 4
+patched  vs stock: top-1 agree 96.6%, KL mean 2.99e-02 max 8.07e+00, |dlogp(ref token)| mean 6.77e-02 max 1.03e+00, KL median 1.09e-03, positions over 0.1: 1
+           pos 322: KL 8.069 (stock prefill path 8.294), stock top prob 0.513, top-1 differs
+           pos 303: KL 0.097 (stock prefill path 0.168), stock top prob 0.255, top-1 same
+           pos 313: KL 0.074 (stock prefill path 0.061), stock top prob 0.280, top-1 same
+== ko
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.3%, KL mean 1.78e-02 max 4.74e+00, |dlogp(ref token)| mean 8.39e-02 max 7.48e+00, KL median 3.12e-04, positions over 0.1: 3
+patched  vs stock: top-1 agree 97.1%, KL mean 1.83e-02 max 4.69e+00, |dlogp(ref token)| mean 7.82e-02 max 7.33e+00, KL median 3.51e-04, positions over 0.1: 2
+           pos 9: KL 4.689 (stock prefill path 4.737), stock top prob 0.139, top-1 differs
+           pos 26: KL 0.459 (stock prefill path 0.350), stock top prob 0.481, top-1 differs
+           pos 234: KL 0.068 (stock prefill path 0.036), stock top prob 0.706, top-1 same
+== es
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 98.4%, KL mean 1.65e-02 max 3.15e+00, |dlogp(ref token)| mean 6.70e-02 max 1.95e+00, KL median 6.69e-04, positions over 0.1: 1
+patched  vs stock: top-1 agree 97.6%, KL mean 6.95e-03 max 5.77e-01, |dlogp(ref token)| mean 5.97e-02 max 1.42e+00, KL median 6.56e-04, positions over 0.1: 1
+           pos 223: KL 0.577 (stock prefill path 3.147), stock top prob 0.200, top-1 differs
+           pos 124: KL 0.099 (stock prefill path 0.002), stock top prob 0.532, top-1 same
+           pos 84: KL 0.086 (stock prefill path 0.025), stock top prob 0.807, top-1 same
+== de
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 94.4%, KL mean 1.70e-02 max 2.15e+00, |dlogp(ref token)| mean 9.48e-02 max 2.15e+00, KL median 1.44e-03, positions over 0.1: 5
+patched  vs stock: top-1 agree 96.0%, KL mean 2.16e-02 max 1.77e+00, |dlogp(ref token)| mean 9.86e-02 max 1.47e+00, KL median 1.36e-03, positions over 0.1: 6
+           pos 229: KL 1.768 (stock prefill path 0.166), stock top prob 0.389, top-1 differs
+           pos 212: KL 1.368 (stock prefill path 2.151), stock top prob 0.995, top-1 differs
+           pos 237: KL 0.392 (stock prefill path 0.379), stock top prob 0.221, top-1 same
+== ru
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 98.9%, KL mean 4.75e-03 max 9.32e-02, |dlogp(ref token)| mean 5.14e-02 max 8.37e-01, KL median 6.47e-04, positions over 0.1: 0
+patched  vs stock: top-1 agree 97.1%, KL mean 6.21e-03 max 1.58e-01, |dlogp(ref token)| mean 5.99e-02 max 6.69e-01, KL median 5.97e-04, positions over 0.1: 3
+           pos 13: KL 0.158 (stock prefill path 0.042), stock top prob 0.463, top-1 same
+           pos 10: KL 0.146 (stock prefill path 0.052), stock top prob 0.431, top-1 same
+           pos 218: KL 0.131 (stock prefill path 0.026), stock top prob 0.493, top-1 same
+== ar
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.8%, KL mean 1.17e-02 max 6.80e-01, |dlogp(ref token)| mean 9.70e-02 max 1.22e+00, KL median 1.22e-03, positions over 0.1: 7
+patched  vs stock: top-1 agree 95.8%, KL mean 8.07e-03 max 2.14e-01, |dlogp(ref token)| mean 7.64e-02 max 8.68e-01, KL median 1.18e-03, positions over 0.1: 3
+           pos 95: KL 0.214 (stock prefill path 0.097), stock top prob 0.294, top-1 differs
+           pos 87: KL 0.188 (stock prefill path 0.087), stock top prob 0.573, top-1 same
+           pos 59: KL 0.152 (stock prefill path 0.108), stock top prob 0.567, top-1 differs
+== hi
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 97.8%, KL mean 7.92e-03 max 4.95e-01, |dlogp(ref token)| mean 7.05e-02 max 3.95e+00, KL median 5.80e-04, positions over 0.1: 4
+patched  vs stock: top-1 agree 97.4%, KL mean 2.03e-02 max 3.66e+00, |dlogp(ref token)| mean 6.82e-02 max 3.23e+00, KL median 6.51e-04, positions over 0.1: 4
+           pos 50: KL 3.664 (stock prefill path 0.495), stock top prob 0.112, top-1 differs
+           pos 222: KL 0.232 (stock prefill path 0.226), stock top prob 0.718, top-1 same
+           pos 205: KL 0.229 (stock prefill path 0.143), stock top prob 0.869, top-1 same
+== en
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.2%, KL mean 2.33e-02 max 1.09e+00, |dlogp(ref token)| mean 1.45e-01 max 2.35e+00, KL median 3.57e-03, positions over 0.1: 11
+patched  vs stock: top-1 agree 96.2%, KL mean 2.92e-02 max 1.19e+00, |dlogp(ref token)| mean 1.41e-01 max 2.22e+00, KL median 2.63e-03, positions over 0.1: 12
+           pos 143: KL 1.188 (stock prefill path 1.094), stock top prob 0.430, top-1 same
+           pos 243: KL 0.888 (stock prefill path 0.122), stock top prob 0.562, top-1 same
+           pos 241: KL 0.863 (stock prefill path 0.556), stock top prob 0.493, top-1 same
+AGXResource AGXResource = 9798
+[gpulock] lead: GPU released after 2m37s
+
+# 2. kernel-by-kernel ablation, hi de zh en (summary lines; arrays in ~/src/inkling-research/kl-084-e55/ablate)
+== hi
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 97.8%, KL mean 7.92e-03 max 4.95e-01, |dlogp(ref token)| mean 7.05e-02 max 3.95e+00, KL median 5.80e-04, positions over 0.1: 4
+patched  vs stock: top-1 agree 97.4%, KL mean 2.03e-02 max 3.66e+00, |dlogp(ref token)| mean 6.82e-02 max 3.23e+00, KL median 6.51e-04, positions over 0.1: 4
+no-loopmix vs stock: top-1 agree 97.0%, KL mean 1.89e-02 max 3.51e+00, |dlogp(ref token)| mean 7.24e-02 max 3.22e+00, KL median 6.89e-04, positions over 0.1: 2
+no-moe   vs stock: top-1 agree 96.7%, KL mean 2.04e-02 max 3.95e+00, |dlogp(ref token)| mean 7.18e-02 max 3.25e+00, KL median 6.94e-04, positions over 0.1: 3
+no-preproj vs stock: top-1 agree 98.2%, KL mean 2.22e-02 max 4.71e+00, |dlogp(ref token)| mean 7.42e-02 max 3.70e+00, KL median 7.99e-04, positions over 0.1: 3
+no-vattn vs stock: top-1 agree 97.4%, KL mean 2.03e-02 max 3.66e+00, |dlogp(ref token)| mean 6.82e-02 max 3.23e+00, KL median 6.51e-04, positions over 0.1: 4
+no-attnres vs stock: top-1 agree 97.0%, KL mean 6.58e-03 max 4.07e-01, |dlogp(ref token)| mean 6.25e-02 max 1.83e+00, KL median 6.24e-04, positions over 0.1: 2
+no-postmix vs stock: top-1 agree 98.5%, KL mean 1.72e-02 max 3.51e+00, |dlogp(ref token)| mean 5.96e-02 max 3.20e+00, KL median 4.26e-04, positions over 0.1: 2
+no-fullproj vs stock: top-1 agree 98.5%, KL mean 2.13e-02 max 4.12e+00, |dlogp(ref token)| mean 7.14e-02 max 3.27e+00, KL median 8.25e-04, positions over 0.1: 2
+no-attnfuse vs stock: top-1 agree 97.4%, KL mean 2.03e-02 max 3.66e+00, |dlogp(ref token)| mean 6.82e-02 max 3.23e+00, KL median 6.51e-04, positions over 0.1: 4
+no-overlap vs stock: top-1 agree 97.4%, KL mean 2.03e-02 max 3.66e+00, |dlogp(ref token)| mean 6.82e-02 max 3.23e+00, KL median 6.51e-04, positions over 0.1: 4
+noups    vs stock: top-1 agree 96.3%, KL mean 2.02e-02 max 3.60e+00, |dlogp(ref token)| mean 6.81e-02 max 3.22e+00, KL median 6.68e-04, positions over 0.1: 4
+nofuse0  vs stock: top-1 agree 96.7%, KL mean 1.99e-02 max 3.95e+00, |dlogp(ref token)| mean 6.72e-02 max 3.25e+00, KL median 6.81e-04, positions over 0.1: 2
+== de
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 94.4%, KL mean 1.70e-02 max 2.15e+00, |dlogp(ref token)| mean 9.48e-02 max 2.15e+00, KL median 1.44e-03, positions over 0.1: 5
+patched  vs stock: top-1 agree 96.0%, KL mean 2.16e-02 max 1.77e+00, |dlogp(ref token)| mean 9.86e-02 max 1.47e+00, KL median 1.36e-03, positions over 0.1: 6
+no-loopmix vs stock: top-1 agree 94.4%, KL mean 3.41e-02 max 3.23e+00, |dlogp(ref token)| mean 9.66e-02 max 1.65e+00, KL median 1.40e-03, positions over 0.1: 5
+no-moe   vs stock: top-1 agree 96.0%, KL mean 1.44e-02 max 1.49e+00, |dlogp(ref token)| mean 9.85e-02 max 2.69e+00, KL median 1.20e-03, positions over 0.1: 4
+no-preproj vs stock: top-1 agree 96.8%, KL mean 1.53e-02 max 1.52e+00, |dlogp(ref token)| mean 9.81e-02 max 2.28e+00, KL median 1.20e-03, positions over 0.1: 4
+no-vattn vs stock: top-1 agree 96.0%, KL mean 2.16e-02 max 1.77e+00, |dlogp(ref token)| mean 9.86e-02 max 1.47e+00, KL median 1.36e-03, positions over 0.1: 6
+no-attnres vs stock: top-1 agree 96.4%, KL mean 8.22e-03 max 1.60e-01, |dlogp(ref token)| mean 9.53e-02 max 2.13e+00, KL median 1.41e-03, positions over 0.1: 3
+no-postmix vs stock: top-1 agree 96.0%, KL mean 1.90e-02 max 2.66e+00, |dlogp(ref token)| mean 9.27e-02 max 2.67e+00, KL median 1.25e-03, positions over 0.1: 3
+no-fullproj vs stock: top-1 agree 94.8%, KL mean 1.88e-02 max 2.56e+00, |dlogp(ref token)| mean 9.40e-02 max 2.56e+00, KL median 1.59e-03, positions over 0.1: 4
+no-attnfuse vs stock: top-1 agree 96.0%, KL mean 2.16e-02 max 1.77e+00, |dlogp(ref token)| mean 9.86e-02 max 1.47e+00, KL median 1.36e-03, positions over 0.1: 6
+no-overlap vs stock: top-1 agree 96.0%, KL mean 2.16e-02 max 1.77e+00, |dlogp(ref token)| mean 9.86e-02 max 1.47e+00, KL median 1.36e-03, positions over 0.1: 6
+noups    vs stock: top-1 agree 96.4%, KL mean 1.50e-02 max 1.59e+00, |dlogp(ref token)| mean 1.05e-01 max 1.59e+00, KL median 1.51e-03, positions over 0.1: 5
+nofuse0  vs stock: top-1 agree 97.6%, KL mean 8.88e-03 max 4.31e-01, |dlogp(ref token)| mean 8.38e-02 max 1.49e+00, KL median 1.34e-03, positions over 0.1: 3
+== zh
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 95.4%, KL mean 1.39e-02 max 4.71e-01, |dlogp(ref token)| mean 1.08e-01 max 1.60e+00, KL median 2.74e-03, positions over 0.1: 7
+patched  vs stock: top-1 agree 95.7%, KL mean 1.35e-02 max 5.29e-01, |dlogp(ref token)| mean 1.12e-01 max 1.82e+00, KL median 2.80e-03, positions over 0.1: 8
+no-loopmix vs stock: top-1 agree 95.1%, KL mean 1.58e-02 max 1.11e+00, |dlogp(ref token)| mean 1.14e-01 max 1.83e+00, KL median 2.80e-03, positions over 0.1: 8
+no-moe   vs stock: top-1 agree 94.8%, KL mean 1.40e-02 max 6.22e-01, |dlogp(ref token)| mean 1.00e-01 max 1.50e+00, KL median 2.29e-03, positions over 0.1: 7
+no-preproj vs stock: top-1 agree 95.4%, KL mean 8.79e-03 max 2.94e-01, |dlogp(ref token)| mean 8.22e-02 max 9.74e-01, KL median 2.07e-03, positions over 0.1: 3
+no-vattn vs stock: top-1 agree 95.7%, KL mean 1.35e-02 max 5.29e-01, |dlogp(ref token)| mean 1.12e-01 max 1.82e+00, KL median 2.80e-03, positions over 0.1: 8
+no-attnres vs stock: top-1 agree 97.0%, KL mean 1.33e-02 max 6.15e-01, |dlogp(ref token)| mean 1.07e-01 max 2.01e+00, KL median 2.37e-03, positions over 0.1: 7
+no-postmix vs stock: top-1 agree 96.6%, KL mean 1.90e-02 max 1.48e+00, |dlogp(ref token)| mean 1.04e-01 max 2.01e+00, KL median 2.07e-03, positions over 0.1: 10
+no-fullproj vs stock: top-1 agree 95.1%, KL mean 1.32e-02 max 2.85e-01, |dlogp(ref token)| mean 1.12e-01 max 2.03e+00, KL median 2.22e-03, positions over 0.1: 11
+no-attnfuse vs stock: top-1 agree 95.7%, KL mean 1.35e-02 max 5.29e-01, |dlogp(ref token)| mean 1.12e-01 max 1.82e+00, KL median 2.80e-03, positions over 0.1: 8
+no-overlap vs stock: top-1 agree 95.7%, KL mean 1.35e-02 max 5.29e-01, |dlogp(ref token)| mean 1.12e-01 max 1.82e+00, KL median 2.80e-03, positions over 0.1: 8
+noups    vs stock: top-1 agree 94.8%, KL mean 1.96e-02 max 2.79e+00, |dlogp(ref token)| mean 1.10e-01 max 3.30e+00, KL median 2.65e-03, positions over 0.1: 7
+nofuse0  vs stock: top-1 agree 97.9%, KL mean 6.76e-03 max 1.20e-01, |dlogp(ref token)| mean 7.39e-02 max 7.65e-01, KL median 1.86e-03, positions over 0.1: 1
+== en
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.2%, KL mean 2.33e-02 max 1.09e+00, |dlogp(ref token)| mean 1.45e-01 max 2.35e+00, KL median 3.57e-03, positions over 0.1: 11
+patched  vs stock: top-1 agree 96.2%, KL mean 2.92e-02 max 1.19e+00, |dlogp(ref token)| mean 1.41e-01 max 2.22e+00, KL median 2.63e-03, positions over 0.1: 12
+no-loopmix vs stock: top-1 agree 97.4%, KL mean 3.26e-02 max 2.34e+00, |dlogp(ref token)| mean 1.66e-01 max 7.18e+00, KL median 2.87e-03, positions over 0.1: 12
+no-moe   vs stock: top-1 agree 96.6%, KL mean 3.31e-02 max 2.68e+00, |dlogp(ref token)| mean 1.46e-01 max 5.64e+00, KL median 2.62e-03, positions over 0.1: 8
+no-preproj vs stock: top-1 agree 97.0%, KL mean 2.18e-02 max 8.49e-01, |dlogp(ref token)| mean 1.34e-01 max 2.24e+00, KL median 2.77e-03, positions over 0.1: 11
+no-vattn vs stock: top-1 agree 96.2%, KL mean 2.92e-02 max 1.19e+00, |dlogp(ref token)| mean 1.41e-01 max 2.22e+00, KL median 2.63e-03, positions over 0.1: 12
+no-attnres vs stock: top-1 agree 96.2%, KL mean 2.18e-02 max 1.03e+00, |dlogp(ref token)| mean 1.34e-01 max 2.36e+00, KL median 3.02e-03, positions over 0.1: 11
+no-postmix vs stock: top-1 agree 95.9%, KL mean 2.33e-02 max 1.10e+00, |dlogp(ref token)| mean 1.34e-01 max 2.51e+00, KL median 2.97e-03, positions over 0.1: 11
+no-fullproj vs stock: top-1 agree 95.5%, KL mean 3.91e-02 max 2.06e+00, |dlogp(ref token)| mean 1.46e-01 max 3.34e+00, KL median 4.00e-03, positions over 0.1: 15
+no-attnfuse vs stock: top-1 agree 96.2%, KL mean 2.92e-02 max 1.19e+00, |dlogp(ref token)| mean 1.41e-01 max 2.22e+00, KL median 2.63e-03, positions over 0.1: 12
+no-overlap vs stock: top-1 agree 96.2%, KL mean 2.92e-02 max 1.19e+00, |dlogp(ref token)| mean 1.41e-01 max 2.22e+00, KL median 2.63e-03, positions over 0.1: 12
+noups    vs stock: top-1 agree 97.0%, KL mean 2.08e-02 max 1.19e+00, |dlogp(ref token)| mean 1.30e-01 max 1.86e+00, KL median 2.38e-03, positions over 0.1: 9
+nofuse0  vs stock: top-1 agree 94.7%, KL mean 4.43e-02 max 2.61e+00, |dlogp(ref token)| mean 1.78e-01 max 5.77e+00, KL median 3.15e-03, positions over 0.1: 12
+[gpulock] lead: GPU released after 4m26s
+
+# 3. held-out languages, no-attnres
+[gpulock] lead: GPU acquired after 0m00s
+== ja
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.3%, KL mean 3.21e-02 max 8.29e+00, |dlogp(ref token)| mean 7.23e-02 max 1.88e+00, KL median 1.04e-03, positions over 0.1: 4
+patched  vs stock: top-1 agree 96.6%, KL mean 2.99e-02 max 8.07e+00, |dlogp(ref token)| mean 6.77e-02 max 1.03e+00, KL median 1.09e-03, positions over 0.1: 1
+no-attnres vs stock: top-1 agree 96.3%, KL mean 9.99e-03 max 9.99e-01, |dlogp(ref token)| mean 6.90e-02 max 1.55e+00, KL median 1.14e-03, positions over 0.1: 3
+== ko
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.3%, KL mean 1.78e-02 max 4.74e+00, |dlogp(ref token)| mean 8.39e-02 max 7.48e+00, KL median 3.12e-04, positions over 0.1: 3
+patched  vs stock: top-1 agree 97.1%, KL mean 1.83e-02 max 4.69e+00, |dlogp(ref token)| mean 7.82e-02 max 7.33e+00, KL median 3.51e-04, positions over 0.1: 2
+no-attnres vs stock: top-1 agree 97.1%, KL mean 1.60e-02 max 4.33e+00, |dlogp(ref token)| mean 7.14e-02 max 6.92e+00, KL median 3.37e-04, positions over 0.1: 2
+== es
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 98.4%, KL mean 1.65e-02 max 3.15e+00, |dlogp(ref token)| mean 6.70e-02 max 1.95e+00, KL median 6.69e-04, positions over 0.1: 1
+patched  vs stock: top-1 agree 97.6%, KL mean 6.95e-03 max 5.77e-01, |dlogp(ref token)| mean 5.97e-02 max 1.42e+00, KL median 6.56e-04, positions over 0.1: 1
+no-attnres vs stock: top-1 agree 98.8%, KL mean 3.68e-03 max 1.02e-01, |dlogp(ref token)| mean 4.92e-02 max 5.69e-01, KL median 6.74e-04, positions over 0.1: 1
+== ru
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 98.9%, KL mean 4.75e-03 max 9.32e-02, |dlogp(ref token)| mean 5.14e-02 max 8.37e-01, KL median 6.47e-04, positions over 0.1: 0
+patched  vs stock: top-1 agree 97.1%, KL mean 6.21e-03 max 1.58e-01, |dlogp(ref token)| mean 5.99e-02 max 6.69e-01, KL median 5.97e-04, positions over 0.1: 3
+no-attnres vs stock: top-1 agree 97.8%, KL mean 5.99e-03 max 2.65e-01, |dlogp(ref token)| mean 5.69e-02 max 1.17e+00, KL median 5.40e-04, positions over 0.1: 2
+== ar
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.8%, KL mean 1.17e-02 max 6.80e-01, |dlogp(ref token)| mean 9.70e-02 max 1.22e+00, KL median 1.22e-03, positions over 0.1: 7
+patched  vs stock: top-1 agree 95.8%, KL mean 8.07e-03 max 2.14e-01, |dlogp(ref token)| mean 7.64e-02 max 8.68e-01, KL median 1.18e-03, positions over 0.1: 3
+no-attnres vs stock: top-1 agree 97.5%, KL mean 9.82e-03 max 3.12e-01, |dlogp(ref token)| mean 8.87e-02 max 9.60e-01, KL median 1.35e-03, positions over 0.1: 5
+AGXResource AGXResource = 9673
+[gpulock] lead: GPU released after 1m52s

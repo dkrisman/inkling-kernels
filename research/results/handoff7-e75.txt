@@ -1,0 +1,28 @@
+E75 batched hand-off at 7 vs 8 requests (side servers, production settings, interleaved, 4 runs per arm)
+
+h8-a n=6 round 0: wall 23.8 s, aggregate 257.7 tok/s, per stream 45.8 tok/s, distinct-4 min 0.98
+h8-a n=7 round 0: wall 27.5 s, aggregate 260.8 tok/s, per stream 40.6 tok/s, distinct-4 min 0.99
+h8-a n=8 round 0: wall 28.7 s, aggregate 285.0 tok/s, per stream 37.5 tok/s, distinct-4 min 0.97
+h8-a n=6 round 1: wall 23.6 s, aggregate 260.7 tok/s, per stream 46.5 tok/s, distinct-4 min 0.97
+h8-a n=7 round 1: wall 27.5 s, aggregate 260.3 tok/s, per stream 39.2 tok/s, distinct-4 min 0.99
+h8-a n=8 round 1: wall 29.0 s, aggregate 282.4 tok/s, per stream 37.3 tok/s, distinct-4 min 0.99
+h7-a n=6 round 0: wall 23.7 s, aggregate 259.4 tok/s, per stream 47.2 tok/s, distinct-4 min 0.98
+h7-a n=7 round 0: wall 27.2 s, aggregate 263.9 tok/s, per stream 39.9 tok/s, distinct-4 min 0.99
+h7-a n=8 round 0: wall 28.8 s, aggregate 284.5 tok/s, per stream 37.6 tok/s, distinct-4 min 0.98
+h7-a n=6 round 1: wall 24.1 s, aggregate 255.2 tok/s, per stream 46.4 tok/s, distinct-4 min 0.98
+h7-a n=7 round 1: wall 27.4 s, aggregate 261.2 tok/s, per stream 39.2 tok/s, distinct-4 min 0.99
+h7-a n=8 round 1: wall 28.9 s, aggregate 283.7 tok/s, per stream 36.9 tok/s, distinct-4 min 0.92
+h8-b n=6 round 0: wall 23.8 s, aggregate 257.7 tok/s, per stream 46.4 tok/s, distinct-4 min 0.99
+h8-b n=7 round 0: wall 27.1 s, aggregate 264.8 tok/s, per stream 40.4 tok/s, distinct-4 min 0.99
+h8-b n=8 round 0: wall 29.1 s, aggregate 281.5 tok/s, per stream 37.3 tok/s, distinct-4 min 0.99
+h8-b n=6 round 1: wall 23.3 s, aggregate 263.9 tok/s, per stream 47.4 tok/s, distinct-4 min 0.98
+h8-b n=7 round 1: wall 27.6 s, aggregate 259.6 tok/s, per stream 39.9 tok/s, distinct-4 min 0.98
+h8-b n=8 round 1: wall 29.2 s, aggregate 280.4 tok/s, per stream 36.8 tok/s, distinct-4 min 0.98
+h7-b n=6 round 0: wall 23.4 s, aggregate 262.7 tok/s, per stream 47.4 tok/s, distinct-4 min 0.96
+h7-b n=7 round 0: wall 27.2 s, aggregate 263.6 tok/s, per stream 39.5 tok/s, distinct-4 min 0.97
+h7-b n=8 round 0: wall 28.9 s, aggregate 283.1 tok/s, per stream 37.6 tok/s, distinct-4 min 0.98
+h7-b n=6 round 1: wall 23.6 s, aggregate 260.3 tok/s, per stream 47.3 tok/s, distinct-4 min 0.98
+h7-b n=7 round 1: wall 27.2 s, aggregate 263.5 tok/s, per stream 38.9 tok/s, distinct-4 min 0.96
+h7-b n=8 round 1: wall 29.4 s, aggregate 278.2 tok/s, per stream 36.1 tok/s, distinct-4 min 0.97
+
+means: 6 requests 260.0 / 259.4, 7: 261.4 / 263.1 (+0.6%), 8: 282.3 / 282.4 (h8 / h7)

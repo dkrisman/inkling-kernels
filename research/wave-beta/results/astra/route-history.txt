@@ -1,0 +1,6 @@
+Last 2 IDs including draft one; multiply matching mass by 1.5, normalize. Mass moved 0.0022, fixed-two latency saving 0.254 us, expected second acceptance delta [-0.00025,-0.00025]
+Fixed-two rate change [-0.010,-0.010]%, request bootstrap outer range [-0.022,+0.001]%. Guaranteed gate band only [-0.003,-0.003]%, outer range [-0.005,-0.001]%.
+Last 16 IDs including draft one; multiply matching mass by 1.5, normalize. Mass moved 0.0268, fixed-two latency saving -0.382 us, expected second acceptance delta [-0.00040,-0.00040]
+Fixed-two rate change [-0.026,-0.026]%, request bootstrap outer range [-0.091,+0.040]%. Guaranteed gate band only [+0.028,+0.028]%, outer range [-0.010,+0.068]%.
+Hindsight comparison: always select the minimum-expert candidate. Mass moved 0.6622, fixed-two latency saving 107.223 us, expected second acceptance delta [-0.13362,-0.13357]
+Fixed-two rate change [-5.854,-5.852]%, request bootstrap outer range [-6.802,-4.896]%. Guaranteed gate band only [-1.638,-1.638]%, outer range [-2.122,-1.086]%.

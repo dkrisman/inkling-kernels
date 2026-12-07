@@ -1,0 +1,87 @@
+[gpulock] lead: GPU acquired after 0m00s
+rel-verify             code       0     62   1024   0.144    432.0   202.2     37.2
+rel-verify             code       1     62   1024   0.094    663.1   197.1     37.7
+rel-verify             prose      0     49   1024    0.12    408.4   171.3     37.6
+rel-verify             prose      1     49   1024   0.094    518.9   178.0     37.4
+rel-verify             explain    0     54   1024   0.123    438.6   181.8     37.2
+rel-verify             explain    1     54   1024   0.093    577.8   174.8     37.4
+rel-verify             longctx    0  10711   1024   2.571   4165.6   171.6     53.9
+rel-verify             longctx    1  10711   1024   0.286  37478.2   158.8     39.2
+rel-verify n=16 round 0: wall 26.3 s, aggregate 622.3 tok/s, per stream 43.6 tok/s, distinct-4 min 0.99
+== hook lines
+inkling-kernels: drafter ring writes as one scatter per layer in batched drafts (E84)
+inkling-kernels: drafter shortlist from ~/src/inkling-kernels-public/data/draft-shortlist-32768.npy (+2048 history slots)
+inkling-kernels: expert pad: batched expert blocks of 300-511 pairs padded onto oMLX's batched path
+inkling-kernels: split-K NVFP4 experts for batched verify (128-1024 pairs, S auto, RF 1, fused block)
+inkling-kernels: split-K FP32 row matmuls for batched verify (router, loop messages; S 16, rows 17-1024) (one kernel: router, loop messages up to 64 rows, E87)
+inkling-kernels: fused 8-bit attention projections for batched verify (loop-mixed in_proj, q/k/v; rows 9-256, one-input in_proj up to 64) (sliding in_proj from 48 to 128 rows with the wide-row kernel, E87)
+2026-12-06 11:34:13,587 - inkling_kernels - WARNING - inkling-kernels: DSpark drafter weights from ~/models-intuit/Inkling-2-Mini-dspark-long-algr/long_trunk.safetensors
+2026-12-06 11:34:13,657 - inkling_kernels - WARNING - inkling-kernels: drafter shortlist 32768 static + 2048 history slots of 201024
+2026-12-06 11:34:13,658 - omlx.patches.inkling2.dspark - INFO - Inkling 2 DSpark drafter loaded: path=~/.cache/huggingface/hub/models--mlx-community--Inkling-2-Mini-oQ4e-mtp/snapshots/3eea042751cd296b7266628a8342c1749242e1fe block=8 depth=2 adaptive=False target_layers=[5, 23, 41, 48]
+2026-12-06 11:34:14,271 - inkling_kernels - WARNING - inkling-kernels: native predraft: oMLX's batched predraft on for the DSpark drafter (context_copy gate lifted on batched steps, E97)
+2026-12-06 11:34:14,272 - inkling_kernels - WARNING - inkling-kernels: batched draft tail: head on the verified positions, 32-candidate sampling and sparse q for oMLX's batched drafts (E83)
+2026-12-06 11:34:14,273 - inkling_kernels - WARNING - inkling-kernels: conc cycles: 8 lanes, up to 2 cycles per step; shared forward for 4+ requests of one width
+2026-12-06 11:34:14,284 - inkling_kernels - WARNING - inkling-kernels: loopmix installed on 12 layers
+2026-12-06 11:34:14,313 - inkling_kernels - WARNING - inkling-kernels: moe installed on 24 layers
+2026-12-06 11:34:14,321 - inkling_kernels - WARNING - inkling-kernels: preproj installed on 20 layers
+2026-12-06 11:34:14,322 - inkling_kernels - WARNING - inkling-kernels: vattn installed on 24 layers
+2026-12-06 11:34:14,322 - inkling_kernels - WARNING - inkling-kernels: attnres installed on 24 layers
+2026-12-06 11:34:14,330 - inkling_kernels - WARNING - inkling-kernels: postmix installed on 24 layers
+2026-12-06 11:34:14,334 - inkling_kernels - WARNING - inkling-kernels: fullproj installed on 4 layers
+2026-12-06 11:34:14,343 - inkling_kernels - WARNING - inkling-kernels: attnfuse installed on 20 layers
+2026-12-06 11:34:14,344 - inkling_kernels - WARNING - inkling-kernels: overlap installed on 24 layers
+2026-12-06 11:34:14,865 - inkling_kernels - WARNING - inkling-kernels: head2 screens with the drafter's 4-bit head copy (no extra memory)
+2026-12-06 11:35:09,846 - inkling_kernels - WARNING - inkling-kernels: conc: 5 requests: oMLX batched MTP (entered 1 times, left 0)
+2026-12-06 11:35:09,907 - inkling_kernels - WARNING - inkling-kernels: conc: 6 requests: oMLX batched MTP (entered 2 times, left 1)
+2026-12-06 11:35:09,998 - inkling_kernels - WARNING - inkling-kernels: conc: 7 requests: oMLX batched MTP (entered 3 times, left 2)
+2026-12-06 11:35:35,411 - inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane 1
+2026-12-06 11:35:35,411 - inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane 0
+2026-12-06 11:35:35,411 - inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane 2
+2026-12-06 11:35:35,412 - inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane 3
+== modules imported from the tree
+accept attnfuse attnres batchkern compat conc copyk depthgate draftattn draftbatch draftfuse draftq draftshort draftvec draftw exppad expsplit fullproj head2 inkling_hook loopfuse loopmix mixa moe moe_dd nativepre overlap postmix preproj projfuse projwide raggedwin rowmm rowsplit sharedfwd sitecustomize tlmap vattn 
+== errors: 0
+== tests from the tree
+-- test_depthgate.py
+4 rows narrowed to 2 vs a 2-row verify: 208 of 208 arrays bit-identical (40 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+4 rows narrowed to 3 vs a 3-row verify: 208 of 208 arrays bit-identical (40 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+PASS
+-- test_head2_redraft.py
+valid 0 accepted 3: redraw ('gen', 'cap', [11, 12, 13, 99]) ok
+valid 1 accepted 2: redraw None ok
+PASS
+-- test_draftshort.py
+2b. greedy: whole-vocabulary [44813, 27197, 45472] == draftfuse [44813, 27197, 45472], shortlist [48097, 27197, 3479] == restricted argmax [48097, 27197, 3479]: True
+3. no rebuild without new tokens True, grows True, new request resets True, capacity True
+PASS
+-- test_batch.py
+installed overlap: 24
+4 sequences x 9 positions, batched vs alone: worst KL 3.20e-02, median KL 1.80e-03, top-1 agree 35/36
+PASS
+research/release/verify.sh: line 30: 53546 Terminated: 15          env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" OMLX_BIN="$B" PORT=8011 PYTHONPROFILEIMPORTTIME=1 nohup "$T/examples/omlx-inkling.sh" --base-path "$BASE" --memory-guard-gb 470 > "$OUT/server.log" 2>&1  (wd: /tmp)
+-- test_draftfuse.py
+acceptance first  token: 10000 samples, TV to target 0.2216 (direct draws 0.2286), outside support 0 ok
+acceptance second token: 1586 samples, TV to target 0.3337 (direct draws 0.3370), outside support 0 ok
+PASS
+-- test_draftbatch.py
+16 rows, one draft position: 16 single-request samplers 0.46 ms, batched 0.28 ms
+32 rows, one draft position: 32 single-request samplers 1.34 ms, batched 0.31 ms
+PASS
+-- test_draftattn.py
+16 requests: concat + SDPA 0.712 ms; kernel chunk 128 nsg 4 0.371; kernel chunk 256 nsg 4 0.351; kernel chunk 512 nsg 4 0.353; kernel chunk 256 nsg 8 0.376
+32 requests: concat + SDPA 1.208 ms; kernel chunk 128 nsg 4 0.516; kernel chunk 256 nsg 4 0.494; kernel chunk 512 nsg 4 0.465; kernel chunk 256 nsg 8 0.515
+PASS
+-- test_acceptb.py
+16 requests: per request 2.63 ms, batched 1.12 ms
+32 requests: per request 6.51 ms, batched 3.94 ms
+PASS
+-- test_rowsplit.py
+96 rows router: stock 45.1 us; S8 25.4; S16 23.1; S32 23.8
+96 rows loop down: stock 55.2 us; S8 25.0; S16 22.9; S32 25.6
+PASS
+-- test_draftvec.py
+installed overlap: 24
+12 requests, 16 rounds: 800 of 800 checks equal
+PASS
+AGXResource AGXResource = 6616
+[gpulock] lead: GPU released after 3m10s

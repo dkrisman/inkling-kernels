@@ -1,0 +1,19 @@
+[gpulock] lead: GPU acquired after 0m00s
+RESULT mode=thr B=4 R=3 ctx=1024: 32.35 ms/cycle wall for all B (per thread 31.13, 31.17, 32.35, 30.98 ms/block)
+RESULT mode=shared B=4 R=3 ctx=1024: 29.40 ms/cycle (p25 29.02, p75 29.65; 7.35 per request)
+  sharedfwd visits: {'forwards': 106, 'sliding': 4200, 'full': 848, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=wide B=4 R=3 ctx=1024: 28.87 ms/cycle (p25 28.59, p75 29.20; 7.22 per request)
+RESULT mode=thr B=3 R=3 ctx=1024: 24.06 ms/cycle wall for all B (per thread 23.79, 23.48, 24.06 ms/block)
+RESULT mode=shared B=3 R=3 ctx=1024: 24.48 ms/cycle (p25 24.27, p75 24.75; 8.16 per request)
+  sharedfwd visits: {'forwards': 106, 'sliding': 4200, 'full': 848, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=wide B=3 R=3 ctx=1024: 22.62 ms/cycle (p25 22.42, p75 22.86; 7.54 per request)
+RESULT mode=thr B=4 R=2 ctx=1024: 27.69 ms/cycle wall for all B (per thread 26.09, 27.69, 27.46, 27.66 ms/block)
+RESULT mode=shared B=4 R=2 ctx=1024: 22.73 ms/cycle (p25 22.50, p75 23.08; 5.68 per request)
+  sharedfwd visits: {'forwards': 106, 'sliding': 4200, 'full': 848, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=wide B=4 R=2 ctx=1024: 19.94 ms/cycle (p25 19.79, p75 20.13; 4.98 per request)
+RESULT mode=thr B=2 R=3 ctx=1024: 16.29 ms/cycle wall for all B (per thread 16.29, 16.24 ms/block)
+RESULT mode=shared B=2 R=3 ctx=1024: 18.10 ms/cycle (p25 17.86, p75 18.30; 9.05 per request)
+  sharedfwd visits: {'forwards': 106, 'sliding': 4200, 'full': 848, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=wide B=2 R=3 ctx=1024: 17.13 ms/cycle (p25 16.92, p75 17.31; 8.56 per request)
+AGXResource AGXResource = 6747
+[gpulock] lead: GPU released after 0m48s

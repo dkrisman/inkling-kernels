@@ -1,0 +1,26 @@
+state  0: top8_mass=0.821 base_exp=538/48 new_exp mean=176.2 min=165 max=220 spread=11.2 exp (29 us) opt_gain=+0.0000%
+state  1: top8_mass=0.744 base_exp=633/48 new_exp mean=153.8 min=123 max=203 spread=30.8 exp (80 us) opt_gain=+0.0000%
+state  2: top8_mass=0.997 base_exp=704/48 new_exp mean=153.4 min=153 max=226 spread=0.4 exp (1 us) opt_gain=+0.0000%
+state  3: top8_mass=0.995 base_exp=712/48 new_exp mean=183.0 min=146 max=245 spread=37.0 exp (96 us) opt_gain=+0.0000%
+state  4: top8_mass=0.676 base_exp=580/48 new_exp mean=187.6 min=162 max=216 spread=25.6 exp (67 us) opt_gain=+0.0000%
+state  5: top8_mass=1.000 base_exp=585/48 new_exp mean=144.3 min=130 max=185 spread=14.3 exp (37 us) opt_gain=+0.0000%
+state  6: top8_mass=0.854 base_exp=645/48 new_exp mean=181.4 min=160 max=210 spread=21.4 exp (56 us) opt_gain=+0.0000%
+state  7: top8_mass=0.832 base_exp=603/48 new_exp mean=238.0 min=166 max=286 spread=72.0 exp (187 us) opt_gain=+0.0000%
+state  8: top8_mass=0.785 base_exp=579/48 new_exp mean=212.0 min=136 max=222 spread=76.0 exp (198 us) opt_gain=+0.0000%
+state  9: top8_mass=0.960 base_exp=637/48 new_exp mean=170.8 min=128 max=212 spread=42.8 exp (111 us) opt_gain=+0.0000%
+state 10: top8_mass=0.972 base_exp=616/48 new_exp mean=115.3 min=59 max=235 spread=56.3 exp (146 us) opt_gain=+0.0000%
+state 11: top8_mass=0.810 base_exp=593/48 new_exp mean=283.0 min=218 max=303 spread=65.0 exp (169 us) opt_gain=+0.0000%
+state 12: top8_mass=0.465 base_exp=635/48 new_exp mean=209.2 min=182 max=231 spread=27.2 exp (71 us) opt_gain=+0.0000%
+state 13: top8_mass=0.958 base_exp=625/48 new_exp mean=168.9 min=162 max=208 spread=6.9 exp (18 us) opt_gain=+0.0000%
+state 14: top8_mass=0.481 base_exp=631/48 new_exp mean=188.9 min=162 max=232 spread=26.9 exp (70 us) opt_gain=+0.0000%
+state 15: top8_mass=0.682 base_exp=656/48 new_exp mean=243.0 min=213 max=277 spread=30.0 exp (78 us) opt_gain=+0.0000%
+
+=== ORACLE SUMMARY (Astra 4 / Carbon 8) ===
+States: 16, candidates/state: 8
+New distinct experts added by row 2 (sum over 48 visits): mean=188.0, min=154.1, max=231.9
+Mean ORACLE spread (mean - min among top-8): 34.0 experts = 88.3 us (0.76% of cycle)
+Max possible single-token swap saving (max - min): 202.5 us
+Break-even saving needed to justify losing 1.0 token of acceptance: 5318 us (5.3 ms/tok!)
+Oracle optimal tilt gain (even knowing all 48 visits' routing): +0.0000% (nonzero on 0/16 states)
+Forcing min-expert token among top-8: -25.24% (HURTS hugely due to acceptance loss)
+Visit-0 overlap vs 48-visit total overlap correlation r = +0.222

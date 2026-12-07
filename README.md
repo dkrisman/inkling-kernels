@@ -1,0 +1,208 @@
+# inkling-kernels
+
+[Inkling 2 Mini](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) now decodes faster on
+[oMLX](https://github.com/jundot/omlx) with Apple silicon. This repository is a runtime hook with Metal kernels for
+verify forward, a leaner speculative (MTP) cycle, a scheduler for handling multiple requests, and new kernels plus a
+drafter path for oMLX's batched MTP at 8-32 concurrent requests. The hook patches oMLX 0.8.5 when the
+model starts. The output distribution matches stock oMLX, except for two arithmetic differences explained in
+"Fidelity."
+
+All figures are measured on one machine: a Mac Studio, M5 Ultra, 512 GB.
+
+## Results
+
+Decode tok/s, `mlx-community/Inkling-2-Mini-oQ4e-mtp`, real chat requests through oMLX's
+OpenAI-compatible API (temperature 1.0, top-p 0.95, reasoning on, 1,024 new tokens unless noted):
+
+| Benchmark | Stock oMLX 0.8.5, MTP depth 2 | With this hook | Change |
+|---|---:|---:|---:|
+| Chat (code, prose, explain, ~11k-token context; 4 runs each) | 118.9 | **185.2** | +56% |
+| Code suite (8 languages and tasks; 2 runs each) | 137.8 | **216.0** | +57% |
+| Edit task (file in context, whole file back; 4,096 tokens; 4 runs) | 148.4 | **217.7** | +47% |
+| Greedy (temperature 0; 2 runs each) | 125.1 | **178.9** | +43% |
+| 2 concurrent requests, aggregate | 130-139 | **217-242** | +73% |
+| 4 concurrent requests, aggregate | 194-202 | **234-250** | +22% |
+| 8 concurrent requests, aggregate | 234-241 | **420-428** | +79% |
+| 16 concurrent requests, aggregate | 283-287 | **615-631** | +118% |
+| 32 concurrent requests, aggregate | 371-378 | **742-764** | +102% |
+
+Both columns use oMLX 0.8.5 on a separate server with its own data folder, with arms
+interleaved over two rounds.
+For concurrency, `tools/concurrency_bench.py` runs chat prompts of 1,024 tokens each, four times per
+level (showing the range and mean changes). The 8-32 hook results use oMLX's batched
+predraft (`INKLING_NATIVE_PREDRAFT`, six runs per level), which the launcher enables. With the hook's predraft,
+results were 406-413, 597-616, and 746-761. The edit task shows the most variation between runs (hook: 202-228,
+stock: 139-165). For up to 4 requests, the hook runs each cycle on its own lane thread, sharing verify
+forwards from 4 requests. With 5 or more, it batches requests using oMLX's batched MTP (6 and 7 requests
+on 0.8.4: about 320 and 355 tok/s, compared to about 256 and 261 on lanes), using one [B, 3] verify forward for
+all. The hook replaces most of this step: verify attention, experts, attention projections, and the router use the
+hook's kernels. Next blocks are drafted before acceptance is read (on 0.8.5, oMLX's own predraft is left off for
+this model's drafter, and the hook turns it on). The drafter's tail, ring writes,
+attention, and (on 0.8.4) acceptance run once per batch instead of per request. Beyond 32 requests,
+total throughput stopped increasing on 0.8.4 (around 690 tok/s) and each stream slowed, so the launcher
+limits concurrency to 32.
+
+Here's how the time is spent (oMLX 0.8.5, GPU-synced phases): For a single request, a verify forward of 3 rows
+takes 11.1 ms (stock: 14.3 ms), drafting the next block takes 2.5 ms, and each cycle commits about 2.05 tokens. For
+batched steps at 8, 16, or 32 requests, the costs are 39, 49, and 67 ms, respectively. At 32 requests, the [32, 3] verify
+forward takes 52.5 ms, acceptance takes 3.5 ms, drafting the next blocks takes 9.0 ms, and the per-request cycle
+code, rollback, and adoption take 2.0 ms. Each request commits about 2.06 tokens per step. `NOTES.md` contains the full
+record, with 111 numbered entries for every A/B test, including unsuccessful attempts.
+
+## Fidelity
+
+- **Bit-identical** to the paths they replace: the expert kernels K1N, K1G and K2E, attnfuse, overlap,
+  the host diet, and a verify block the depth gate narrows (`tests/test_depthgate.py`).
+- **Distribution-exact:** the drafter changes, the acceptance kernels and the depth gate only change what is
+  proposed; acceptance keeps the target distribution (`tests/test_accept.py`, `tests/test_draftfuse.py`).
+- **Not bit-identical (summation order):**
+  - Several fused kernels reduce in a different order. Teacher-forced on stock's greedy output (256 steps), KL
+    against stock is 1.80e-3 with 100% top-1 agreement; stock's own batched-vs-step difference on the same
+    tokens is 1.53e-3 with 99.2% (oMLX 0.8.5; the same on 0.8.4).
+  - On human-written passages in 9 languages, the stack sits at stock's own batched-vs-step floor: median KL
+    0.74-1.12x the floor, and as many single-position spikes (40 against 42; 0.8.5; the same on 0.8.4).
+- **Two-stage LM head** (`INKLING_HEAD2`): a 4,096-token shortlist first, with the exact head when the
+  shortlist can't certify the sampled token. In 109k same-seed cycles, no outcome differed.
+- **Concurrent requests at temperature 0** aren't bit-identical to the same request alone, even in stock oMLX. A joined request passes through oMLX's ordinary join steps, which split at near-ties.
+- **Shared verify forwards** (4+ concurrent requests): each request's logits are those of its own verify,
+  except that 2-4-row blocks alone use a different expert kernel (K1G) than a shared block (K1W). The two
+  differ in rare one-ulp flips.
+- **The batched path** (5+ requests): the verify attention kernel is bit-identical to oMLX's at oMLX's key
+  chunk; split-K experts, the router and loop-message matmuls, fused and wide-row projections and 256-key
+  full-attention chunks reduce in other orders (the one-kernel router matmul is closer to float64 than MLX's own
+  FP32 matmul). Each was checked teacher-forced against the same requests run alone: KL
+  0.9-1.7e-3, in the range of stock's own batched-vs-alone difference, 1.1-2.4e-3.
+  Re-checked on 0.8.5 (18 blocks at 16 and 32 requests): every switch moves the logits no more than batching
+  does (1.3-2.1e-3 against 1.6-2.9e-3), and the whole batched stack is 1.6-1.9e-3 from each request run alone. The batched drafter changes only
+  the proposals; each request's q is reported exactly, and batched acceptance gives the same packets as
+  per-request acceptance with the same seeds.
+
+## Requirements and caveats
+
+- **oMLX 0.8.5** (MLX 0.32.5), the version the numbers above are measured on. 0.8.4 also works: the
+  same speed for single requests, 5-12% slower at 8-32 concurrent requests. The hook monkeypatches oMLX internals;
+  `tools/patch_sites.py` lists the 73 attributes it touches. Another oMLX version needs a port; `NOTES.md` describes the
+  last one.
+- **Inkling 2 Mini only**, BF16 activations, MTP fixed depth 2. Inkling 2 Small needs a port.
+- **Tuned for an M5 Ultra.** Threadgroup sizes and row tiling are optimized for its GPU. On other Apple GPUs, you
+  may see smaller gains or even losses until they are re-tuned. No measurements have been done on M3, M4, or
+  Max/Pro chips.
+- The kernels cover batch-1 verify blocks of up to 16 rows (and 16-row prefill chunks). Concurrent requests
+  run as separate cycles or as shared forwards of up to 16 rows. Anything else falls back to oMLX's own
+  path, as does any request the hook doesn't recognize.
+- From 5 concurrent requests the hook uses oMLX's own batched MTP (`INKLING_CONC_BATCH=5`) with the batched-path
+  switches in the launcher. There, the depth gate, two-stage head, and shared forwards are idle, and each
+  step verifies two drafts per request.
+
+## Install
+
+1. **oMLX 0.8.5 in its own environment** (Python 3.12; 0.8.4 also works), from the release wheel on oMLX's GitHub releases
+   page:
+
+   ```bash
+   python3.12 -m venv ~/omlx-0.8.5 && ~/omlx-0.8.5/bin/pip install omlx-0.8.5-*.whl
+   ```
+
+2. **This repository**, anywhere. Nothing to build (`native/` is an optional experiment):
+
+   ```bash
+   git clone https://github.com/dkrisman/inkling-kernels
+   ```
+
+3. **The model:** `mlx-community/Inkling-2-Mini-oQ4e-mtp`, which oMLX downloads or finds in the Hugging Face
+   cache.
+
+4. **The drafter checkpoint the numbers use** (Apache-2.0, 0.64 GB): a fine-tune of Intuit's DSpark weights
+   ([intuit/Inkling-2-Mini-dspark](https://huggingface.co/intuit/Inkling-2-Mini-dspark), +3.3% over the bundled
+   drafter) that is level with Intuit's on short prompts and +2.7% on prompts of 1,024+ tokens.
+   One checkpoint for every prompt:
+
+   ```bash
+   hf download algr-net/Inkling-2-Mini-dspark-long-algr long_trunk.safetensors \
+     --local-dir ~/models-intuit/Inkling-2-Mini-dspark-long-algr
+   ```
+
+   The launcher checks `$INKLING_WEIGHTS` (default is `~/models-intuit`). If it's not set, oMLX uses its
+   bundled drafter. The tables here use Intuit's checkpoint plus this one for long prompts; using just this one
+   gave similar results. Intuit's checkpoint still works with `INKLING_DSPARK_WEIGHTS`.
+
+5. **Run** (loopback, port 8000):
+
+   ```bash
+   OMLX_BIN=~/omlx-0.8.5/bin/omlx examples/omlx-inkling.sh
+   ```
+
+6. **Set the model's MTP to fixed depth 2** once, in oMLX's admin UI or through its API:
+
+   ```bash
+   curl -X PUT -H "Authorization: Bearer $OMLX_API_KEY" -H 'Content-Type: application/json' \
+     -d '{"mtp_enabled": true, "mtp_fixed_depth": 2}' \
+     http://127.0.0.1:8000/admin/api/models/mlx-community--Inkling-2-Mini-oQ4e-mtp/settings
+   ```
+
+   The depth gate then widens a cycle to 3 drafts or narrows it to 1 per cycle.
+
+When the hook installs, the server log shows `inkling-kernels: ...`. If something fails, it prints
+`[inkling-kernels] hook disabled: ...` and oMLX runs the standard version.
+
+## Measuring
+
+```bash
+OMLX_URL=http://127.0.0.1:8000 python3 bench/chat_bench.py mlx-community--Inkling-2-Mini-oQ4e-mtp mylabel --runs 4
+```
+
+- `bench/chat_bench.py` reads the API key from `$OMLX_API_KEY` or `~/.config/omlx/api-key`, and appends
+  JSON lines to `bench/results/`. Prompt sets are selected with `--prompts` (`edit`, `codesuite`, ...).
+- Its long-context prompt here is built from this repo's `NOTES.md`. The published runs used a private
+  repository instead, so long-context figures will be close but not equal.
+- `tools/concurrency_bench.py`, `tools/short_request_bench.py` and `tools/join_bench.py` measure concurrent
+  requests.
+- Standalone, without a server: `decode_bench.py` (verify-block timing) and `tools/check_logits.py`
+  (teacher-forced KL against stock, with the batched-vs-step floor). Run them with oMLX's Python after
+  `source tools/live_env.sh`, which sets the production switches and `OMLX_PY` (the Python beside `OMLX_BIN`).
+- `tools/side.sh` starts a second server on port 8011 with its own data folder, for A/Bs that leave a
+  running server alone.
+
+Evaluate changes using interleaved A/B tests in the full configuration, not just microbenchmarks. Many dead
+ends in NOTES seemed promising in isolation but didn't hold up.
+
+## How it works
+
+| Piece | Files | What it does |
+|---|---|---|
+| Expert kernels | `moe.py`, `moe_dd.py` | NVFP4 / affine-4 expert matmuls decoded in registers, at stock rounding points, shared across verify rows |
+| Input stages | `preproj.py`, `fullproj.py` | Sliding- and full-attention input projections as two kernels each |
+| Post-attention chain | `postmix.py`, `attnres.py` | Short conv, unit RMS, residual mix, mlp_norm, router and top-k as one 16-threadgroup-per-row kernel |
+| Loop controllers | `loopmix.py` | The looped layers' controller messages in two kernels, with a split-sum up projection |
+| Attention | `attnfuse.py`, `vattn.py` | Epilogue writes SDPA's inputs and appends K/V in place; verify rows as heads with per-row sinks |
+| Graph submission | `overlap.py` | Submits partial graphs while the verify forward is still being built |
+| Drafter and acceptance | `draftfuse.py`, `draftshort.py`, `draftq.py`, `accept.py`, `head2.py` | A shorter drafter tail, exact stochastic acceptance in four kernels, two-stage LM head |
+| Depth gate | `depthgate.py` | Picks 1-3 drafts per cycle from the drafter's confidence after the second layer visit |
+| Concurrency | `omlx_hook/conc.py` | `INKLING_CONC=cycles:N:K`: each request's cycle on its own thread and MLX stream; `INKLING_CONC_SHARED=4`: 4+ requests verify in shared forwards, groups of lanes taking turns; `INKLING_CONC_BATCH=5`: oMLX's batched MTP from 5 requests; `exppad.py` (`INKLING_EXPERT_PAD=300`): mid-sized batches' experts on oMLX's batched path |
+| Batched verify | `batchkern.py`, `batchattn.py`, `expsplit.py`, `rowsplit.py`, `rowmm.py`, `projfuse.py`, `projwide.py` | oMLX's [B, 3] verify forward: attention sharing each K/V tile across a block's rows, split-K NVFP4 experts, one-kernel FP32 router and loop-message matmuls, one 8-bit launch for an attention layer's projections (a wide-row kernel from 48 rows) |
+| Batched drafting and acceptance | `nativepre.py` (0.8.5), `bpredraft.py` (0.8.4), `draftbatch.py`, `draftvec.py`, `draftattn.py`, `accept.py` | The batch's next blocks drafted before acceptance is read (oMLX 0.8.5's own predraft with its gate for the DSpark drafter lifted; the hook's on 0.8.4); the drafter's fused tail with a sparse q for all requests; ring writes as one scatter per layer; the drafter's attention as one kernel; acceptance for all requests in one launch per kernel (inside bpredraft on 0.8.4; on 0.8.5 `INKLING_NATIVE_ACCEPT`, off: level there) |
+| Shared forward | `sharedfwd.py` | Several requests' verify blocks in one forward, each on its own cache: experts and projections read once for all, attention and convs per request |
+| Drafter checkpoints | `draftw.py` | Load another DSpark checkpoint under the same model id |
+
+The other top-level modules are optional pieces the hook can load (off by default) and helpers of the live ones.
+Parked experiments are in `experiments/`; NOTES' "Tried, no gain" table says which, and why.
+
+## Repository map
+
+- `NOTES.md`: the experimental record, one entry per change or question, with the A/B behind it.
+  Its opening section says how to read it.
+- `research/`: the research rounds' reports and patches, distillation code, and `results/`, raw output
+  cited by NOTES (one file per entry). An archive: `research/README.md` has the index.
+  - Paths under `~/src/inkling-research/` in NOTES refer to the author's local scratch data (captures, raw
+    logs), which isn't included.
+- `tools/`: benchmarks, A/B drivers, probes, analysis. `tools/live_env.sh` sets the production environment for
+  standalone tools.
+- `tests/`: unit and fidelity tests, each a script. Run them from the repository root with oMLX's Python, e.g.
+  `source tools/live_env.sh; $OMLX_PY -I tests/test_depthgate.py`. Most load the model; they need the GPU.
+- `experiments/`: kernels and paths that were measured and parked (off, not installed by the hook).
+- `omlx_hook/`: the `sitecustomize` entry point oMLX loads through `PYTHONPATH`, and the concurrency scheduler.
+- `data/`: drafter shortlists and gate cost tables the live path reads, and a pinned test text.
+
+## License
+
+Apache-2.0 (`LICENSE`); attribution in `NOTICE`. oMLX is Apache-2.0; MLX and mlx-lm are MIT.

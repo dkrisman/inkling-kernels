@@ -1,0 +1,237 @@
+# E94: the 32-request slowdown of stock oMLX 0.8.5 (E93) isolated. Scripts: research/omlx-0.8.5-check/.
+
+## Batched verify forward, stock, no hook (research/batched/fwd_host.py, CTX 1024, [B, 3] blocks, mixed rollbacks)
+== 084
+8 requests: host 47.5 ms, synced 53.9, rollback host 0.58; pipelined 52.4 ms per forward (host while pipelined 49.3); slack 2.5 ms
+16 requests: host 79.6 ms, synced 85.1, rollback host 0.58; pipelined 84.4 ms per forward (host while pipelined 82.4); slack 1.5 ms
+32 requests: host 83.3 ms, synced 89.1, rollback host 0.66; pipelined 89.0 ms per forward (host while pipelined 86.5); slack 1.8 ms
+== 085
+8 requests: host 44.7 ms, synced 49.0, rollback host 0.43; pipelined 47.9 ms per forward (host while pipelined 46.4); slack 1.1 ms
+16 requests: host 80.8 ms, synced 84.1, rollback host 0.42; pipelined 83.9 ms per forward (host while pipelined 82.9); slack 0.5 ms
+32 requests: host 108.4 ms, synced 112.3, rollback host 0.49; pipelined 113.4 ms per forward (host while pipelined 111.4); slack 1.6 ms
+
+## Shared-tile verify variants off (0.8.5; module constants)
+== 0.8.5 KN_SET=
+8 requests: host 44.7 ms, synced 49.1, pipelined 46.4); slack 1.1 ms
+16 requests: host 81.0 ms, synced 84.4, pipelined 83.1); slack 0.5 ms
+32 requests: host 108.3 ms, synced 112.1, pipelined 111.5); slack 1.5 ms
+== 0.8.5 KN_SET=_WINDOW_ROWS_MAX=0
+8 requests: host 45.2 ms, synced 49.6, pipelined 46.9); slack 1.1 ms
+16 requests: host 82.4 ms, synced 85.9, pipelined 84.7); slack 0.5 ms
+32 requests: host 111.3 ms, synced 115.3, pipelined 113.8); slack 1.6 ms
+== 0.8.5 KN_SET=_VERIFY_MAX_ROW_GROUPS=0
+8 requests: host 44.8 ms, synced 49.1, pipelined 46.5); slack 1.1 ms
+16 requests: host 80.8 ms, synced 84.1, pipelined 83.2); slack 0.5 ms
+32 requests: host 110.2 ms, synced 114.2, pipelined 113.1); slack 1.6 ms
+== 0.8.5 KN_SET=_WINDOW_ROWS_MAX=0,_VERIFY_MAX_ROW_GROUPS=0
+8 requests: host 45.2 ms, synced 49.6, pipelined 46.9); slack 1.1 ms
+16 requests: host 82.6 ms, synced 86.0, pipelined 84.6); slack 0.6 ms
+32 requests: host 112.6 ms, synced 116.7, pipelined 115.2); slack 1.6 ms
+
+## Per function, synced timers, compile off (prof_fwd.py)
+===== 084
+### B=16: 234.7 ms per forward (synced timers on)
+  Inkling2Layer.__call__                     231.57 ms    48.0 calls
+  Inkling2Layer._post                        133.68 ms    48.0 calls
+  Inkling2MoE.unreduced                       86.53 ms    48.0 calls
+  Inkling2Experts.routes                      65.43 ms    48.0 calls
+  Inkling2Layer._pre                          59.29 ms    48.0 calls
+  Inkling2Attention.project                   40.50 ms    48.0 calls
+  Inkling2Layer._post_attn                    34.81 ms    48.0 calls
+  Inkling2Attention.attend                    34.17 ms    48.0 calls
+  model._mix_messages_normed                  31.52 ms    48.0 calls
+  model._row_matmul                           31.07 ms   144.0 calls
+  omlx.patches.inkling2.kernels.banded_sink_attention    30.25 ms    48.0 calls
+  omlx.patches.inkling2.kernels.gqa_flash_decode_attention    28.42 ms    48.0 calls
+  model._linear                               22.91 ms    93.0 calls
+  model._project_slice                        16.58 ms    80.0 calls
+  Inkling2Layer._post_mlp                      8.74 ms    48.0 calls
+  Model.logits_from_hidden                     1.43 ms     1.0 calls
+  Inkling2Attention._long_attention            0.93 ms    48.0 calls
+### B=32: 222.5 ms per forward (synced timers on)
+  Inkling2Layer.__call__                     218.68 ms    48.0 calls
+  Inkling2Layer._post                        112.75 ms    48.0 calls
+  Inkling2MoE.unreduced                       68.70 ms    48.0 calls
+  Inkling2Layer._pre                          53.94 ms    48.0 calls
+  Inkling2Experts.routes                      48.84 ms    48.0 calls
+  Inkling2Attention.attend                    47.86 ms    48.0 calls
+  omlx.patches.inkling2.kernels.banded_sink_attention    44.08 ms    48.0 calls
+  omlx.patches.inkling2.kernels.gqa_flash_decode_attention    42.48 ms    48.0 calls
+  Inkling2Attention.project                   36.68 ms    48.0 calls
+  Inkling2Layer._post_attn                    32.66 ms    48.0 calls
+  model._mix_messages_normed                  28.90 ms    48.0 calls
+  model._row_matmul                           28.38 ms   144.0 calls
+  model._linear                               22.00 ms    93.0 calls
+  model._project_slice                        14.35 ms    80.0 calls
+  Inkling2Layer._post_mlp                      8.07 ms    48.0 calls
+  Model.logits_from_hidden                     2.12 ms     1.0 calls
+  Inkling2Attention._long_attention            0.85 ms    48.0 calls
+===== 085
+### B=16: 232.5 ms per forward (synced timers on)
+  Inkling2Layer.__call__                     229.78 ms    48.0 calls
+  Inkling2Layer._post                        130.99 ms    48.0 calls
+  Inkling2MoE.unreduced                       83.90 ms    48.0 calls
+  Inkling2Experts.routes                      62.73 ms    48.0 calls
+  Inkling2Layer._pre                          59.08 ms    48.0 calls
+  Inkling2Attention.project                   40.48 ms    48.0 calls
+  Inkling2Attention.attend                    35.42 ms    48.0 calls
+  Inkling2Layer._post_attn                    34.67 ms    48.0 calls
+  model._mix_messages_normed                  31.14 ms    48.0 calls
+  model._row_matmul                           31.01 ms   144.0 calls
+  omlx.patches.inkling2.kernels.banded_sink_attention    29.69 ms    48.0 calls
+  omlx.patches.inkling2.kernels.gqa_flash_decode_attention    27.93 ms    48.0 calls
+  model._linear                               22.61 ms    93.0 calls
+  model._project_slice                        16.46 ms    80.0 calls
+  Inkling2Layer._post_mlp                      8.84 ms    48.0 calls
+  Model.logits_from_hidden                     1.27 ms     1.0 calls
+  Inkling2Attention._long_attention            0.94 ms    48.0 calls
+### B=32: 248.6 ms per forward (synced timers on)
+  Inkling2Layer.__call__                     244.91 ms    48.0 calls
+  Inkling2Layer._post                        114.11 ms    48.0 calls
+  Inkling2Attention.attend                    71.92 ms    48.0 calls
+  Inkling2MoE.unreduced                       69.02 ms    48.0 calls
+  omlx.patches.inkling2.kernels.banded_sink_attention    64.69 ms    48.0 calls
+  omlx.patches.inkling2.kernels.gqa_flash_decode_attention    63.08 ms    48.0 calls
+  Inkling2Layer._pre                          54.62 ms    48.0 calls
+  Inkling2Experts.routes                      49.26 ms    48.0 calls
+  Inkling2Attention.project                   37.23 ms    48.0 calls
+  Inkling2Layer._post_attn                    33.24 ms    48.0 calls
+  model._mix_messages_normed                  29.23 ms    48.0 calls
+  model._row_matmul                           28.86 ms   144.0 calls
+  model._linear                               22.38 ms    93.0 calls
+  model._project_slice                        14.39 ms    80.0 calls
+  Inkling2Layer._post_mlp                      8.48 ms    48.0 calls
+  Model.logits_from_hidden                     2.18 ms     1.0 calls
+  Inkling2Attention._long_attention            0.85 ms    48.0 calls
+
+## gqa_flash_decode_attention calls by shape (prof_gqa.py)
+===== 084
+### B=16: 226.6 ms per forward (synced timers on)
+  gqa q(16, 24, 3, 128) k(16, 8, 1032, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 3.75 ms, 0.563 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1036, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 3.59 ms, 0.539 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1035, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 3.55 ms, 0.533 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1039, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 3.51 ms, 0.527 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1029, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 3.41 ms, 0.512 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1026, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 3.39 ms, 0.508 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1048, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.15 ms, 0.865 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1036, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.04 ms, 0.777 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1039, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.02 ms, 0.763 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1051, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.01 ms, 0.760 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1042, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 0.99 ms, 0.744 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1045, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 0.99 ms, 0.741 ms/call
+### B=32: 227.1 ms per forward (synced timers on)
+  gqa q(32, 24, 3, 128) k(32, 8, 1035, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 5.49 ms, 0.823 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1036, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 5.43 ms, 0.814 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1032, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 5.38 ms, 0.807 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1029, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 5.38 ms, 0.807 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1026, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 5.36 ms, 0.805 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1039, 128) window 1024 lp True tails None mlx.core.bfloat16: 7 calls, 5.36 ms, 0.804 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1051, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.77 ms, 1.328 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1048, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.75 ms, 1.309 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1042, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.74 ms, 1.308 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1036, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.74 ms, 1.306 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1045, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.74 ms, 1.302 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1039, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.74 ms, 1.302 ms/call
+===== 085
+### B=16: 232.8 ms per forward (synced timers on)
+  gqa q(16, 24, 3, 128) k(16, 8, 1051, 128) window 1024 lp False tails (16, 16) mlx.core.bfloat16: 7 calls, 4.11 ms, 0.616 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1036, 128) window 1024 lp False tails (16, 6) mlx.core.bfloat16: 7 calls, 3.96 ms, 0.593 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1039, 128) window 1024 lp False tails (16, 8) mlx.core.bfloat16: 7 calls, 3.87 ms, 0.581 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1048, 128) window 1024 lp False tails (16, 14) mlx.core.bfloat16: 7 calls, 3.78 ms, 0.567 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1042, 128) window 1024 lp False tails (16, 10) mlx.core.bfloat16: 7 calls, 3.77 ms, 0.565 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1045, 128) window 1024 lp False tails (16, 12) mlx.core.bfloat16: 7 calls, 3.73 ms, 0.559 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1042, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.05 ms, 0.788 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1051, 128) window 0 lp True tails (16, 6) mlx.core.bfloat16: 1 calls, 0.81 ms, 0.608 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1048, 128) window 0 lp True tails (16, 4) mlx.core.bfloat16: 1 calls, 0.78 ms, 0.588 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1036, 128) window 0 lp True tails (16, 6) mlx.core.bfloat16: 1 calls, 0.77 ms, 0.581 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1039, 128) window 0 lp True tails (16, 8) mlx.core.bfloat16: 1 calls, 0.75 ms, 0.562 ms/call
+  gqa q(16, 24, 3, 128) k(16, 8, 1045, 128) window 0 lp True tails (16, 2) mlx.core.bfloat16: 1 calls, 0.73 ms, 0.545 ms/call
+### B=32: 251.9 ms per forward (synced timers on)
+  gqa q(32, 24, 3, 128) k(32, 8, 1051, 128) window 1024 lp False tails (32, 16) mlx.core.bfloat16: 7 calls, 10.03 ms, 1.504 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1036, 128) window 1024 lp False tails (32, 6) mlx.core.bfloat16: 7 calls, 9.59 ms, 1.439 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1048, 128) window 1024 lp False tails (32, 14) mlx.core.bfloat16: 7 calls, 9.54 ms, 1.431 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1042, 128) window 1024 lp False tails (32, 10) mlx.core.bfloat16: 7 calls, 9.52 ms, 1.428 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1039, 128) window 1024 lp False tails (32, 8) mlx.core.bfloat16: 7 calls, 9.51 ms, 1.427 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1045, 128) window 1024 lp False tails (32, 12) mlx.core.bfloat16: 7 calls, 9.42 ms, 1.413 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1042, 128) window 0 lp True tails None mlx.core.bfloat16: 1 calls, 1.32 ms, 0.987 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1051, 128) window 0 lp True tails (32, 6) mlx.core.bfloat16: 1 calls, 1.22 ms, 0.915 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1039, 128) window 0 lp True tails (32, 8) mlx.core.bfloat16: 1 calls, 1.20 ms, 0.901 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1048, 128) window 0 lp True tails (32, 4) mlx.core.bfloat16: 1 calls, 1.19 ms, 0.896 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1036, 128) window 0 lp True tails (32, 6) mlx.core.bfloat16: 1 calls, 1.12 ms, 0.842 ms/call
+  gqa q(32, 24, 3, 128) k(32, 8, 1045, 128) window 0 lp True tails (32, 2) mlx.core.bfloat16: 1 calls, 1.10 ms, 0.825 ms/call
+
+## Kernel alone: captured first-forward calls (micro_gqa.py) and in-loop calls with inputs pre-evaluated
+cap-084-B16.npz q(16, 24, 3, 128) k(16, 8, 1027, 128) window_rows_max=None as captured : 0.329 ms
+cap-084-B32.npz q(32, 24, 3, 128) k(32, 8, 1027, 128) window_rows_max=None as captured : 0.481 ms
+cap-085-B16.npz q(16, 24, 3, 128) k(16, 8, 1027, 128) window_rows_max=None as captured : 0.293 ms
+cap-085-B16.npz q(16, 24, 3, 128) k(16, 8, 1027, 128) window_rows_max=0 as captured : 0.325 ms
+cap-085-B32.npz q(32, 24, 3, 128) k(32, 8, 1027, 128) window_rows_max=None as captured : 0.394 ms
+cap-085-B32.npz q(32, 24, 3, 128) k(32, 8, 1027, 128) window_rows_max=0 as captured : 0.507 ms
+cross:
+cap-084-B32.npz q(32, 24, 3, 128) k(32, 8, 1027, 128) window_rows_max=None as captured : 0.393 ms
+cap-084-B32.npz q(32, 24, 3, 128) k(32, 8, 1027, 128) window_rows_max=0 as captured : 0.487 ms
+== 084
+  in-loop sliding calls, ms/call: as is 0.502, contiguous k/v 0.492
+== 085
+  in-loop sliding calls, ms/call: as is 0.431, contiguous k/v 0.414, tails=None 0.410, contiguous, tails=None 0.407
+
+## 0.8.5 with cache.append's ragged write as one put_along_axis per tensor (fwd_fix.py)
+cache.append: ragged write as one scatter per tensor
+8 requests: host 42.2 ms, synced 47.8, rollback host 0.40; pipelined 46.4 ms per forward (host while pipelined 44.1); slack 1.9 ms
+16 requests: host 68.9 ms, synced 74.8, rollback host 0.41; pipelined 74.2 ms per forward (host while pipelined 71.4); slack 2.3 ms
+32 requests: host 65.9 ms, synced 71.2, rollback host 0.46; pipelined 69.9 ms per forward (host while pipelined 66.7); slack 2.7 ms
+
+## Bit-identity (e2e_check.py: 32 requests, 12 verify blocks with mixed rollbacks, logits orig vs fix)
+shape (12, 32, 3, 201024) bit-identical True max abs diff nan
+
+## Side server, 0.8.5 stock vs fix (server-fix.sh, 2 rounds interleaved)
+e93b-s85-r1 n=8 round 0: wall 34.5 s, aggregate 237.6 tok/s, per stream 32.2 tok/s, distinct-4 min 0.98
+e93b-s85-r1 n=16 round 0: wall 57.5 s, aggregate 284.1 tok/s, per stream 19.5 tok/s, distinct-4 min 0.98
+e93b-s85-r1 n=32 round 0: wall 88.7 s, aggregate 369.3 tok/s, per stream 13.0 tok/s, distinct-4 min 0.95
+##### s85-r1 errors 0 fix-line 0 AGX 22931
+e93b-fix85-r1 n=8 round 0: wall 33.2 s, aggregate 246.8 tok/s, per stream 33.3 tok/s, distinct-4 min 0.98
+e93b-fix85-r1 n=16 round 0: wall 56.3 s, aggregate 291.2 tok/s, per stream 19.9 tok/s, distinct-4 min 0.98
+e93b-fix85-r1 n=32 round 0: wall 76.5 s, aggregate 428.4 tok/s, per stream 15.3 tok/s, distinct-4 min 0.97
+##### fix85-r1 errors 0 fix-line 1 AGX 22935
+e93b-fix85-r2 n=8 round 0: wall 33.9 s, aggregate 241.4 tok/s, per stream 33.2 tok/s, distinct-4 min 0.99
+e93b-fix85-r2 n=16 round 0: wall 55.7 s, aggregate 294.2 tok/s, per stream 19.9 tok/s, distinct-4 min 0.98
+e93b-fix85-r2 n=32 round 0: wall 75.6 s, aggregate 433.2 tok/s, per stream 15.5 tok/s, distinct-4 min 0.98
+##### fix85-r2 errors 0 fix-line 1 AGX 22941
+e93b-s85-r2 n=8 round 0: wall 33.5 s, aggregate 244.3 tok/s, per stream 33.3 tok/s, distinct-4 min 0.97
+e93b-s85-r2 n=16 round 0: wall 57.2 s, aggregate 286.5 tok/s, per stream 19.4 tok/s, distinct-4 min 0.97
+e93b-s85-r2 n=32 round 0: wall 88.1 s, aggregate 372.1 tok/s, per stream 13.1 tok/s, distinct-4 min 0.98
+##### s85-r2 errors 0 fix-line 0 AGX 23056
+
+## oMLX main 8b153658 vs main + fix (pr-bench.sh; editable install, native kernels built; cache.py swapped per arm)
+##### fwd main-r1
+8 requests: host 44.6 ms, synced 48.9, rollback host 0.41; pipelined 47.9 ms per forward (host while pipelined 46.3); slack 1.2 ms
+16 requests: host 81.0 ms, synced 84.4, rollback host 0.47; pipelined 84.0 ms per forward (host while pipelined 83.1); slack 0.5 ms
+32 requests: host 105.0 ms, synced 108.9, rollback host 0.50; pipelined 116.2 ms per forward (host while pipelined 114.1); slack 1.6 ms
+##### fwd fix-r1
+8 requests: host 42.3 ms, synced 47.9, rollback host 0.54; pipelined 46.3 ms per forward (host while pipelined 44.3); slack 1.5 ms
+16 requests: host 68.9 ms, synced 74.8, rollback host 0.49; pipelined 74.0 ms per forward (host while pipelined 71.2); slack 2.3 ms
+32 requests: host 65.4 ms, synced 70.7, rollback host 0.46; pipelined 69.7 ms per forward (host while pipelined 66.5); slack 2.7 ms
+pr-main-r1 n=8 round 0: wall 35.4 s, aggregate 231.5 tok/s, per stream 32.1 tok/s, distinct-4 min 0.98
+pr-main-r1 n=16 round 0: wall 56.7 s, aggregate 288.8 tok/s, per stream 19.6 tok/s, distinct-4 min 0.96
+pr-main-r1 n=32 round 0: wall 89.0 s, aggregate 368.2 tok/s, per stream 13.0 tok/s, distinct-4 min 0.97
+##### server main-r1 errors 0 AGX 22717
+pr-fix-r1 n=8 round 0: wall 33.9 s, aggregate 241.8 tok/s, per stream 32.6 tok/s, distinct-4 min 0.99
+pr-fix-r1 n=16 round 0: wall 56.0 s, aggregate 292.4 tok/s, per stream 20.0 tok/s, distinct-4 min 0.99
+pr-fix-r1 n=32 round 0: wall 75.9 s, aggregate 431.8 tok/s, per stream 15.3 tok/s, distinct-4 min 0.97
+##### server fix-r1 errors 0 AGX 22701
+##### fwd fix-r2
+8 requests: host 42.3 ms, synced 47.9, rollback host 0.37; pipelined 46.5 ms per forward (host while pipelined 44.4); slack 1.8 ms
+16 requests: host 69.1 ms, synced 74.9, rollback host 0.41; pipelined 74.1 ms per forward (host while pipelined 71.4); slack 2.4 ms
+32 requests: host 65.6 ms, synced 70.9, rollback host 0.48; pipelined 69.8 ms per forward (host while pipelined 66.6); slack 2.7 ms
+##### fwd main-r2
+8 requests: host 44.9 ms, synced 49.2, rollback host 0.39; pipelined 48.0 ms per forward (host while pipelined 46.6); slack 1.1 ms
+16 requests: host 80.8 ms, synced 84.2, rollback host 0.44; pipelined 84.1 ms per forward (host while pipelined 83.1); slack 0.5 ms
+32 requests: host 108.3 ms, synced 112.2, rollback host 0.54; pipelined 113.9 ms per forward (host while pipelined 111.9); slack 1.5 ms
+pr-fix-r2 n=8 round 0: wall 34.3 s, aggregate 238.6 tok/s, per stream 33.4 tok/s, distinct-4 min 0.99
+pr-fix-r2 n=16 round 0: wall 55.7 s, aggregate 293.0 tok/s, per stream 20.1 tok/s, distinct-4 min 0.97
+pr-fix-r2 n=32 round 0: wall 76.0 s, aggregate 431.2 tok/s, per stream 15.4 tok/s, distinct-4 min 0.94
+##### server fix-r2 errors 0 AGX 22703
+pr-main-r2 n=8 round 0: wall 33.6 s, aggregate 244.0 tok/s, per stream 32.8 tok/s, distinct-4 min 0.98
+pr-main-r2 n=16 round 0: wall 57.4 s, aggregate 285.5 tok/s, per stream 19.4 tok/s, distinct-4 min 0.98
+pr-main-r2 n=32 round 0: wall 87.4 s, aggregate 375.0 tok/s, per stream 13.1 tok/s, distinct-4 min 0.97
+##### server main-r2 errors 0 AGX 22697

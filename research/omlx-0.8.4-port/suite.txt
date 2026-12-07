@@ -1,0 +1,36 @@
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_attnfuse.py
+attnfuse calls: {'fast': 1560, 'fallback': 40}
+non-identical logits: 0; non-finite: 115920
+120 rows: max |logit diff| 0.000e+00; 80 window views, shapes equal True, max diff 0.000e+00
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_k1n.py
+K2F layer  0: 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+K2F layer  7: 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+K2F layer 13: 1/nat:= 1/shared:= 1/same:= 2/nat:= 2/shared:= 2/same:= 3/nat:= 3/shared:= 3/same:= 4/nat:= 4/shared:= 4/same:=
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_k2c.py
+unit: bit-identical
+120 verify rows: non-identical logits 0
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_depthgate.py 1024 30
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+inkling-kernels: depth gate active (full: blocks start 4 rows wide, keep d2 iff u0 + H1 <= 2.78, d3 iff u0 + u1 + H2 <= 2.23, u_i = (H_i - log q_i(d_i)) / 2, decided after visit 2, forced 1 drafts)
+4 rows narrowed to 2 vs a 2-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+4 rows narrowed to 3 vs a 3-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_head2.py 30
+2 rows: PASS  rescored values differing from the live head 0 of 436620, other values differing from the screen 0; values differing with 8/16/32 tokens per simdgroup 0/0/0
+   tokens at or above the threshold per row: median 4177, min 3760, max 4540; union over the block's rows: median 7236, max 8931
+   thresholds -0.75 to 19.88; screen logits -37.5 to 87.0
+   fidelity over 60 rows: nucleus token left on a screen logit 0, nucleus changed 0 (0.00%), moved mass mean 0.00e+00 (max 0.00e+00), KL top-p off mean 1.97e-05 (max 8.26e-04)
+certificate at 256 exact tokens: PASS  270 rows in 90 blocks; rows where top-p keeps a token off the exact logit 10, of them not flagged 0; rows flagged 11 (4.07%), blocks flagged 11; kernel and host 
+certificate at 1024 exact tokens: PASS  270 rows in 90 blocks; rows where top-p keeps a token off the exact logit 1, of them not flagged 0; rows flagged 1 (0.37%), blocks flagged 1; kernel and host ve
+certificate at 4096 exact tokens: PASS  270 rows in 90 blocks; rows where top-p keeps a token off the exact logit 0, of them not flagged 0; rows flagged 0 (0.00%), blocks flagged 0; kernel and host ve
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_batch.py
+4 sequences x 9 positions, batched vs alone: worst KL 2.08e-02, median KL 1.75e-03, top-1 agree 34/36
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_env.py  INKLING_ATTNFUSE_EPI2_SP=0 INKLING_MOE_K1G_V2=0 INKLING_MOE_K2E_V3=0 1024 10
+~/src/inkling-research/port-084/test_env.py:60: RuntimeWarning: invalid value encountered in subtract
+  kl = np.where(px > 0, px * (lx - ly), 0).sum(-1)
+[] vs [INKLING_ATTNFUSE_EPI2_SP=0 INKLING_MOE_K1G_V2=0 INKLING_MOE_K2E_V3=0]: 30 rows, non-identical 0, KL mean 0.00e+00, top-1 agree 100.0%

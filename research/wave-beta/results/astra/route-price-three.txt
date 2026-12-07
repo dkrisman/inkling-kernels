@@ -1,0 +1,13 @@
+46 requests, 26149 eligible cycles, 736 uniformly drawn within request, 10806 positive-probability branches, 736 repeated controls, equal target top group on 723/736
+U=number of new experts averaged over 48 visits; fractions are eligible-cycle weighted within prompt
+code     n=10 baseline_U=3.626 onehot=0.345 free_oracle_delta_U=0.510 no_loss_delta_U=[0.396,0.396] band_share=0.186 band_free_U_all=0.139 band_no_loss_U_all=[0.114,0.114] top64_all_q=0.461
+prose    n=10 baseline_U=3.640 onehot=0.094 free_oracle_delta_U=0.735 no_loss_delta_U=[0.552,0.559] band_share=0.238 band_free_U_all=0.186 band_no_loss_U_all=[0.136,0.142] top64_all_q=0.194
+explain  n=10 baseline_U=3.497 onehot=0.151 free_oracle_delta_U=0.690 no_loss_delta_U=[0.584,0.584] band_share=0.281 band_free_U_all=0.257 band_no_loss_U_all=[0.203,0.203] top64_all_q=0.233
+longctx  n=10 baseline_U=3.709 onehot=0.193 free_oracle_delta_U=0.639 no_loss_delta_U=[0.554,0.554] band_share=0.195 band_free_U_all=0.158 band_no_loss_U_all=[0.136,0.136] top64_all_q=0.255
+edit     n=6 baseline_U=3.870 onehot=0.437 free_oracle_delta_U=0.478 no_loss_delta_U=[0.375,0.375] band_share=0.152 band_free_U_all=0.111 band_no_loss_U_all=[0.093,0.093] top64_all_q=0.444
+Estimated savings at 166.607 us for one more expert at every visit. Fixed-depth denominator uses E21 j2; guaranteed two-draft band uses the live gated denominator.
+fixed, free                 107.2 us/cycle   0.885% 95% request bootstrap [0.817, 0.955]   code 0.708% prose 1.036% explain 0.970% longctx 0.825%
+fixed, no loss lower         86.9 us/cycle   0.715% 95% request bootstrap [0.652, 0.780]   code 0.549% prose 0.776% explain 0.821% longctx 0.714%
+fixed, no loss upper         87.2 us/cycle   0.717% 95% request bootstrap [0.656, 0.782]   code 0.549% prose 0.785% explain 0.821% longctx 0.714%
+gated band, free             30.8 us/cycle   0.257% 95% request bootstrap [0.211, 0.308]   code 0.188% prose 0.265% explain 0.367% longctx 0.207%
+gated band, no loss upper    24.8 us/cycle   0.207% 95% request bootstrap [0.166, 0.250]   code 0.155% prose 0.203% explain 0.290% longctx 0.180%

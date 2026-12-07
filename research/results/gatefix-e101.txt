@@ -1,0 +1,47 @@
+# E101: oMLX main + fix (dkrisman/omlx fix/inkling2-batched-predraft-gate, 3bf916f2) vs main as merged (f7a8136f), stock, no hook
+# side server, production's settings, 2 rounds alternated, 4 runs per level (research/omlx-main-predraft/ab-fix.sh)
+  n=8   main  239.4- 241.5 ( 240.4)   fix  235.3- 240.8 ( 238.7)   -0.7%
+  n=16  main  273.9- 278.0 ( 276.7)   fix  280.8- 288.9 ( 284.4)   +2.8%
+  n=32  main  354.5- 361.8 ( 357.5)   fix  372.6- 382.0 ( 377.0)   +5.5%
+# tests (PR env's Python, PYTHONPATH=worktree): new regression test fails without the gate change (assert not cohorts) and
+#   passes with it; tests/test_*dflash*.py test_mlx_lm_mtp_patch.py test_*qwen4*.py: 1265 passed, 24 skipped;
+#   test_inkling*.py test_mlx_vlm_inkling_compat.py test_deepseek_v4_dspark.py test_vlm_mtp*.py: 378 passed, 10 skipped
+# raw
+[gpulock] lead: GPU acquired after 0m00s
+##### main-r1 start 01:41:39 probe 1
+e101-main-r1 n=8 round 0: wall 33.9 s, aggregate 241.5 tok/s, per stream 32.4 tok/s, distinct-4 min 0.99
+e101-main-r1 n=16 round 0: wall 59.2 s, aggregate 277.0 tok/s, per stream 19.0 tok/s, distinct-4 min 0.98
+e101-main-r1 n=32 round 0: wall 92.3 s, aggregate 354.5 tok/s, per stream 12.5 tok/s, distinct-4 min 0.96
+e101-main-r1 n=8 round 1: wall 34.0 s, aggregate 241.1 tok/s, per stream 32.2 tok/s, distinct-4 min 0.99
+e101-main-r1 n=16 round 1: wall 59.0 s, aggregate 277.8 tok/s, per stream 18.8 tok/s, distinct-4 min 0.97
+e101-main-r1 n=32 round 1: wall 92.1 s, aggregate 355.6 tok/s, per stream 12.4 tok/s, distinct-4 min 0.96
+research/omlx-main-predraft/ab-fix.sh: line 9: 14742 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### main-r1 end 01:48:01 errors 0 AGX 6246 counts {'steps': 2000, 'queued': 1999, 'refused': 0}
+##### fix-r1 start 01:48:10 probe 1
+e101-fix-r1 n=8 round 0: wall 34.0 s, aggregate 240.8 tok/s, per stream 32.5 tok/s, distinct-4 min 0.99
+e101-fix-r1 n=16 round 0: wall 56.7 s, aggregate 288.9 tok/s, per stream 19.6 tok/s, distinct-4 min 0.94
+e101-fix-r1 n=32 round 0: wall 85.8 s, aggregate 382.0 tok/s, per stream 13.3 tok/s, distinct-4 min 0.97
+e101-fix-r1 n=8 round 1: wall 34.8 s, aggregate 235.3 tok/s, per stream 31.8 tok/s, distinct-4 min 0.93
+e101-fix-r1 n=16 round 1: wall 57.9 s, aggregate 283.1 tok/s, per stream 19.5 tok/s, distinct-4 min 0.98
+e101-fix-r1 n=32 round 1: wall 87.6 s, aggregate 373.9 tok/s, per stream 13.0 tok/s, distinct-4 min 0.97
+research/omlx-main-predraft/ab-fix.sh: line 9: 17971 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### fix-r1 end 01:54:19 errors 0 AGX 6243 counts {'steps': 2000, 'queued': 0, 'refused': 0}
+##### fix-r2 start 01:54:27 probe 1
+e101-fix-r2 n=8 round 0: wall 34.1 s, aggregate 240.0 tok/s, per stream 32.3 tok/s, distinct-4 min 0.98
+e101-fix-r2 n=16 round 0: wall 57.4 s, aggregate 284.9 tok/s, per stream 19.5 tok/s, distinct-4 min 0.98
+e101-fix-r2 n=32 round 0: wall 88.0 s, aggregate 372.6 tok/s, per stream 13.0 tok/s, distinct-4 min 0.96
+e101-fix-r2 n=8 round 1: wall 34.3 s, aggregate 238.7 tok/s, per stream 32.3 tok/s, distinct-4 min 0.98
+e101-fix-r2 n=16 round 1: wall 58.3 s, aggregate 280.8 tok/s, per stream 19.4 tok/s, distinct-4 min 0.98
+e101-fix-r2 n=32 round 1: wall 86.3 s, aggregate 379.5 tok/s, per stream 13.2 tok/s, distinct-4 min 0.97
+research/omlx-main-predraft/ab-fix.sh: line 9: 20978 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### fix-r2 end 02:00:37 errors 0 AGX 6258 counts {'steps': 2000, 'queued': 0, 'refused': 0}
+##### main-r2 start 02:00:45 probe 1
+e101-main-r2 n=8 round 0: wall 34.2 s, aggregate 239.8 tok/s, per stream 32.3 tok/s, distinct-4 min 0.98
+e101-main-r2 n=16 round 0: wall 58.9 s, aggregate 278.0 tok/s, per stream 19.1 tok/s, distinct-4 min 0.89
+e101-main-r2 n=32 round 0: wall 90.6 s, aggregate 361.8 tok/s, per stream 12.6 tok/s, distinct-4 min 0.95
+e101-main-r2 n=8 round 1: wall 34.2 s, aggregate 239.4 tok/s, per stream 31.6 tok/s, distinct-4 min 0.98
+e101-main-r2 n=16 round 1: wall 59.8 s, aggregate 273.9 tok/s, per stream 18.5 tok/s, distinct-4 min 0.98
+e101-main-r2 n=32 round 1: wall 91.5 s, aggregate 358.0 tok/s, per stream 12.5 tok/s, distinct-4 min 0.97
+research/omlx-main-predraft/ab-fix.sh: line 9: 23984 Terminated: 15          env -u PYTHONPATH -u E100_OLD_GATE PYTHONPATH=$pp nohup $BM serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### main-r2 end 02:07:06 errors 0 AGX 6237 counts {'steps': 2000, 'queued': 1999, 'refused': 0}
+[gpulock] lead: GPU released after 25m37s

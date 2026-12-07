@@ -1,0 +1,81 @@
+# E78: split-K FP32 row matmuls (router, loop-message down projection) in oMLX's batched verify (2026-12-04)
+
+## test_rowsplit.py (unit: closeness and us per call, layers' own weights, cold chain)
+24 rows router: max diff 1.0e-06 of the row's largest output, top-8 set unchanged in 100.0% of rows
+24 rows loop down: max diff 1.2e-06 of the row's largest output
+48 rows router: max diff 1.0e-06 of the row's largest output, top-8 set unchanged in 100.0% of rows
+48 rows loop down: max diff 1.6e-06 of the row's largest output
+96 rows router: max diff 1.2e-06 of the row's largest output, top-8 set unchanged in 100.0% of rows
+96 rows loop down: max diff 2.0e-06 of the row's largest output
+24 rows router: stock 52.1 us; S8 18.1; S16 14.2; S32 13.2
+24 rows loop down: stock 66.0 us; S8 24.3; S16 20.5; S32 20.2
+48 rows router: stock 47.5 us; S8 23.4; S16 20.8; S32 21.8
+48 rows loop down: stock 56.8 us; S8 34.1; S16 27.8; S32 27.1
+96 rows router: stock 45.2 us; S8 25.4; S16 22.6; S32 23.5
+96 rows loop down: stock 55.7 us; S8 25.1; S16 23.4; S32 26.2
+PASS
+
+## TEST_SWITCH=INKLING_ROWMM_SPLITK test_expsplit_logits.py 8 16 32 (first run armed by row count only: the 1,024-row
+## prefill took the split path too and moved the whole cache, split~stock KL 5.5-6.8e-3, FAIL; armed inside the batched
+## backbone call only:)
+8 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.31%, max |dlogit| 11.344, mean KL 1.85e-03
+  split~single  top-1 agree 100.00%, max |dlogit| 10.500, mean KL 1.35e-03
+  split~stock   top-1 agree 99.31%, max |dlogit| 10.484, mean KL 1.53e-03
+16 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.65%, max |dlogit| 10.969, mean KL 1.13e-03
+  split~single  top-1 agree 99.65%, max |dlogit| 9.344, mean KL 1.28e-03
+  split~stock   top-1 agree 99.31%, max |dlogit| 8.143, mean KL 1.10e-03
+32 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.13%, max |dlogit| 12.008, mean KL 1.31e-03
+  split~single  top-1 agree 99.48%, max |dlogit| 11.953, mean KL 1.25e-03
+  split~stock   top-1 agree 99.31%, max |dlogit| 10.004, mean KL 9.53e-04
+PASS
+(per forward, compile off: 72 calls take the split path at 8 and 16 requests, 48 router + 24 loop down; the 24 gates
+matmuls stay stock)
+
+## fable_bxr.py --modes batch --rows 3 --steps 60, one process per arm, 2 rounds interleaved
+r1 base: RESULT mode=batch B=8 R=3 ctx=1024: 39.67 ms/cycle (p25 39.21, p75 40.17; 4.96 per request)
+r1 split: RESULT mode=batch B=8 R=3 ctx=1024: 35.16 ms/cycle (p25 34.64, p75 35.61; 4.39 per request)
+r1 base: RESULT mode=batch B=16 R=3 ctx=1024: 48.38 ms/cycle (p25 48.13, p75 48.75; 3.02 per request)
+r1 split: RESULT mode=batch B=16 R=3 ctx=1024: 45.09 ms/cycle (p25 44.80, p75 45.35; 2.82 per request)
+r1 base: RESULT mode=batch B=32 R=3 ctx=1024: 60.72 ms/cycle (p25 60.54, p75 60.87; 1.90 per request)
+r1 split: RESULT mode=batch B=32 R=3 ctx=1024: 57.41 ms/cycle (p25 57.31, p75 57.66; 1.79 per request)
+r2 base: RESULT mode=batch B=8 R=3 ctx=1024: 39.73 ms/cycle (p25 39.28, p75 40.18; 4.97 per request)
+r2 split: RESULT mode=batch B=8 R=3 ctx=1024: 35.19 ms/cycle (p25 34.75, p75 35.56; 4.40 per request)
+r2 base: RESULT mode=batch B=16 R=3 ctx=1024: 48.43 ms/cycle (p25 48.08, p75 48.71; 3.03 per request)
+r2 split: RESULT mode=batch B=16 R=3 ctx=1024: 45.06 ms/cycle (p25 44.87, p75 45.40; 2.82 per request)
+r2 base: RESULT mode=batch B=32 R=3 ctx=1024: 60.68 ms/cycle (p25 60.45, p75 60.84; 1.90 per request)
+r2 split: RESULT mode=batch B=32 R=3 ctx=1024: 57.48 ms/cycle (p25 57.32, p75 57.62; 1.80 per request)
+
+## research/batched/server_arms.sh (LEVELS 8,16,32, ROUNDS 2; production settings, side servers)
+##### base-a: 
+base-a n=8 round 0: wall 30.1 s, aggregate 272.2 tok/s, per stream 36.9 tok/s, distinct-4 min 0.98
+base-a n=16 round 0: wall 42.9 s, aggregate 381.0 tok/s, per stream 25.7 tok/s, distinct-4 min 0.97
+base-a n=32 round 0: wall 70.7 s, aggregate 463.4 tok/s, per stream 16.1 tok/s, distinct-4 min 0.97
+base-a n=8 round 1: wall 29.4 s, aggregate 278.4 tok/s, per stream 36.6 tok/s, distinct-4 min 0.97
+base-a n=16 round 1: wall 43.2 s, aggregate 379.1 tok/s, per stream 25.6 tok/s, distinct-4 min 0.97
+base-a n=32 round 1: wall 71.1 s, aggregate 460.8 tok/s, per stream 16.0 tok/s, distinct-4 min 0.98
+##### rows-a: INKLING_ROWMM_SPLITK=1
+rows-a n=8 round 0: wall 28.3 s, aggregate 289.6 tok/s, per stream 38.5 tok/s, distinct-4 min 0.99
+rows-a n=16 round 0: wall 41.7 s, aggregate 392.7 tok/s, per stream 26.7 tok/s, distinct-4 min 0.96
+rows-a n=32 round 0: wall 70.6 s, aggregate 464.0 tok/s, per stream 16.1 tok/s, distinct-4 min 0.97
+rows-a n=8 round 1: wall 28.2 s, aggregate 290.5 tok/s, per stream 38.4 tok/s, distinct-4 min 0.99
+rows-a n=16 round 1: wall 42.5 s, aggregate 385.7 tok/s, per stream 26.0 tok/s, distinct-4 min 0.99
+rows-a n=32 round 1: wall 71.0 s, aggregate 461.3 tok/s, per stream 15.9 tok/s, distinct-4 min 0.92
+##### base-b: 
+base-b n=8 round 0: wall 29.3 s, aggregate 279.8 tok/s, per stream 37.0 tok/s, distinct-4 min 0.96
+base-b n=16 round 0: wall 42.7 s, aggregate 383.8 tok/s, per stream 25.9 tok/s, distinct-4 min 0.95
+base-b n=32 round 0: wall 71.2 s, aggregate 460.0 tok/s, per stream 15.9 tok/s, distinct-4 min 0.98
+base-b n=8 round 1: wall 29.5 s, aggregate 277.7 tok/s, per stream 36.0 tok/s, distinct-4 min 0.99
+base-b n=16 round 1: wall 43.8 s, aggregate 374.4 tok/s, per stream 25.3 tok/s, distinct-4 min 0.96
+base-b n=32 round 1: wall 71.8 s, aggregate 456.5 tok/s, per stream 15.8 tok/s, distinct-4 min 0.98
+##### rows-b: INKLING_ROWMM_SPLITK=1
+rows-b n=8 round 0: wall 27.9 s, aggregate 293.7 tok/s, per stream 38.8 tok/s, distinct-4 min 0.98
+rows-b n=16 round 0: wall 41.6 s, aggregate 394.0 tok/s, per stream 27.0 tok/s, distinct-4 min 0.97
+rows-b n=32 round 0: wall 70.3 s, aggregate 466.3 tok/s, per stream 16.2 tok/s, distinct-4 min 0.97
+rows-b n=8 round 1: wall 27.7 s, aggregate 295.4 tok/s, per stream 38.8 tok/s, distinct-4 min 0.99
+rows-b n=16 round 1: wall 42.5 s, aggregate 385.2 tok/s, per stream 26.1 tok/s, distinct-4 min 0.92
+rows-b n=32 round 1: wall 70.2 s, aggregate 466.5 tok/s, per stream 16.2 tok/s, distinct-4 min 0.97
+
+means (4 runs): 8 requests 277.0 -> 292.3 (+5.5%), 16 379.6 -> 389.4 (+2.6%), 32 460.2 -> 464.5 (+0.9%)

@@ -1,0 +1,14 @@
+# tools/gate_fit.py ~/src/inkling-research/cap-depth3-r4 --costs "$(cat data/gate-costs-e25.json)" --check 'lpq:2.78,2.23'   (distill round 2 drafter, train-r4 step 24000)
+30382 cycles, 69 requests: code 18032, prose 2754, explain 3003, longctx 2909, edit 3684
+lpq rule (2.78, 2.23): depth 1/2/3 share 0.16 / 0.28 / 0.56
+  code     throughput +6.38%  tokens/cycle +13.75%  ms/cycle +6.93%
+  prose    throughput +1.28%  tokens/cycle +5.01%  ms/cycle +3.68%
+  explain  throughput +1.99%  tokens/cycle +4.01%  ms/cycle +1.98%
+  longctx  throughput +3.20%  tokens/cycle +6.95%  ms/cycle +3.64%
+  edit     throughput +8.51%  tokens/cycle +15.64%  ms/cycle +6.58%
+sum   held-out +4.28%  (code +6.5, prose +1.1, explain +1.9, longctx +3.4, edit +8.6)  fit on all: (2.610, 1.948) -> +4.34%  fold picks (2.61,1.73) (2.61,1.95) (2.61,1.95) (2.61,1.95) (2.49,1.83)
+own   held-out +3.81%  (code +6.1, prose +0.4, explain +1.2, longctx +3.0, edit +8.3)  fit on all: (2.258, 0.950) -> +3.89%  fold picks (2.26,0.73) (2.26,0.95) (2.26,0.95) (2.26,0.95) (2.05,1.31)
+qmax  held-out +3.84%  (code +6.1, prose +0.5, explain +1.5, longctx +2.8, edit +8.3)  fit on all: (0.299, 0.460) -> +3.85%  fold picks (0.30,0.46) (0.30,0.46) (0.30,0.46) (0.30,0.46) (0.30,0.39)
+lpq   held-out +4.32%  (code +6.5, prose +1.1, explain +1.9, longctx +3.4, edit +8.7)  fit on all: (2.629, 1.869) -> +4.38%  fold picks (2.50,1.54) (2.63,1.76) (2.50,1.54) (2.63,1.87) (2.63,1.87)
+lin   held-out +4.41%  (code +6.5, prose +1.2, explain +2.0, longctx +3.6, edit +8.7)  fit on all: (0.481, 0.220) -> +4.43%  fold picks (0.48,0.22) (0.48,0.22) (0.48,0.25) (0.48,0.23) (0.48,0.24)
+      INKLING_GATE_LIN=0.1497,0.1981,0.0365,0.4812;0.0958,0.1169,0.1296,0.0211,0.0184,0.2198

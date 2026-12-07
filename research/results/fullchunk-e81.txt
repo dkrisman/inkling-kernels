@@ -1,0 +1,73 @@
+# E81: 256-key chunks for full-attention layers in batched verify attention (INKLING_BATCH_ATTN_FULL_CHUNK=256), 2026-12-04
+# all arms on production settings (E78, E79 on)
+
+## TEST_SWITCH=INKLING_BATCH_ATTN_FULL_CHUNK=256 test_expsplit_logits.py 8 16 32
+8 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 100.00%, max |dlogit| 8.719, mean KL 1.70e-03
+  split~single  top-1 agree 99.31%, max |dlogit| 11.000, mean KL 9.47e-04
+  split~stock   top-1 agree 99.31%, max |dlogit| 10.016, mean KL 1.07e-03
+16 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.65%, max |dlogit| 10.148, mean KL 1.34e-03
+  split~single  top-1 agree 99.65%, max |dlogit| 11.016, mean KL 8.81e-04
+  split~stock   top-1 agree 100.00%, max |dlogit| 10.039, mean KL 8.79e-04
+32 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.31%, max |dlogit| 10.369, mean KL 1.40e-03
+  split~single  top-1 agree 99.65%, max |dlogit| 10.469, mean KL 1.32e-03
+  split~stock   top-1 agree 99.13%, max |dlogit| 9.578, mean KL 1.09e-03
+PASS (8 full-attention calls per forward take the 256-key chunk)
+
+## longer contexts: research/batched/attn_bw.py at CTX 4096 and 8192 (full-attention lines)
+===== 8 requests ([8, 3] rows, ctx 4096, 48 attention calls)
+  full-attention chunk (oMLX 1024: 287.1 us); chunk 128: 227.6 us (98.6% equal, max |diff| 1.6e-02); chunk 256: 227.5 us (98.7% equal, max |diff| 1.6e-02); chunk 512: 267.0 us (99.1% equal, max |diff| 1.6e-02)
+===== 16 requests ([16, 3] rows, ctx 4096, 48 attention calls)
+  full-attention chunk (oMLX 1024: 443.2 us); chunk 128: 400.0 us (98.7% equal, max |diff| 1.6e-02); chunk 256: 399.3 us (98.9% equal, max |diff| 1.6e-02); chunk 512: 431.4 us (99.1% equal, max |diff| 3.1e-02)
+===== 8 requests ([8, 3] rows, ctx 8192, 48 attention calls)
+  full-attention chunk (oMLX 1024: 481.2 us); chunk 128: 386.1 us (98.9% equal, max |diff| 1.6e-02); chunk 256: 376.6 us (99.0% equal, max |diff| 1.6e-02); chunk 512: 392.4 us (99.3% equal, max |diff| 7.8e-03)
+===== 16 requests ([16, 3] rows, ctx 8192, 48 attention calls)
+  full-attention chunk (oMLX 1024: 819.4 us); chunk 128: 733.0 us (98.9% equal, max |diff| 1.6e-02); chunk 256: 726.8 us (99.0% equal, max |diff| 1.6e-02); chunk 512: 730.5 us (99.2% equal, max |diff| 7.8e-03)
+
+## fable_bxr.py --modes batch --rows 3 --steps 60, one process per arm, 2 rounds
+r1 base: RESULT mode=batch B=8 R=3 ctx=1024: 33.94 ms/cycle (p25 33.62, p75 34.44; 4.24 per request)
+r1 chunk: RESULT mode=batch B=8 R=3 ctx=1024: 32.87 ms/cycle (p25 32.50, p75 33.35; 4.11 per request)
+r1 base: RESULT mode=batch B=16 R=3 ctx=1024: 42.78 ms/cycle (p25 42.50, p75 43.08; 2.67 per request)
+r1 chunk: RESULT mode=batch B=16 R=3 ctx=1024: 41.80 ms/cycle (p25 41.57, p75 42.07; 2.61 per request)
+r1 base: RESULT mode=batch B=32 R=3 ctx=1024: 56.48 ms/cycle (p25 56.31, p75 56.67; 1.76 per request)
+r1 chunk: RESULT mode=batch B=32 R=3 ctx=1024: 55.96 ms/cycle (p25 55.78, p75 56.15; 1.75 per request)
+r2 base: RESULT mode=batch B=8 R=3 ctx=1024: 34.11 ms/cycle (p25 33.74, p75 34.59; 4.26 per request)
+r2 chunk: RESULT mode=batch B=8 R=3 ctx=1024: 32.99 ms/cycle (p25 32.66, p75 33.41; 4.12 per request)
+r2 base: RESULT mode=batch B=16 R=3 ctx=1024: 42.91 ms/cycle (p25 42.56, p75 43.13; 2.68 per request)
+r2 chunk: RESULT mode=batch B=16 R=3 ctx=1024: 41.85 ms/cycle (p25 41.55, p75 42.09; 2.62 per request)
+r2 base: RESULT mode=batch B=32 R=3 ctx=1024: 56.48 ms/cycle (p25 56.33, p75 56.68; 1.77 per request)
+r2 chunk: RESULT mode=batch B=32 R=3 ctx=1024: 56.00 ms/cycle (p25 55.83, p75 56.22; 1.75 per request)
+
+## research/batched/server_arms.sh (LEVELS 8,16,32, ROUNDS 2)
+##### base-a: 
+base-a n=8 round 0: wall 27.1 s, aggregate 301.9 tok/s, per stream 40.7 tok/s, distinct-4 min 0.99
+base-a n=16 round 0: wall 39.5 s, aggregate 415.0 tok/s, per stream 27.9 tok/s, distinct-4 min 0.98
+base-a n=32 round 0: wall 70.6 s, aggregate 464.1 tok/s, per stream 16.2 tok/s, distinct-4 min 0.96
+base-a n=8 round 1: wall 27.5 s, aggregate 298.0 tok/s, per stream 39.3 tok/s, distinct-4 min 0.99
+base-a n=16 round 1: wall 40.5 s, aggregate 404.5 tok/s, per stream 27.6 tok/s, distinct-4 min 0.98
+base-a n=32 round 1: wall 69.9 s, aggregate 469.1 tok/s, per stream 16.3 tok/s, distinct-4 min 0.93
+##### chunk-a: INKLING_BATCH_ATTN_FULL_CHUNK=256
+chunk-a n=8 round 0: wall 26.7 s, aggregate 306.5 tok/s, per stream 41.6 tok/s, distinct-4 min 0.99
+chunk-a n=16 round 0: wall 39.9 s, aggregate 410.6 tok/s, per stream 27.9 tok/s, distinct-4 min 0.97
+chunk-a n=32 round 0: wall 69.4 s, aggregate 471.6 tok/s, per stream 16.3 tok/s, distinct-4 min 0.97
+chunk-a n=8 round 1: wall 27.0 s, aggregate 303.1 tok/s, per stream 40.2 tok/s, distinct-4 min 0.97
+chunk-a n=16 round 1: wall 40.0 s, aggregate 409.8 tok/s, per stream 27.8 tok/s, distinct-4 min 0.97
+chunk-a n=32 round 1: wall 68.3 s, aggregate 480.1 tok/s, per stream 16.4 tok/s, distinct-4 min 0.98
+##### base-b: 
+base-b n=8 round 0: wall 27.1 s, aggregate 302.0 tok/s, per stream 40.8 tok/s, distinct-4 min 0.98
+base-b n=16 round 0: wall 39.6 s, aggregate 413.4 tok/s, per stream 28.0 tok/s, distinct-4 min 0.95
+base-b n=32 round 0: wall 69.8 s, aggregate 469.4 tok/s, per stream 16.2 tok/s, distinct-4 min 0.98
+base-b n=8 round 1: wall 27.5 s, aggregate 297.8 tok/s, per stream 39.5 tok/s, distinct-4 min 0.99
+base-b n=16 round 1: wall 40.4 s, aggregate 405.8 tok/s, per stream 27.6 tok/s, distinct-4 min 0.97
+base-b n=32 round 1: wall 68.9 s, aggregate 475.5 tok/s, per stream 16.5 tok/s, distinct-4 min 0.97
+##### chunk-b: INKLING_BATCH_ATTN_FULL_CHUNK=256
+chunk-b n=8 round 0: wall 26.8 s, aggregate 305.5 tok/s, per stream 40.7 tok/s, distinct-4 min 0.98
+chunk-b n=16 round 0: wall 39.3 s, aggregate 416.7 tok/s, per stream 28.4 tok/s, distinct-4 min 0.98
+chunk-b n=32 round 0: wall 68.9 s, aggregate 475.4 tok/s, per stream 16.5 tok/s, distinct-4 min 0.97
+chunk-b n=8 round 1: wall 25.9 s, aggregate 315.8 tok/s, per stream 41.1 tok/s, distinct-4 min 0.99
+chunk-b n=16 round 1: wall 39.8 s, aggregate 411.3 tok/s, per stream 27.8 tok/s, distinct-4 min 0.98
+chunk-b n=32 round 1: wall 69.2 s, aggregate 473.4 tok/s, per stream 16.4 tok/s, distinct-4 min 0.95
+
+means (4 runs): 8 requests 299.9 -> 307.7 (+2.6%), 16 409.7 -> 412.1 (+0.6%), 32 469.5 -> 475.1 (+1.2%)

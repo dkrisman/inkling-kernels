@@ -1,0 +1,13 @@
+# E87 live: production check after enabling INKLING_ROWMM_KERNEL=1 INKLING_PROJ_WIDE=48 INKLING_DRAFT_HOST=1 (5 Dec),
+# wall-clock aggregate, prefill included. Previous check (E85): 1 request 182 / 203, 8 373 / 398, 16 580 / 579, 32 723 / 729
+1 requests pass 0: 1024 tokens in 5.9 s, 174.1 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 5.1 s, 199.5 tok/s aggregate (prefill included)
+8 requests pass 0: 8080 tokens in 21.1 s, 382.7 tok/s aggregate (prefill included)
+8 requests pass 1: 8192 tokens in 20.8 s, 393.1 tok/s aggregate (prefill included)
+16 requests pass 0: 16178 tokens in 27.5 s, 588.5 tok/s aggregate (prefill included)
+16 requests pass 1: 16384 tokens in 28.2 s, 581.0 tok/s aggregate (prefill included)
+32 requests pass 0: 32768 tokens in 44.4 s, 737.5 tok/s aggregate (prefill included)
+32 requests pass 1: 32768 tokens in 44.1 s, 743.6 tok/s aggregate (prefill included)
+# no tracebacks; install lines show the E87 router kernel and wide in_proj; batched draft tail 2000 drafts, 0 fallbacks;
+# batched acceptance 2000 steps, 0 per request; AGXResource 24,929 right after the 32-request passes, 23,329 a minute
+# later; RSS 16.6 GB (the 1-request pass 0 includes the first request's cold start after the restart)

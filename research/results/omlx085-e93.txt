@@ -1,0 +1,121 @@
+# E93: stock oMLX 0.8.5 vs stock 0.8.4 vs this repo on 0.8.4 (side server :8011, own data folders, production settings:
+# MTP fixed depth 2, 32 concurrent). Arms interleaved and rotated, 2 rounds. 0.8.5: wheel sha256 97b89298... = release digest,
+# separate venv, MLX 0.32.5 (same as 0.8.4). Scripts: research/omlx-0.8.5-check/. Bench: bench chat_bench (temperature 1.0).
+
+## Single request, decode tok/s (mean of runs and rounds)
+## chat        s84     s85  ours84
+  code             129.7   138.4   199.9
+  explain          119.9   115.3   182.4
+  longctx          107.8   105.6   165.9
+  prose            114.5   109.3   178.5
+  mean             118.0   117.2   181.7   s85 vs s84 -0.7%, ours vs s85 +55.1%
+## codesuite        s84     s85  ours84
+  code             132.1   129.8   202.3
+  code_fix         141.1   147.2   221.7
+  code_go          144.9   140.2   216.0
+  code_refactor    147.7   141.3   245.8
+  code_rust        143.3   138.9   202.8
+  code_sh          130.6   134.5   208.3
+  code_sql         129.1   138.9   215.5
+  code_ts          148.1   143.7   237.1
+  mean             139.6   139.3   218.7   s85 vs s84 -0.2%, ours vs s85 +57.0%
+## edit        s84     s85  ours84
+  edit             146.7   145.3   208.8
+  mean             146.7   145.3   208.8   s85 vs s84 -0.9%, ours vs s85 +43.7%
+
+## Concurrent requests (concurrency_bench, 1,024 tokens each, aggregate tok/s)
+e93-ours84b-r1 n=1 round 0: wall 5.2 s, aggregate 196.3 tok/s, per stream 197.2 tok/s, distinct-4 min 1.00
+e93-ours84b-r1 n=8 round 0: wall 21.5 s, aggregate 380.6 tok/s, per stream 51.4 tok/s, distinct-4 min 0.93
+e93-ours84b-r1 n=16 round 0: wall 29.3 s, aggregate 556.3 tok/s, per stream 38.5 tok/s, distinct-4 min 0.98
+e93-ours84b-r1 n=32 round 0: wall 46.3 s, aggregate 708.2 tok/s, per stream 25.5 tok/s, distinct-4 min 0.97
+e93-ours84b-r2 n=1 round 0: wall 5.1 s, aggregate 202.5 tok/s, per stream 203.4 tok/s, distinct-4 min 1.00
+e93-ours84b-r2 n=8 round 0: wall 22.0 s, aggregate 372.0 tok/s, per stream 50.1 tok/s, distinct-4 min 0.99
+e93-ours84b-r2 n=16 round 0: wall 29.1 s, aggregate 562.9 tok/s, per stream 38.9 tok/s, distinct-4 min 0.97
+e93-ours84b-r2 n=32 round 0: wall 46.1 s, aggregate 710.5 tok/s, per stream 25.5 tok/s, distinct-4 min 0.98
+e93-s84-r1 n=1 round 0: wall 8.0 s, aggregate 128.3 tok/s, per stream 128.6 tok/s, distinct-4 min 1.00
+e93-s84-r1 n=2 round 0: wall 14.9 s, aggregate 137.3 tok/s, per stream 73.0 tok/s, distinct-4 min 0.99
+e93-s84-r1 n=4 round 0: wall 21.7 s, aggregate 186.1 tok/s, per stream 51.3 tok/s, distinct-4 min 0.98
+e93-s84-r1 n=8 round 0: wall 35.6 s, aggregate 230.4 tok/s, per stream 31.1 tok/s, distinct-4 min 0.97
+e93-s84-r1 n=16 round 0: wall 59.0 s, aggregate 277.8 tok/s, per stream 19.1 tok/s, distinct-4 min 0.98
+e93-s84-r1 n=32 round 0: wall 79.6 s, aggregate 411.5 tok/s, per stream 14.5 tok/s, distinct-4 min 0.98
+e93-s85-r1 n=1 round 0: wall 8.0 s, aggregate 128.1 tok/s, per stream 128.4 tok/s, distinct-4 min 1.00
+e93-s85-r1 n=2 round 0: wall 16.1 s, aggregate 127.1 tok/s, per stream 68.8 tok/s, distinct-4 min 0.98
+e93-s85-r1 n=4 round 0: wall 20.1 s, aggregate 203.4 tok/s, per stream 55.1 tok/s, distinct-4 min 0.99
+e93-s85-r1 n=8 round 0: wall 34.7 s, aggregate 235.8 tok/s, per stream 32.5 tok/s, distinct-4 min 0.99
+e93-s85-r1 n=16 round 0: wall 57.2 s, aggregate 286.2 tok/s, per stream 19.3 tok/s, distinct-4 min 0.98
+e93-s85-r1 n=32 round 0: wall 88.9 s, aggregate 368.7 tok/s, per stream 13.0 tok/s, distinct-4 min 0.97
+e93-ours84-r1 n=1 round 0: wall 5.2 s, aggregate 197.6 tok/s, per stream 198.3 tok/s, distinct-4 min 1.00
+e93-ours84-r1 n=2 round 0: wall 8.7 s, aggregate 236.1 tok/s, per stream 124.9 tok/s, distinct-4 min 0.98
+e93-ours84-r1 n=4 round 0: wall 16.9 s, aggregate 242.0 tok/s, per stream 65.6 tok/s, distinct-4 min 0.99
+e93-s85-r2 n=1 round 0: wall 7.7 s, aggregate 133.4 tok/s, per stream 133.8 tok/s, distinct-4 min 0.99
+e93-s85-r2 n=2 round 0: wall 15.4 s, aggregate 132.7 tok/s, per stream 70.5 tok/s, distinct-4 min 0.99
+e93-s85-r2 n=4 round 0: wall 20.7 s, aggregate 198.1 tok/s, per stream 53.4 tok/s, distinct-4 min 0.99
+e93-s85-r2 n=8 round 0: wall 34.1 s, aggregate 239.9 tok/s, per stream 32.2 tok/s, distinct-4 min 0.98
+e93-s85-r2 n=16 round 0: wall 57.3 s, aggregate 286.0 tok/s, per stream 19.4 tok/s, distinct-4 min 0.96
+e93-s85-r2 n=32 round 0: wall 88.7 s, aggregate 369.3 tok/s, per stream 13.0 tok/s, distinct-4 min 0.97
+e93-ours84-r2 n=1 round 0: wall 5.1 s, aggregate 200.1 tok/s, per stream 200.8 tok/s, distinct-4 min 1.00
+e93-ours84-r2 n=2 round 0: wall 8.7 s, aggregate 234.9 tok/s, per stream 135.9 tok/s, distinct-4 min 1.00
+e93-ours84-r2 n=4 round 0: wall 16.9 s, aggregate 242.4 tok/s, per stream 64.5 tok/s, distinct-4 min 0.99
+e93-s84-r2 n=1 round 0: wall 7.8 s, aggregate 131.5 tok/s, per stream 131.8 tok/s, distinct-4 min 0.99
+e93-s84-r2 n=2 round 0: wall 15.1 s, aggregate 135.3 tok/s, per stream 72.0 tok/s, distinct-4 min 0.99
+e93-s84-r2 n=4 round 0: wall 21.6 s, aggregate 189.6 tok/s, per stream 51.4 tok/s, distinct-4 min 0.97
+e93-s84-r2 n=8 round 0: wall 35.0 s, aggregate 234.1 tok/s, per stream 31.2 tok/s, distinct-4 min 0.97
+e93-s84-r2 n=16 round 0: wall 58.4 s, aggregate 280.5 tok/s, per stream 19.0 tok/s, distinct-4 min 0.98
+e93-s84-r2 n=32 round 0: wall 78.4 s, aggregate 417.7 tok/s, per stream 14.8 tok/s, distinct-4 min 0.97
+# ours84-r1/r2 stopped after n=4: the timeline probe (INKLING_PROBE=3, cycle_probe.py) broke oMLX's batched rollback
+# (a list of accepted counts). Fixed; ours84b reran 1/8/16/32 without the probe.
+
+## Batched MTP at 32 requests, per-request MTP log lines (last 32 requests per server)
+s84-r1 tok/cycle 1.96, backbone 3.05 ms/cycle, drafter 1.18 ms/cycle
+s84-r2 tok/cycle 2.00, backbone 3.07 ms/cycle, drafter 1.19 ms/cycle
+s85-r1 tok/cycle 1.96, backbone 3.54 ms/cycle, drafter 1.18 ms/cycle
+s85-r2 tok/cycle 1.96, backbone 3.55 ms/cycle, drafter 1.19 ms/cycle
+
+## Server checks
+##### s84-r1 start 12:21:42 AGX 24440
+##### s84-r1 end 12:28:15 errors 0 AGX 23043 hook 0
+##### s85-r1 start 12:28:28 AGX 24318
+##### s85-r1 end 12:35:10 errors 0 AGX 22577 hook 0
+##### ours84-r1 start 12:35:17 AGX 23976
+##### ours84-r1 end 12:37:45 errors 50 AGX 25377 hook 117
+##### s85-r2 start 12:37:53 AGX 23865
+##### s85-r2 end 12:44:33 errors 0 AGX 22583 hook 0
+##### ours84-r2 start 12:44:41 AGX 23990
+##### ours84-r2 end 12:47:09 errors 50 AGX 25512 hook 118
+##### s84-r2 start 12:47:17 AGX 23920
+##### s84-r2 end 12:53:46 errors 0 AGX 22617 hook 0
+##### ours84b-r1 start 12:54:50 AGX 24151
+##### ours84b-r1 end 12:56:41 errors 0 AGX 26552
+##### ours84b-r2 start 12:56:49 AGX 24358
+##### ours84b-r2 end 12:58:39 errors 0 AGX 26485
+
+## Hook on 0.8.5 (check_logits, production kernel list): fails at the first forward
+TypeError: install_text_model.<locals>.banded_sink_attention() got an unexpected keyword argument 'tails'
+
+## Patch sites 0.8.4 -> 0.8.5 (tools/patch_sites.py)
+## changed: 13
+  omlx.patches.inkling2.cache.trim  (19 -> 18 lines)
+  omlx.patches.inkling2.kernels.banded_sink_attention  (65 -> 70 lines)
+  omlx.patches.inkling2.kernels.gqa_flash_decode_attention  (69 -> 10 lines)
+  omlx.patches.inkling2.model.Inkling2Attention.attend  (20 -> 52 lines)
+  omlx.patches.inkling2.model.Inkling2Attention.project  (87 -> 91 lines)
+  omlx.patches.inkling2.model.Inkling2Experts.routes  (66 -> 79 lines)
+  omlx.patches.inkling2.model.Inkling2Layer._post  (5 -> 5 lines)
+  omlx.patches.inkling2.model.Model.mtp_partial_rollback  (35 -> 36 lines)
+  omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain  (474 -> 493 lines)
+  omlx.patches.mlx_lm_mtp.fused_batch._advance_group  (160 -> 209 lines)
+  omlx.speculative.dflash.drafter.DFlashDrafter._draft_batched  (303 -> 325 lines)
+  omlx.speculative.dflash.drafter.DFlashDrafter.adopt_predraft  (16 -> 3 lines)
+  omlx.speculative.dflash.drafter.DFlashDrafter.predraft  (39 -> 9 lines)
+
+## missing in new: 0
+
+## new attribute (ours only): 5
+  omlx.patches.inkling2.model.Model._omlx_drafter_single_row
+  omlx.patches.inkling2.model.Model._omlx_mtp_independent_verify
+  omlx.patches.inkling2.model.Model.mtp_shared_verify_rows
+  omlx.patches.inkling2.model.Model.mtp_verify_rows
+  omlx.patches.inkling2.model.Model.mtp_verify_rows_ok
+
+## owner error: 0
+(55 unchanged)

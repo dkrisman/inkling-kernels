@@ -1,0 +1,13 @@
+depth-0 saving assumed 1.25 ms; a cycle is worth dropping its only draft when E[a0 | q0] < lambda * s0
+quantile of H0 -> mean overlap a0 (all prompts):
+  H0 in [ 0.00,  0.65]  n= 15219  mean a0 0.850  top-1 q 0.959
+  H0 in [ 0.65,  1.32]  n=  6087  mean a0 0.552  top-1 q 0.653
+  H0 in [ 1.32,  1.74]  n=  3044  mean a0 0.443  top-1 q 0.506
+  H0 in [ 1.74,  2.23]  n=  3044  mean a0 0.367  top-1 q 0.410
+  H0 in [ 2.23,  2.53]  n=  1522  mean a0 0.300  top-1 q 0.316
+  H0 in [ 2.53,  2.78]  n=   913  mean a0 0.246  top-1 q 0.252
+  H0 in [ 2.78,  3.38]  n=   609  mean a0 0.191  top-1 q 0.181
+code     lambda*s0 = 0.246; best H0 threshold 2.62 -> +0.04% throughput, 1.8% of cycles at depth 0
+prose    lambda*s0 = 0.212; best H0 threshold 3.2 -> +0.00% throughput, 0.1% of cycles at depth 0
+explain  lambda*s0 = 0.209; best H0 threshold 2.96 -> +0.01% throughput, 0.9% of cycles at depth 0
+longctx  lambda*s0 = 0.195; best H0 threshold 2.61 -> +0.11% throughput, 5.2% of cycles at depth 0

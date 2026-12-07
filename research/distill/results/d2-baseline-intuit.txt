@@ -1,0 +1,11 @@
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+385 heldout sequences, 64 anchors each
+== ~/models-intuit/intuit-Inkling-2-Mini-dspark/mtp.safetensors
+   all         a1 0.6691  a2 0.5717  a3 0.5110  tokens/cycle (depth 3) 2.4138
+   chat        a1 0.6308  a2 0.5384  a3 0.4725  tokens/cycle (depth 3) 2.2693
+   code        a1 0.6943  a2 0.5930  a3 0.5337  tokens/cycle (depth 3) 2.4921
+   explain     a1 0.5448  a2 0.4406  a3 0.3879  tokens/cycle (depth 3) 2.0214
+   longctx     a1 0.6230  a2 0.5344  a3 0.4761  tokens/cycle (depth 3) 2.2652
+   math        a1 0.7791  a2 0.6927  a3 0.6418  tokens/cycle (depth 3) 2.8137
+   prose       a1 0.5822  a2 0.4428  a3 0.3826  tokens/cycle (depth 3) 2.0783
+   structured  a1 0.7575  a2 0.6628  a3 0.5901  tokens/cycle (depth 3) 2.6856

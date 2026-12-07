@@ -1,0 +1,183 @@
+# E96: release table on oMLX 0.8.5, stock vs this tree's launcher switches, side server :8011, 2 rounds interleaved
+# (research/omlx-0.8.5-release/bench.sh; summary by summ.py; raw lines below)
+## chat      stock    hook
+  code             129.9   210.2
+  explain          119.8   183.1
+  longctx          110.8   165.8
+  prose            115.0   181.5
+  mean             118.9   185.2   n=16  hook vs stock +55.8%
+## codesuite      stock    hook
+  code             132.0   208.4
+  code_fix         144.4   223.4
+  code_go          142.8   215.2
+  code_refactor    129.1   228.6
+  code_rust        138.8   204.9
+  code_sh          134.3   204.8
+  code_sql         133.9   216.6
+  code_ts          147.5   226.1
+  mean             137.8   216.0   n=16  hook vs stock +56.7%
+## edit      stock    hook
+  edit             148.4   217.7
+  mean             148.4   217.7   n=4  hook vs stock +46.7%
+## greedy      stock    hook
+  code             135.9   197.7
+  explain          125.0   174.6
+  longctx          123.9   175.1
+  prose            115.4   168.3
+  mean             125.1   178.9   n=8  hook vs stock +43.1%
+## concurrency (aggregate tok/s per run; min-max, mean)
+  n=1   stock  101.1- 135.8 ( 118.1)   hook  171.0- 208.3 ( 187.5)   +59%
+  n=2   stock  129.8- 138.6 ( 133.3)   hook  216.9- 241.6 ( 230.3)   +73%
+  n=4   stock  194.1- 202.1 ( 197.4)   hook  233.7- 250.3 ( 240.2)   +22%
+  n=8   stock  234.1- 241.2 ( 237.6)   hook  406.0- 413.3 ( 410.0)   +73%
+  n=16  stock  282.9- 287.2 ( 285.2)   hook  597.0- 615.9 ( 603.5)   +112%
+  n=32  stock  371.4- 377.8 ( 374.3)   hook  746.0- 761.4 ( 750.5)   +100%
+# raw
+[gpulock] lead: GPU acquired after 0m00s
+##### stock-r1 start 20:37:54 AGX 7401
+e96-stock-r1-chat      code       0     62   1024   0.163    380.5   132.2     38.2
+e96-stock-r1-chat      code       1     62   1024   0.103    601.8   128.1     38.3
+e96-stock-r1-chat      prose      0     49   1024   0.136    359.9   115.6     35.8
+e96-stock-r1-chat      prose      1     49   1024   0.104    472.0   117.3     35.8
+e96-stock-r1-chat      explain    0     54   1024   0.144    375.7   121.2     35.7
+e96-stock-r1-chat      explain    1     54   1024   0.103    522.9   120.0     35.8
+e96-stock-r1-chat      longctx    0  11027   1024    3.24   3403.5   113.2     39.3
+e96-stock-r1-chat      longctx    1  11027   1024   0.306  36076.7   107.3     38.2
+e96-stock-r1-codesuite code       0     62   1024   0.055   1134.8   131.4     35.6
+e96-stock-r1-codesuite code_ts    0     54   1024   0.145    373.0   149.4     35.7
+e96-stock-r1-codesuite code_rust   0     58   1024    0.16    362.5   139.9     35.8
+e96-stock-r1-codesuite code_sql   0     77   1024   0.709    108.7   128.9     35.8
+e96-stock-r1-codesuite code_sh    0     78   1024   0.134    582.6   131.8     36.0
+e96-stock-r1-codesuite code_go    0     61   1024   0.163    373.3   139.8     35.8
+e96-stock-r1-codesuite code_fix   0    170   1024   0.152   1120.7   151.1     37.5
+e96-stock-r1-codesuite code_refactor   0    285   1024   0.167   1704.0   135.2     36.0
+e96-stock-r1-edit      edit       0   1699   4096   0.361   4704.5   139.6     39.3
+e96-stock-r1-edit      edit       1   1699   4096   0.391   4347.2   149.9     39.7
+e96-stock-r1-greedy    code       0     62   1024   0.052   1193.8   136.1     37.4
+e96-stock-r1-greedy    prose      0     49   1024    0.05    980.4   115.6     37.9
+e96-stock-r1-greedy    explain    0     54   1024   0.051   1062.4   125.2     37.9
+e96-stock-r1-greedy    longctx    0  11027   1024   0.141  78471.4   124.1     38.6
+e96-stock-r1 n=1 round 0: wall 7.9 s, aggregate 129.5 tok/s, per stream 129.9 tok/s, distinct-4 min 1.00
+e96-stock-r1 n=2 round 0: wall 15.4 s, aggregate 133.2 tok/s, per stream 72.2 tok/s, distinct-4 min 0.99
+e96-stock-r1 n=4 round 0: wall 20.8 s, aggregate 196.6 tok/s, per stream 54.4 tok/s, distinct-4 min 0.99
+e96-stock-r1 n=8 round 0: wall 34.0 s, aggregate 241.2 tok/s, per stream 32.7 tok/s, distinct-4 min 0.97
+e96-stock-r1 n=16 round 0: wall 57.9 s, aggregate 282.9 tok/s, per stream 19.4 tok/s, distinct-4 min 0.98
+e96-stock-r1 n=32 round 0: wall 88.0 s, aggregate 372.4 tok/s, per stream 13.0 tok/s, distinct-4 min 0.97
+e96-stock-r1 n=1 round 1: wall 9.7 s, aggregate 105.9 tok/s, per stream 106.2 tok/s, distinct-4 min 1.00
+e96-stock-r1 n=2 round 1: wall 15.6 s, aggregate 131.5 tok/s, per stream 67.6 tok/s, distinct-4 min 0.99
+e96-stock-r1 n=4 round 1: wall 20.8 s, aggregate 196.8 tok/s, per stream 52.5 tok/s, distinct-4 min 0.97
+e96-stock-r1 n=8 round 1: wall 35.0 s, aggregate 234.1 tok/s, per stream 31.8 tok/s, distinct-4 min 0.99
+e96-stock-r1 n=16 round 1: wall 57.3 s, aggregate 286.1 tok/s, per stream 19.2 tok/s, distinct-4 min 0.97
+e96-stock-r1 n=32 round 1: wall 87.2 s, aggregate 375.7 tok/s, per stream 13.1 tok/s, distinct-4 min 0.95
+research/omlx-0.8.5-release/bench.sh: line 11: 18476 Terminated: 15          env -u PYTHONPATH nohup $B85 serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### stock-r1 end 20:49:22 errors 0 AGX 5901 hook 0
+##### hook-r1 start 20:49:29 AGX 7305
+e96-hook-r1-chat       code       0     62   1024   0.143    434.4   206.4     36.5
+e96-hook-r1-chat       code       1     62   1024   0.097    641.6   211.8     36.3
+e96-hook-r1-chat       prose      0     49   1024   0.122    401.7   178.7     38.8
+e96-hook-r1-chat       prose      1     49   1024   0.043   1134.0   185.2     39.0
+e96-hook-r1-chat       explain    0     54   1024   0.123    437.3   175.4     36.5
+e96-hook-r1-chat       explain    1     54   1024   0.096    560.0   183.5     37.8
+e96-hook-r1-chat       longctx    0  11027   1024   2.637   4182.2   169.1     54.2
+e96-hook-r1-chat       longctx    1  11027   1024   0.288  38335.6   164.9     37.6
+e96-hook-r1-codesuite  code       0     62   1024   0.044   1404.7   204.1     36.3
+e96-hook-r1-codesuite  code_ts    0     54   1024   0.125    431.3   219.2     36.4
+e96-hook-r1-codesuite  code_rust   0     58   1024   0.129    450.2   206.1     36.6
+e96-hook-r1-codesuite  code_sql   0     77   1024   0.145    530.9   224.2     36.5
+e96-hook-r1-codesuite  code_sh    0     78   1024   0.142    549.9   195.0     36.4
+e96-hook-r1-codesuite  code_go    0     61   1024   0.139    437.6   202.2     38.5
+e96-hook-r1-codesuite  code_fix   0    170   1024    0.18    945.8   228.5     36.8
+e96-hook-r1-codesuite  code_refactor   0    285   1024   0.202   1412.5   238.3     37.1
+e96-hook-r1-edit       edit       0   1699   4096   0.463   3671.8   227.7     38.4
+e96-hook-r1-edit       edit       1   1699   4096   0.492   3455.4   201.6     37.5
+e96-hook-r1-greedy     code       0     62   1024   0.043   1432.2   197.8     36.3
+e96-hook-r1-greedy     prose      0     49   1024   0.041   1203.9   167.9     38.7
+e96-hook-r1-greedy     explain    0     54   1024   0.042   1289.3   175.0     36.7
+e96-hook-r1-greedy     longctx    0  11027   1024   0.127  86720.5   175.4     39.5
+e96-hook-r1 n=1 round 0: wall 5.2 s, aggregate 196.5 tok/s, per stream 197.2 tok/s, distinct-4 min 1.00
+e96-hook-r1 n=2 round 0: wall 8.5 s, aggregate 241.6 tok/s, per stream 129.1 tok/s, distinct-4 min 0.99
+e96-hook-r1 n=4 round 0: wall 16.4 s, aggregate 250.3 tok/s, per stream 68.1 tok/s, distinct-4 min 0.99
+e96-hook-r1 n=8 round 0: wall 19.8 s, aggregate 413.3 tok/s, per stream 56.1 tok/s, distinct-4 min 0.98
+e96-hook-r1 n=16 round 0: wall 27.4 s, aggregate 597.0 tok/s, per stream 42.4 tok/s, distinct-4 min 0.96
+e96-hook-r1 n=32 round 0: wall 43.9 s, aggregate 746.0 tok/s, per stream 27.3 tok/s, distinct-4 min 0.96
+e96-hook-r1 n=1 round 1: wall 5.9 s, aggregate 174.2 tok/s, per stream 174.8 tok/s, distinct-4 min 0.98
+e96-hook-r1 n=2 round 1: wall 8.9 s, aggregate 230.1 tok/s, per stream 116.8 tok/s, distinct-4 min 0.99
+e96-hook-r1 n=4 round 1: wall 17.3 s, aggregate 236.6 tok/s, per stream 64.8 tok/s, distinct-4 min 0.99
+e96-hook-r1 n=8 round 1: wall 19.8 s, aggregate 412.8 tok/s, per stream 56.1 tok/s, distinct-4 min 0.98
+e96-hook-r1 n=16 round 1: wall 26.6 s, aggregate 615.9 tok/s, per stream 43.0 tok/s, distinct-4 min 0.95
+e96-hook-r1 n=32 round 1: wall 43.9 s, aggregate 746.1 tok/s, per stream 27.4 tok/s, distinct-4 min 0.93
+##### hook-r1 end 20:56:13 errors 0 AGX 9069 hook 413
+##### hook-r2 start 20:56:21 AGX 7315
+e96-hook-r2-chat       code       0     62   1024   0.144    430.2   218.3     36.3
+e96-hook-r2-chat       code       1     62   1024   0.097    636.2   204.3     36.3
+e96-hook-r2-chat       prose      0     49   1024   0.122    402.9   180.3     36.1
+e96-hook-r2-chat       prose      1     49   1024   0.097    504.3   181.9     37.0
+e96-hook-r2-chat       explain    0     54   1024   0.125    432.4   184.4     38.6
+e96-hook-r2-chat       explain    1     54   1024   0.096    562.5   189.1     36.4
+e96-hook-r2-chat       longctx    0  11027   1024   2.649   4162.3   166.6     53.0
+e96-hook-r2-chat       longctx    1  11027   1024   0.293  37693.8   162.7     37.6
+e96-hook-r2-codesuite  code       0     62   1024   0.044   1420.4   212.8     36.5
+e96-hook-r2-codesuite  code_ts    0     54   1024   0.125    431.1   232.9     36.3
+e96-hook-r2-codesuite  code_rust   0     58   1024   0.141    412.4   203.8     36.5
+e96-hook-r2-codesuite  code_sql   0     77   1024   0.144    533.8   208.9     37.1
+e96-hook-r2-codesuite  code_sh    0     78   1024   0.144    540.9   214.6     36.8
+e96-hook-r2-codesuite  code_go    0     61   1024   0.138    441.1   228.3     36.4
+e96-hook-r2-codesuite  code_fix   0    170   1024   0.181    936.7   218.3     36.7
+e96-hook-r2-codesuite  code_refactor   0    285   1024   0.206   1383.7   218.9     39.0
+e96-hook-r2-edit       edit       0   1699   4096   0.457   3718.1   227.2     39.7
+e96-hook-r2-edit       edit       1   1699   4096   0.494   3438.6   214.3     37.4
+e96-hook-r2-greedy     code       0     62   1024   0.043   1442.9   197.5     36.3
+e96-hook-r2-greedy     prose      0     49   1024   0.039   1252.7   168.7     37.0
+e96-hook-r2-greedy     explain    0     54   1024   0.041   1323.2   174.2     36.7
+e96-hook-r2-greedy     longctx    0  11027   1024   0.129  85716.4   174.8     39.8
+e96-hook-r2 n=1 round 0: wall 4.9 s, aggregate 208.3 tok/s, per stream 209.0 tok/s, distinct-4 min 0.99
+e96-hook-r2 n=2 round 0: wall 8.8 s, aggregate 232.8 tok/s, per stream 124.8 tok/s, distinct-4 min 0.99
+e96-hook-r2 n=4 round 0: wall 17.0 s, aggregate 240.3 tok/s, per stream 65.1 tok/s, distinct-4 min 0.99
+e96-hook-r2 n=8 round 0: wall 20.2 s, aggregate 406.0 tok/s, per stream 56.1 tok/s, distinct-4 min 0.98
+e96-hook-r2 n=16 round 0: wall 27.1 s, aggregate 603.6 tok/s, per stream 42.1 tok/s, distinct-4 min 0.98
+e96-hook-r2 n=32 round 0: wall 42.9 s, aggregate 761.4 tok/s, per stream 27.6 tok/s, distinct-4 min 0.98
+e96-hook-r2 n=1 round 1: wall 6.0 s, aggregate 171.0 tok/s, per stream 171.7 tok/s, distinct-4 min 0.99
+e96-hook-r2 n=2 round 1: wall 9.4 s, aggregate 216.9 tok/s, per stream 112.8 tok/s, distinct-4 min 0.98
+e96-hook-r2 n=4 round 1: wall 17.5 s, aggregate 233.7 tok/s, per stream 62.3 tok/s, distinct-4 min 0.99
+e96-hook-r2 n=8 round 1: wall 20.1 s, aggregate 408.0 tok/s, per stream 55.2 tok/s, distinct-4 min 0.99
+e96-hook-r2 n=16 round 1: wall 27.2 s, aggregate 597.3 tok/s, per stream 42.3 tok/s, distinct-4 min 0.99
+e96-hook-r2 n=32 round 1: wall 43.8 s, aggregate 748.5 tok/s, per stream 27.4 tok/s, distinct-4 min 0.88
+##### hook-r2 end 21:03:05 errors 0 AGX 9045 hook 412
+##### stock-r2 start 21:03:12 AGX 7199
+e96-stock-r2-chat      code       0     62   1024   0.167    370.6   134.2     35.9
+e96-stock-r2-chat      code       1     62   1024   0.106    586.8   125.2     35.8
+e96-stock-r2-chat      prose      0     49   1024   0.139    352.0   116.8     35.9
+e96-stock-r2-chat      prose      1     49   1024   0.105    466.0   110.4     38.0
+e96-stock-r2-chat      explain    0     54   1024   0.145    372.9   120.9     37.6
+e96-stock-r2-chat      explain    1     54   1024   0.106    509.1   117.0     37.2
+e96-stock-r2-chat      longctx    0  11027   1024   1.945   5670.8   112.3     39.9
+e96-stock-r2-chat      longctx    1  11027   1024   0.305  36172.9   110.4     36.8
+e96-stock-r2-codesuite code       0     62   1024   0.053   1175.3   132.6     35.6
+e96-stock-r2-codesuite code_ts    0     54   1024   0.145    373.3   145.6     35.6
+e96-stock-r2-codesuite code_rust   0     58   1024   0.157    368.8   137.7     38.0
+e96-stock-r2-codesuite code_sql   0     77   1024   0.138    559.2   138.9     35.8
+e96-stock-r2-codesuite code_sh    0     78   1024   0.133    588.3   136.8     37.2
+e96-stock-r2-codesuite code_go    0     61   1024   0.162    376.7   145.7     36.0
+e96-stock-r2-codesuite code_fix   0    170   1024   0.153   1113.7   137.8     36.0
+e96-stock-r2-codesuite code_refactor   0    285   1024    0.17   1681.3   122.9     36.1
+e96-stock-r2-edit      edit       0   1699   3984   0.354   4805.7   164.8     38.9
+e96-stock-r2-edit      edit       1   1699   4096   0.389   4372.9   139.3     37.6
+e96-stock-r2-greedy    code       0     62   1024   0.052   1191.5   135.7     35.6
+e96-stock-r2-greedy    prose      0     49   1024   0.051    968.1   115.2     36.2
+e96-stock-r2-greedy    explain    0     54   1024    0.05   1069.4   124.8     36.2
+e96-stock-r2-greedy    longctx    0  11027   1024   0.139  79487.3   123.8     38.5
+e96-stock-r2 n=1 round 0: wall 7.5 s, aggregate 135.8 tok/s, per stream 136.1 tok/s, distinct-4 min 1.00
+e96-stock-r2 n=2 round 0: wall 14.8 s, aggregate 138.6 tok/s, per stream 74.4 tok/s, distinct-4 min 0.99
+e96-stock-r2 n=4 round 0: wall 20.3 s, aggregate 202.1 tok/s, per stream 54.8 tok/s, distinct-4 min 0.98
+e96-stock-r2 n=8 round 0: wall 34.1 s, aggregate 239.9 tok/s, per stream 32.5 tok/s, distinct-4 min 0.99
+e96-stock-r2 n=16 round 0: wall 57.0 s, aggregate 287.2 tok/s, per stream 19.5 tok/s, distinct-4 min 0.97
+e96-stock-r2 n=32 round 0: wall 88.2 s, aggregate 371.4 tok/s, per stream 13.1 tok/s, distinct-4 min 0.96
+e96-stock-r2 n=1 round 1: wall 10.1 s, aggregate 101.1 tok/s, per stream 101.4 tok/s, distinct-4 min 0.99
+e96-stock-r2 n=2 round 1: wall 15.8 s, aggregate 129.8 tok/s, per stream 67.1 tok/s, distinct-4 min 0.99
+e96-stock-r2 n=4 round 1: wall 21.1 s, aggregate 194.1 tok/s, per stream 51.6 tok/s, distinct-4 min 0.99
+e96-stock-r2 n=8 round 1: wall 34.8 s, aggregate 235.3 tok/s, per stream 32.2 tok/s, distinct-4 min 0.99
+e96-stock-r2 n=16 round 1: wall 57.5 s, aggregate 284.8 tok/s, per stream 19.3 tok/s, distinct-4 min 0.97
+e96-stock-r2 n=32 round 1: wall 86.7 s, aggregate 377.8 tok/s, per stream 13.1 tok/s, distinct-4 min 0.97
+research/omlx-0.8.5-release/bench.sh: line 11: 31772 Terminated: 15          env -u PYTHONPATH nohup $B85 serve --host 127.0.0.1 --port 8011 --model-dir "$HOME/models" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$lab.log" 2>&1
+##### stock-r2 end 21:14:34 errors 0 AGX 5905 hook 0
+[gpulock] lead: GPU released after 36m48s

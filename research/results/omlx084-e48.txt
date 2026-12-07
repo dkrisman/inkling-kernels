@@ -1,0 +1,91 @@
+# E48: stock oMLX 0.8.4 (separate env ~/src/inkling-research/omlx-084-env, no hook), side server
+# a: production model settings (MTP fixed depth 2); b: oMLX default depth; c: a + MLX buffer caps
+~/src/inkling-research/omlx084-e48/out-c.txt:[gpulock] lead: GPU acquired after 0m00s
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                code       0     62   1024   0.051   1225.6   134.4     19.7
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                code       1     62   1024   0.048   1293.6   133.9     19.7
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                prose      0     49   1024    0.05    972.3   112.1     19.8
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                prose      1     49   1024   0.047   1041.0   109.6     20.3
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                explain    0     54   1024   0.051   1053.8   121.8     20.3
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                explain    1     54   1024   0.048   1120.1   123.4     19.7
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                longctx    0  11027   1024   0.081 135611.3   107.8     21.4
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-t4                longctx    1  11027   1024   0.079 139050.2   110.9     20.6
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code       0     62   1024   0.052   1196.5   133.8     19.4
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code_ts    0     54   1024    0.05   1090.0   149.2     19.8
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code_rust   0     58   1024   0.049   1174.2   138.9     20.4
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code_sql   0     77   1024   0.051   1519.3   137.6     19.7
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code_sh    0     78   1024   0.049   1583.9   127.6     19.8
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code_go    0     61   1024   0.052   1164.7   148.8     20.0
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code_fix   0    170   1024   0.051   3310.6   151.4     20.8
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-codesuite         code_refactor   0    285   1024   0.055   5215.7   133.6     20.2
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-edit              edit       0   1699   4096   0.505   3366.9   150.0     21.5
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c-edit              edit       1   1699   4096   0.524   3243.2   148.1     21.0
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c n=1 round 0: wall 7.6 s, aggregate 134.7 tok/s, per stream 135.0 tok/s, distinct-4 min 1.00
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c n=2 round 0: wall 15.5 s, aggregate 132.5 tok/s, per stream 68.7 tok/s, distinct-4 min 0.99
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c n=4 round 0: wall 21.0 s, aggregate 194.9 tok/s, per stream 51.5 tok/s, distinct-4 min 0.98
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c n=1 round 1: wall 9.7 s, aggregate 105.7 tok/s, per stream 105.9 tok/s, distinct-4 min 1.00
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c n=2 round 1: wall 16.2 s, aggregate 126.2 tok/s, per stream 63.7 tok/s, distinct-4 min 1.00
+~/src/inkling-research/omlx084-e48/out-c.txt:e48c n=4 round 1: wall 23.0 s, aggregate 177.9 tok/s, per stream 47.1 tok/s, distinct-4 min 0.98
+~/src/inkling-research/omlx084-e48/out-c.txt:errors: 0; AGXResource AGXResource = 8681
+~/src/inkling-research/omlx084-e48/out-c.txt:[gpulock] lead: GPU released after 4m55s
+~/src/inkling-research/omlx084-e48/out.txt:[gpulock] lead: GPU acquired after 0m00s
+~/src/inkling-research/omlx084-e48/out.txt:##### 0.8.4 stock, settings a
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                code       0     62   1024   0.502    123.4   131.0     19.6
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                code       1     62   1024   0.116    536.0   138.2     19.4
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                prose      0     49   1024   0.252    194.1   118.6     19.6
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                prose      1     49   1024   0.102    480.6   107.9     19.8
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                explain    0     54   1024   0.174    310.3   123.7     19.7
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                explain    1     54   1024    0.05   1074.4   115.4     19.6
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                longctx    0  11027   1024   3.827   2881.5   113.3     24.2
+~/src/inkling-research/omlx084-e48/out.txt:e48a-t4                longctx    1  11027   1024   0.243  45382.7   110.9     20.7
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code       0     62   1024   0.053   1180.5   133.0     19.4
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code_ts    0     54   1024   0.143    378.2   156.4     19.4
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code_rust   0     58   1024   0.191    304.4   134.8     19.9
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code_sql   0     77   1024   0.558    137.9   133.2     19.7
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code_sh    0     78   1024   0.133    585.1   131.1     19.7
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code_go    0     61   1024   0.194    313.8   145.7     19.7
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code_fix   0    170   1024   0.161   1054.4   139.8     19.7
+~/src/inkling-research/omlx084-e48/out.txt:e48a-codesuite         code_refactor   0    285    903    0.17   1679.8   134.5     19.7
+~/src/inkling-research/omlx084-e48/out.txt:e48a-edit              edit       0   1699   4096   0.537   3161.0   147.2     20.4
+~/src/inkling-research/omlx084-e48/out.txt:e48a-edit              edit       1   1699   4096   0.403   4212.6   145.4     22.3
+~/src/inkling-research/omlx084-e48/out.txt:e48a-greedy            code       0     62   1024   0.053   1176.2   137.1     21.2
+~/src/inkling-research/omlx084-e48/out.txt:e48a-greedy            prose      0     49   1024   0.049    991.7   116.7     20.6
+~/src/inkling-research/omlx084-e48/out.txt:e48a-greedy            explain    0     54   1024    0.05   1077.8   126.5     20.6
+~/src/inkling-research/omlx084-e48/out.txt:e48a-greedy            longctx    0  11027   1024   0.085 129147.0   125.2     21.2
+~/src/inkling-research/omlx084-e48/out.txt:e48a n=1 round 0: wall 7.6 s, aggregate 134.7 tok/s, per stream 135.3 tok/s, distinct-4 min 1.00
+~/src/inkling-research/omlx084-e48/out.txt:e48a n=2 round 0: wall 16.0 s, aggregate 127.7 tok/s, per stream 68.3 tok/s, distinct-4 min 0.99
+~/src/inkling-research/omlx084-e48/out.txt:e48a n=4 round 0: wall 22.5 s, aggregate 181.7 tok/s, per stream 49.4 tok/s, distinct-4 min 0.99
+~/src/inkling-research/omlx084-e48/out.txt:e48a n=1 round 1: wall 9.0 s, aggregate 114.4 tok/s, per stream 114.7 tok/s, distinct-4 min 1.00
+~/src/inkling-research/omlx084-e48/out.txt:e48a n=2 round 1: wall 15.5 s, aggregate 131.9 tok/s, per stream 66.9 tok/s, distinct-4 min 0.99
+~/src/inkling-research/omlx084-e48/out.txt:e48a n=4 round 1: wall 21.3 s, aggregate 192.1 tok/s, per stream 51.4 tok/s, distinct-4 min 0.93
+~/src/inkling-research/omlx084-e48/out.txt:errors: 0; AGXResource AGXResource = 8765
+~/src/inkling-research/omlx084-e48/out.txt:##### 0.8.4 stock, settings b
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                code       0     62   1024   0.182    340.9   112.4     20.3
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                code       1     62   1024   0.119    519.2   124.3     17.9
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                prose      0     49   1024   0.155    317.0   106.1     18.2
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                prose      1     49   1024   0.118    415.7   108.4     17.8
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                explain    0     54   1024    0.16    338.2   112.3     18.2
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                explain    1     54   1024   0.118    458.5   113.3     17.9
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                longctx    0  11027   1024   2.202   5006.7   100.2     22.5
+~/src/inkling-research/omlx084-e48/out.txt:e48b-t4                longctx    1  11027   1024   0.261  42224.4   100.9     19.2
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code       0     62   1024   0.065    946.9   130.6     18.1
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code_ts    0     54   1024   0.159    339.5   158.0     18.4
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code_rust   0     58   1024   0.175    331.3   139.2     17.9
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code_sql   0     77   1024   0.154    500.8   130.5     18.3
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code_sh    0     78   1024    0.15    521.2   134.6     18.3
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code_go    0     61   1024   0.177    343.8   133.2     20.4
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code_fix   0    170   1024    0.17   1002.0   158.2     20.6
+~/src/inkling-research/omlx084-e48/out.txt:e48b-codesuite         code_refactor   0    285   1024   0.189   1511.2   142.6     18.5
+~/src/inkling-research/omlx084-e48/out.txt:e48b-edit              edit       0   1699   4096   0.387   4393.5   144.4     18.9
+~/src/inkling-research/omlx084-e48/out.txt:e48b-edit              edit       1   1699   4096   0.419   4059.1   144.0     20.8
+~/src/inkling-research/omlx084-e48/out.txt:e48b-greedy            code       0     62   1024    0.06   1029.1   143.2     17.8
+~/src/inkling-research/omlx084-e48/out.txt:e48b-greedy            prose      0     49   1024   0.059    825.6   115.5     18.3
+~/src/inkling-research/omlx084-e48/out.txt:e48b-greedy            explain    0     54   1024    0.06    903.3   125.7     18.2
+~/src/inkling-research/omlx084-e48/out.txt:e48b-greedy            longctx    0  11027   1024    0.09 122326.8   119.5     19.0
+~/src/inkling-research/omlx084-e48/out.txt:e48b n=1 round 0: wall 8.4 s, aggregate 121.8 tok/s, per stream 122.1 tok/s, distinct-4 min 1.00
+~/src/inkling-research/omlx084-e48/out.txt:e48b n=2 round 0: wall 16.0 s, aggregate 128.0 tok/s, per stream 67.9 tok/s, distinct-4 min 0.96
+~/src/inkling-research/omlx084-e48/out.txt:e48b n=4 round 0: wall 22.7 s, aggregate 180.8 tok/s, per stream 46.7 tok/s, distinct-4 min 0.99
+~/src/inkling-research/omlx084-e48/out.txt:e48b n=1 round 1: wall 9.4 s, aggregate 109.4 tok/s, per stream 109.6 tok/s, distinct-4 min 0.99
+~/src/inkling-research/omlx084-e48/out.txt:e48b n=2 round 1: wall 17.2 s, aggregate 119.1 tok/s, per stream 60.8 tok/s, distinct-4 min 1.00
+~/src/inkling-research/omlx084-e48/out.txt:e48b n=4 round 1: wall 21.8 s, aggregate 188.3 tok/s, per stream 47.9 tok/s, distinct-4 min 0.98
+~/src/inkling-research/omlx084-e48/out.txt:errors: 0; AGXResource AGXResource = 8281
+~/src/inkling-research/omlx084-e48/out.txt:[gpulock] lead: GPU released after 11m33s

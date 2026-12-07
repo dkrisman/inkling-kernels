@@ -1,0 +1,106 @@
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+=== 1. OVERLAP SCHEDULE SWEEP (UNMODIFIED MODEL, CTX=1024) ===
+  -- rows=3 --
+    live(E=1,2 EV=4)  : synced= 11.56 ms (build= 6.07 ms) | pipelined= 11.16 ms
+    E=1 EV=4          : synced= 11.77 ms (build= 6.22 ms) | pipelined=  9.41 ms
+    E=2 EV=4          : synced= 11.83 ms (build= 6.13 ms) | pipelined=  9.35 ms
+    E=1,2 EV=8        : synced= 12.08 ms (build= 6.32 ms) | pipelined= 10.93 ms
+    E=1,2 EV=12       : synced= 12.44 ms (build= 6.20 ms) | pipelined= 11.11 ms
+    E=1,2 EV=16       : synced= 12.91 ms (build= 6.30 ms) | pipelined= 11.28 ms
+    E=2 EV=8          : synced= 12.06 ms (build= 6.33 ms) | pipelined= 10.29 ms
+    E=2 EV=12         : synced= 12.43 ms (build= 6.26 ms) | pipelined= 11.29 ms
+    E=2,6 EV=12       : synced= 11.93 ms (build= 6.29 ms) | pipelined= 11.31 ms
+    none(E= EV=4)     : synced= 11.96 ms (build= 6.25 ms) | pipelined=  9.96 ms
+    none(E= EV=99)    : synced= 16.85 ms (build= 2.02 ms) | pipelined= 10.33 ms
+  -- rows=4 --
+    live(E=1,2 EV=4)  : synced= 13.42 ms (build= 6.48 ms) | pipelined= 12.74 ms
+    E=1 EV=4          : synced= 13.31 ms (build= 6.42 ms) | pipelined= 11.08 ms
+    E=2 EV=4          : synced= 13.15 ms (build= 6.46 ms) | pipelined= 11.16 ms
+    E=1,2 EV=8        : synced= 13.66 ms (build= 6.47 ms) | pipelined= 12.38 ms
+    E=1,2 EV=12       : synced= 14.19 ms (build= 6.52 ms) | pipelined= 12.97 ms
+    E=1,2 EV=16       : synced= 14.62 ms (build= 6.84 ms) | pipelined= 12.96 ms
+    E=2 EV=8          : synced= 13.56 ms (build= 6.51 ms) | pipelined= 12.23 ms
+    E=2 EV=12         : synced= 14.04 ms (build= 6.53 ms) | pipelined= 12.85 ms
+    E=2,6 EV=12       : synced= 13.31 ms (build= 6.48 ms) | pipelined= 12.92 ms
+    none(E= EV=4)     : synced= 13.49 ms (build= 6.50 ms) | pipelined= 11.43 ms
+    none(E= EV=99)    : synced= 18.39 ms (build= 2.07 ms) | pipelined= 12.05 ms
+
+=== 2. EMPIRICAL ROUTING VARIANCE ACROSS PLAUSIBLE NEXT TOKENS ===
+  Across 15 real contexts, top-8 target continuations for row 2:
+    std of 48-visit mean distinct experts: 0.735 experts/visit (=0.0926 ms std; max-min spread=2.219 experts/visit = 0.2796 ms)
+
+=== 3. CLEAN BLOCK ACCOUNTING AT CTX=1024 ===
+
+--- ctx=1024, rows=3 | calls: {'layer0_pre': 1, 'vattn_l0': 1, 'sdpad_vattn': 9, 'output': 48, 'epi2': 39, 'sdpad_slid': 39, 'vattn_full': 8, 'loop_msg': 24, 'final_mix': 1, 'lmhead': 1, 'logit_tail': 1} ---
+  [r0 base = 11.56 ms]
+  [r1 base = 11.80 ms]
+  base median: 11.68 ms
+  output         calls=48  dup-dep=+0.804 ms/blk  ( 16.7 us/call) | cold +0.817 ms/blk (17.0 us/call)
+  epi2           calls=39  dup-dep=+0.470 ms/blk  ( 12.1 us/call)
+  layer0_pre     calls= 1  dup-dep=-0.010 ms/blk  (-10.3 us/call)
+  vattn_l0       calls= 1  dup-dep=-0.026 ms/blk  (-26.5 us/call)
+  vattn_full     calls= 8  dup-dep=+0.223 ms/blk  ( 27.8 us/call)
+  sdpad_slid     calls=39  dup-dep=+0.824 ms/blk  ( 21.1 us/call)
+  sdpad_vattn    calls= 9  dup-dep=+0.223 ms/blk  ( 24.8 us/call)
+  loop_msg       calls=24  dup-dep=+0.073 ms/blk  (  3.0 us/call)
+  final_mix      calls= 1  dup-dep=-0.071 ms/blk  (-71.0 us/call)
+  lmhead         calls= 1  dup-dep=+0.505 ms/blk  (504.7 us/call)
+  logit_tail     calls= 1  dup-dep=-0.007 ms/blk  ( -7.3 us/call)
+
+--- ctx=1024, rows=4 | calls: {'layer0_pre': 1, 'vattn_l0': 1, 'sdpad_vattn': 9, 'output': 48, 'epi2': 39, 'sdpad_slid': 39, 'vattn_full': 8, 'loop_msg': 24, 'final_mix': 1, 'lmhead': 1, 'logit_tail': 1} ---
+  [r0 base = 13.62 ms]
+  [r1 base = 13.54 ms]
+  base median: 13.58 ms
+  output         calls=48  dup-dep=+0.875 ms/blk  ( 18.2 us/call) | cold +1.032 ms/blk (21.5 us/call)
+  epi2           calls=39  dup-dep=+0.227 ms/blk  (  5.8 us/call)
+  layer0_pre     calls= 1  dup-dep=+0.266 ms/blk  (266.1 us/call)
+  vattn_l0       calls= 1  dup-dep=-0.012 ms/blk  (-12.1 us/call)
+  vattn_full     calls= 8  dup-dep=+0.376 ms/blk  ( 47.0 us/call)
+  sdpad_slid     calls=39  dup-dep=+0.791 ms/blk  ( 20.3 us/call)
+  sdpad_vattn    calls= 9  dup-dep=+0.238 ms/blk  ( 26.5 us/call)
+  loop_msg       calls=24  dup-dep=+0.151 ms/blk  (  6.3 us/call)
+  final_mix      calls= 1  dup-dep=-0.212 ms/blk  (-211.6 us/call)
+  lmhead         calls= 1  dup-dep=+0.621 ms/blk  (620.9 us/call)
+  logit_tail     calls= 1  dup-dep=-0.109 ms/blk  (-109.5 us/call)
+
+=== 3. CLEAN BLOCK ACCOUNTING AT CTX=11264 ===
+
+--- ctx=11264, rows=3 | calls: {'layer0_pre': 1, 'vattn_l0': 1, 'sdpad_vattn': 9, 'output': 48, 'epi2': 39, 'sdpad_slid': 39, 'vattn_full': 8, 'loop_msg': 24, 'final_mix': 1, 'lmhead': 1, 'logit_tail': 1} ---
+  [r0 base = 12.36 ms]
+  [r1 base = 12.22 ms]
+  base median: 12.29 ms
+  output         calls=48  dup-dep=+0.674 ms/blk  ( 14.0 us/call) | cold +0.704 ms/blk (14.7 us/call)
+  epi2           calls=39  dup-dep=+0.385 ms/blk  (  9.9 us/call)
+  layer0_pre     calls= 1  dup-dep=+0.042 ms/blk  ( 42.2 us/call)
+  vattn_l0       calls= 1  dup-dep=+0.010 ms/blk  ( 10.4 us/call)
+  vattn_full     calls= 8  dup-dep=+0.704 ms/blk  ( 88.0 us/call)
+  sdpad_slid     calls=39  dup-dep=+0.761 ms/blk  ( 19.5 us/call)
+  sdpad_vattn    calls= 9  dup-dep=+0.436 ms/blk  ( 48.5 us/call)
+  loop_msg       calls=24  dup-dep=+0.190 ms/blk  (  7.9 us/call)
+  final_mix      calls= 1  dup-dep=+0.115 ms/blk  (114.9 us/call)
+  lmhead         calls= 1  dup-dep=+0.396 ms/blk  (396.4 us/call)
+  logit_tail     calls= 1  dup-dep=+0.066 ms/blk  ( 65.8 us/call)
+
+--- ctx=11264, rows=4 | calls: {'layer0_pre': 1, 'vattn_l0': 1, 'sdpad_vattn': 9, 'output': 48, 'epi2': 39, 'sdpad_slid': 39, 'vattn_full': 8, 'loop_msg': 24, 'final_mix': 1, 'lmhead': 1, 'logit_tail': 1} ---
+  [r0 base = 14.11 ms]
+  [r1 base = 14.10 ms]
+  base median: 14.11 ms
+  output         calls=48  dup-dep=+0.715 ms/blk  ( 14.9 us/call) | cold +0.879 ms/blk (18.3 us/call)
+  epi2           calls=39  dup-dep=+0.232 ms/blk  (  6.0 us/call)
+  layer0_pre     calls= 1  dup-dep=+0.096 ms/blk  ( 96.4 us/call)
+  vattn_l0       calls= 1  dup-dep=-0.048 ms/blk  (-48.4 us/call)
+  vattn_full     calls= 8  dup-dep=+0.886 ms/blk  (110.7 us/call)
+  sdpad_slid     calls=39  dup-dep=+0.606 ms/blk  ( 15.5 us/call)
+  sdpad_vattn    calls= 9  dup-dep=+0.961 ms/blk  (106.8 us/call)
+  loop_msg       calls=24  dup-dep=+0.008 ms/blk  (  0.3 us/call)
+  final_mix      calls= 1  dup-dep=+0.119 ms/blk  (119.0 us/call)
+  lmhead         calls= 1  dup-dep=+0.644 ms/blk  (644.5 us/call)
+  logit_tail     calls= 1  dup-dep=+0.163 ms/blk  (162.8 us/call)

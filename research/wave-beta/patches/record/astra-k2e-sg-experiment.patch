@@ -1,0 +1,74 @@
+diff --git a/moe.py b/moe.py
+index 0dbf608..3fa3c41 100644
+--- a/moe.py
++++ b/moe.py
+@@ -839,9 +839,9 @@ def _k2e_source(g: int, half: bool = False) -> str:
+         else:
+             L.append(f"        {{ const float z = simd_sum(c{j}); if (lane == 0) zk[r][k][oi + {j}] = float(T(z)); }}")
+     L.append("    }")
+-    loop = "\n".join(L)
++    loop = "\n".join("    " + line for line in L)
+     return """
+-    constexpr uint NT = ROWS * K * 32;
++    constexpr uint NT = NSG * 32;
+     constexpr int P = KC - 1;
+     threadgroup float lut2[16];
+     threadgroup float lut8[256];
+@@ -859,18 +859,20 @@ def _k2e_source(g: int, half: bool = False) -> str:
+     const uint lane = thread_index_in_simdgroup;
+     const uint hl = lane & 15, hs = lane >> 4;
+     const uint sg = simdgroup_index_in_threadgroup;
+-    const uint r = sg / K;
+-    const uint k = sg % K;
+     const uint o0 = threadgroup_position_in_grid.x * O;
+-    const uint rk = r * K + k;
+-    const uint e = inds[rk];
+-    const device T* a = act + (size_t)rk * I;
+-    float coef = rw[rk];
+-    if (MODE == 0) coef *= gscale[e] * (1.0f / 2688.0f);
+-    if (lane == 0) cf[r][k] = coef;
+-    float dz = 0.0f;
++    // A smaller group walks additional (row, slot) pairs before the same sum/conv.
++    for (uint rk = sg; rk < ROWS * K; rk += NSG) {
++        const uint r = rk / K;
++        const uint k = rk % K;
++        const uint e = inds[rk];
++        const device T* a = act + (size_t)rk * I;
++        float coef = rw[rk];
++        if (MODE == 0) coef *= gscale[e] * (1.0f / 2688.0f);
++        if (lane == 0) cf[r][k] = coef;
++        float dz = 0.0f;
+ """ + loop + """
+-    if (PROBE) { dz = simd_sum(dz); if (lane == 0 && dz == 123456.0f) cf[r][k] = 0.0f; }
++        if (PROBE) { dz = simd_sum(dz); if (lane == 0 && dz == 123456.0f) cf[r][k] = 0.0f; }
++    }
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+     if (tid < ROWS * O) {
+         const uint rr = tid / O, oo = tid % O;
+@@ -1011,6 +1013,7 @@ DD_ROWS = int(os.environ.get("INKLING_MOE_DD_ROWS", "5"))   # smallest block on
+ DD_K1 = os.environ.get("INKLING_MOE_DD_K1", "1") != "0"     # 0: live K1 in front of moe_dd's K2
+ K2E_O = int(os.environ.get("INKLING_MOE_K2E_O", "8"))      # >0: expert-major K2C with O channels per TG (0: K2C)
+ K2E_G = int(os.environ.get("INKLING_MOE_K2E_G", "2"))
++K2E_MAX_SG = int(os.environ.get("INKLING_MOE_K2E_MAX_SG", "0"))   # 0 = one SIMDgroup per (row, slot)
+ K2E_HALF = os.environ.get("INKLING_MOE_K2E_HALF", "0") == "1"   # 16-lane rows (I / 8 % 16 == 0)
+ K2E_PLAIN = os.environ.get("INKLING_MOE_K2E_PLAIN", "0") == "1"   # LUT-free scale decode (plain NVFP4 scales)
+ _k2e = None
+@@ -1060,14 +1063,15 @@ def fused_experts_conv(experts, x, inds, weights, cw, state, cscale, residual):
+             and h % K2F_OB == 0 and K2F_OB % K2F_G == 0 and h % 32 == 0):
+         return _k2f_conv(experts, act, inds, rwf, cw, state, consts[1], residual, dtype, s8, gs)
+     ins = [act, inds, experts.w2.weight, s8, sb, bb, gs, rwf, cw, state, residual, consts[1]]
++    nsg = min(rows * k, K2E_MAX_SG) if K2E_MAX_SG > 0 else rows * k
+     if (_k2e is not None and h % K2E_O == 0 and K2E_O % (K2E_G * (2 if K2E_HALF else 1)) == 0
+             and (not K2E_HALF or (i // 8) % 16 == 0) and rows * k * 32 <= 1024
+-            and (kc - 1 + rows) * K2E_O <= rows * k * 32):
+-        nt = rows * k * 32
++            and (kc - 1 + rows) * K2E_O <= nsg * 32):
++        nt = nsg * 32
+         out, xp = _k2e(
+             inputs=ins,
+             template=[("T", dtype), ("MODE", mode2), ("H", h), ("I", i), ("K", k), ("ROWS", rows),
+-                      ("O", K2E_O), ("KC", kc), ("CW", cw.dtype),
++                      ("O", K2E_O), ("KC", kc), ("CW", cw.dtype), ("NSG", nsg),
+                       ("PLAIN", bool(K2E_PLAIN and FP4_FAST and mode2 == 0 and experts.__dict__.get("_plain_scales"))),
+                       ("PROBE", K2E_PROBE)],
+             grid=(h // K2E_O * nt, 1, 1), threadgroup=(nt, 1, 1),

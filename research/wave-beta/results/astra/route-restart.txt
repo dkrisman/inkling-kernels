@@ -1,0 +1,119 @@
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+request=15 longctx eligible=498 sampled=16 branches=377 target_top_agrees=15 active_GB=17.0 peak_GB=66.0
+request=16 code eligible=380 sampled=16 branches=107 target_top_agrees=15 active_GB=16.6 peak_GB=66.0
+request=17 prose eligible=466 sampled=16 branches=285 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+request=18 explain eligible=484 sampled=16 branches=255 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 16-row block
+request=19 longctx eligible=477 sampled=16 branches=298 target_top_agrees=16 active_GB=17.0 peak_GB=66.0
+request=20 code eligible=402 sampled=16 branches=104 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+request=21 prose eligible=453 sampled=16 branches=241 target_top_agrees=15 active_GB=16.6 peak_GB=66.0
+request=22 explain eligible=471 sampled=16 branches=257 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+request=23 longctx eligible=492 sampled=16 branches=311 target_top_agrees=15 active_GB=17.0 peak_GB=66.0
+request=24 code eligible=361 sampled=16 branches=152 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+request=25 prose eligible=435 sampled=16 branches=263 target_top_agrees=15 active_GB=16.5 peak_GB=66.0
+request=26 explain eligible=463 sampled=16 branches=309 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 10-row block
+request=27 longctx eligible=501 sampled=16 branches=311 target_top_agrees=16 active_GB=17.0 peak_GB=66.0
+request=28 code eligible=377 sampled=16 branches=135 target_top_agrees=16 active_GB=16.5 peak_GB=66.0
+request=29 prose eligible=463 sampled=16 branches=316 target_top_agrees=14 active_GB=16.5 peak_GB=66.0
+request=30 explain eligible=481 sampled=16 branches=241 target_top_agrees=16 active_GB=16.5 peak_GB=66.0
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 9-row block
+request=31 longctx eligible=484 sampled=16 branches=335 target_top_agrees=16 active_GB=17.0 peak_GB=66.0
+request=32 code eligible=415 sampled=16 branches=171 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+request=33 prose eligible=473 sampled=16 branches=231 target_top_agrees=16 active_GB=16.5 peak_GB=66.0
+request=34 explain eligible=476 sampled=16 branches=293 target_top_agrees=16 active_GB=16.5 peak_GB=66.0
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 10-row block
+request=35 longctx eligible=497 sampled=16 branches=207 target_top_agrees=16 active_GB=17.0 peak_GB=66.0
+request=36 code eligible=398 sampled=16 branches=134 target_top_agrees=16 active_GB=16.5 peak_GB=66.0
+request=37 prose eligible=457 sampled=16 branches=303 target_top_agrees=16 active_GB=16.6 peak_GB=66.0
+request=38 explain eligible=469 sampled=16 branches=373 target_top_agrees=16 active_GB=16.5 peak_GB=66.0
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 9-row block
+request=39 longctx eligible=491 sampled=16 branches=181 target_top_agrees=16 active_GB=17.0 peak_GB=66.0
+request=40 edit eligible=1286 sampled=16 branches=225 target_top_agrees=16 active_GB=16.8 peak_GB=66.0
+request=41 edit eligible=1388 sampled=16 branches=144 target_top_agrees=16 active_GB=16.8 peak_GB=66.0
+request=42 edit eligible=1202 sampled=16 branches=123 target_top_agrees=16 active_GB=16.8 peak_GB=66.0
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 7-row block
+request=43 edit eligible=1254 sampled=16 branches=52 target_top_agrees=16 active_GB=16.8 peak_GB=58.9
+request=44 edit eligible=1544 sampled=16 branches=151 target_top_agrees=16 active_GB=16.8 peak_GB=60.2
+request=45 edit eligible=1341 sampled=16 branches=159 target_top_agrees=16 active_GB=16.8 peak_GB=60.2

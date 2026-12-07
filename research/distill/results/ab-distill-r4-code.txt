@@ -1,0 +1,27 @@
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+intuit    code          16   204.2 ± 1.3    2.459 ±0.021    12.03 ±0.04      5.2
+intuit    code_fix      16   228.8 ± 3.3    2.879 ±0.057    12.56 ±0.07     14.8
+intuit    code_go       16   212.6 ± 1.9    2.593 ±0.032    12.18 ±0.05      2.1
+intuit    code_refactor 16   210.0 ± 5.7    2.579 ±0.106    12.21 ±0.16     10.4
+intuit    code_rust     16   206.1 ± 1.2    2.468 ±0.018    11.96 ±0.03      2.1
+intuit    code_sh       16   203.0 ± 2.0    2.432 ±0.031    11.96 ±0.04      1.8
+intuit    code_sql      16   206.4 ± 2.7    2.511 ±0.043    12.14 ±0.05      1.8
+intuit    code_ts       16   225.5 ± 3.5    2.788 ±0.063    12.33 ±0.09     13.6
+r4fit     code          16   206.0 ± 1.5    2.521 ±0.024    12.22 ±0.03      6.7
+r4fit     code_fix      16   222.9 ± 3.8    2.811 ±0.059    12.58 ±0.06     14.2
+r4fit     code_go       16   210.6 ± 2.4    2.584 ±0.035    12.26 ±0.03      0.9
+r4fit     code_refactor 16   205.0 ± 3.6    2.527 ±0.063    12.29 ±0.09      9.9
+r4fit     code_rust     16   203.6 ± 1.3    2.468 ±0.020    12.11 ±0.04      3.6
+r4fit     code_sh       16   203.3 ± 1.8    2.459 ±0.027    12.08 ±0.03      1.8
+r4fit     code_sql      16   211.4 ± 3.0    2.610 ±0.045    12.32 ±0.05      3.4
+r4fit     code_ts       16   222.2 ± 3.6    2.766 ±0.060    12.42 ±0.08     12.9
+
+vs intuit (mean of per-prompt ratios; ± is the propagated standard error):
+  r4fit: tok/s -0.64% ±0.67  (code +0.9, code_fix -2.6, code_go -1.0, code_refactor -2.4, code_rust -1.2, code_sh +0.1, code_sql +2.4, code_ts -1.5)
+            tok/cycle +0.26% ±0.93  (code +2.5, code_fix -2.4, code_go -0.4, code_refactor -2.0, code_rust +0.0, code_sh +1.1, code_sql +4.0, code_ts -0.8)
+            ms/cycle +0.95% ±0.27  (code +1.6, code_fix +0.2, code_go +0.6, code_refactor +0.7, code_rust +1.2, code_sh +1.0, code_sql +1.5, code_ts +0.7)
+  r4fit, code suite (8 prompts): tok/s -0.64% ±0.67  (code +0.9, code_fix -2.6, code_go -1.0, code_refactor -2.4, code_rust -1.2, code_sh +0.1, code_sql +2.4, code_ts -1.5)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  intuit: 18 / 30 / 51%  (50253 cycles)
+  r4fit: 13 / 31 / 56%  (50029 cycles)

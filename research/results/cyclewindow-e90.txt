@@ -1,0 +1,17 @@
+# E90: the per-request window of a batched step (after the host reads acceptance), 2026-12-05, production settings incl. E88
+
+## cProfile of the engine thread, 8 requests, 300 steps (INKLING_CONC_BATCH_CPROF; inflated by the profiler), ms per step
+batch_generator.py:2196(_call_backbone_captured): 13.37 ms/step cumulative
+batch_generator.py:4582(_run_verify_cycle_chain): 0.32 ms/step cumulative
+bpredraft.py:110(_queue): 1.77 ms/step cumulative
+bpredraft.py:165(_adopt): 0.52 ms/step cumulative
+bpredraft.py:225(_advance_group): 29.44 ms/step cumulative
+model.py:1520(mtp_partial_rollback): 1.15 ms/step cumulative
+inside rollback: inkling2 cache.trim 0.60 (40 visits), _rows_from 0.21 (192 slots); cycle wrappers (head2, depthgate,
+draftshort) ~0.2 for 8 rows; synced phases (E85-E89 profiles) at 8 requests: row cycles 0.3-0.4, rollback 0.8, adopt 0.5
+
+## test_rollfast.py (INKLING_ROLLBACK_MEMO: oMLX's trim with the shift array memoized, its source asserted)
+344 cache arrays after 3 rollbacks with mixed accepted counts: all bit-identical; trims 120, shift hits 117, row hits 237
+host ms per rollback: stock 1.17 / 0.72 / 0.83, memo 0.79 / 0.72 / 0.75
+
+## E87's sleep diagnostic for scale: 2 ms of host sleep in this window cost 6.9% at 8 requests, 0.8 / 1.0% at 16 / 32

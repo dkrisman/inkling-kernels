@@ -1,0 +1,37 @@
+# E60 addendum: 16 / 24 / 32 concurrent requests (side servers, max_concurrent_requests 32 in the copy, 2026-12-03)
+# levels-5: all three arms ran shared rounds (live_env.sh exports INKLING_CONC_SHARED=4 since the production switch); levels-6: the baseline with INKLING_CONC_SHARED=0
+
+## levels-5
+##### sh8: OMLX_BASE=~/src/inkling-research/side-bases/levels32-sh8-20261203-142929 INKLING_CONC=cycles:8:2 INKLING_CONC_SHARED=4
+sh8 n=16 round 0: wall 63.7 s, aggregate 257.1 tok/s, per stream 17.4 tok/s, distinct-4 min 0.95
+sh8 n=24 round 0: wall 101.1 s, aggregate 243.0 tok/s, per stream 10.8 tok/s, distinct-4 min 0.98
+sh8 n=32 round 0: wall 132.7 s, aggregate 247.0 tok/s, per stream 8.3 tok/s, distinct-4 min 0.90
+sh8 n=16 round 1: wall 64.2 s, aggregate 255.4 tok/s, per stream 17.0 tok/s, distinct-4 min 0.96
+sh8 n=24 round 1: wall 101.1 s, aggregate 243.1 tok/s, per stream 10.8 tok/s, distinct-4 min 0.97
+sh8 n=32 round 1: wall 131.6 s, aggregate 248.9 tok/s, per stream 8.4 tok/s, distinct-4 min 0.97
+##### sh16: OMLX_BASE=~/src/inkling-research/side-bases/levels32-sh16-20261203-142930 INKLING_CONC=cycles:16:2 INKLING_CONC_SHARED=4
+sh16 n=16 round 0: wall 67.3 s, aggregate 243.5 tok/s, per stream 16.5 tok/s, distinct-4 min 0.95
+sh16 n=24 round 0: wall 100.0 s, aggregate 245.8 tok/s, per stream 11.0 tok/s, distinct-4 min 0.97
+sh16 n=32 round 0: wall 134.5 s, aggregate 243.6 tok/s, per stream 8.2 tok/s, distinct-4 min 0.98
+sh16 n=16 round 1: wall 64.8 s, aggregate 252.1 tok/s, per stream 16.7 tok/s, distinct-4 min 0.97
+sh16 n=24 round 1: wall 97.3 s, aggregate 252.5 tok/s, per stream 11.2 tok/s, distinct-4 min 0.98
+sh16 n=32 round 1: wall 133.9 s, aggregate 244.7 tok/s, per stream 8.2 tok/s, distinct-4 min 0.97
+##### cyc8: OMLX_BASE=~/src/inkling-research/side-bases/levels32-cyc8-20261203-142931 INKLING_CONC=cycles:8:2
+cyc8 n=16 round 0: wall 64.6 s, aggregate 253.8 tok/s, per stream 17.4 tok/s, distinct-4 min 0.89
+cyc8 n=24 round 0: wall 101.6 s, aggregate 242.0 tok/s, per stream 10.8 tok/s, distinct-4 min 0.98
+cyc8 n=32 round 0: wall 130.6 s, aggregate 250.9 tok/s, per stream 8.5 tok/s, distinct-4 min 0.96
+cyc8 n=16 round 1: wall 64.5 s, aggregate 253.9 tok/s, per stream 16.8 tok/s, distinct-4 min 0.98
+cyc8 n=24 round 1: wall 101.2 s, aggregate 242.9 tok/s, per stream 10.9 tok/s, distinct-4 min 0.96
+cyc8 n=32 round 1: wall 130.9 s, aggregate 250.3 tok/s, per stream 8.4 tok/s, distinct-4 min 0.98
+
+## levels-6
+##### cyc8off: OMLX_BASE=~/src/inkling-research/side-bases/levels32-cyc8off-20261203-150051 INKLING_CONC=cycles:8:2 INKLING_CONC_SHARED=0
+cyc8off n=16 round 0: wall 73.0 s, aggregate 224.5 tok/s, per stream 15.1 tok/s, distinct-4 min 0.98
+cyc8off n=24 round 0: wall 110.9 s, aggregate 220.7 tok/s, per stream 9.9 tok/s, distinct-4 min 0.97
+cyc8off n=32 round 0: wall 146.6 s, aggregate 223.5 tok/s, per stream 7.5 tok/s, distinct-4 min 0.96
+cyc8off n=16 round 1: wall 73.4 s, aggregate 223.1 tok/s, per stream 15.0 tok/s, distinct-4 min 0.98
+cyc8off n=24 round 1: wall 109.4 s, aggregate 224.7 tok/s, per stream 10.1 tok/s, distinct-4 min 0.98
+cyc8off n=32 round 1: wall 147.4 s, aggregate 222.3 tok/s, per stream 7.5 tok/s, distinct-4 min 0.97
+side-cyc8.log: 8000 rounds, 4.47 requests per round, request widths {2: 14866, 3: 13404, 4: 7521}; ms per round: before 3.05, shared forward 47.49, waiting for cycles after 4.51; members 18252, skipped 65, groups per step 2.64
+side-sh16.log: 10500 rounds, 4.75 requests per round, request widths {2: 18877, 3: 19294, 4: 11743}; ms per round: before 3.45, shared forward 44.26, waiting for cycles after 1.03; members 25791, skipped 0, groups per step 3.41
+side-sh8.log: 8000 rounds, 4.47 requests per round, request widths {2: 14481, 3: 13383, 4: 7909}; ms per round: before 3.61, shared forward 49.05, waiting for cycles after 4.83; members 18262, skipped 38, groups per step 2.66

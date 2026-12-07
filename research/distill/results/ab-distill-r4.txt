@@ -1,0 +1,18 @@
+arm       prompt         n          tok/s      tok/cycle       ms/cycle copy cyc
+intuit    code          12   204.5 ± 1.9    2.464 ±0.031    12.03 ±0.05      5.3
+intuit    prose         12   179.1 ± 1.7    2.027 ±0.020    11.30 ±0.02      1.2
+intuit    explain       12   176.3 ± 1.6    2.009 ±0.026    11.38 ±0.05      0.3
+intuit    longctx       12   160.0 ± 1.4    1.976 ±0.022    12.34 ±0.05      2.0
+r4fit     code          12   201.2 ± 1.6    2.442 ±0.024    12.12 ±0.03      2.5
+r4fit     prose         12   175.6 ± 1.5    2.019 ±0.021    11.49 ±0.03      1.7
+r4fit     explain       12   176.9 ± 1.9    2.053 ±0.028    11.59 ±0.04      0.5
+r4fit     longctx       12   160.0 ± 1.9    2.004 ±0.022    12.51 ±0.04      1.9
+
+vs intuit (mean of per-prompt ratios; ± is the propagated standard error):
+  r4fit: tok/s -0.80% ±0.67  (code -1.6, prose -2.0, explain +0.3, longctx +0.1)
+            tok/cycle +0.57% ±0.82  (code -0.9, prose -0.4, explain +2.2, longctx +1.4)
+            ms/cycle +1.39% ±0.25  (code +0.8, prose +1.6, explain +1.8, longctx +1.4)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  intuit: 34 / 37 / 29%  (23342 cycles)
+  r4fit: 25 / 40 / 35%  (23095 cycles)

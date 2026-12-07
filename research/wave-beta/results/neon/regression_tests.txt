@@ -1,0 +1,53 @@
+=== test_k2c.py ===
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+unit: bit-identical
+120 verify rows: non-identical logits 0
+PASS
+=== test_attnfuse.py ===
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+attnfuse calls: {'fast': 1521, 'fallback': 39}
+non-identical logits: 0; non-finite: 115920
+120 rows: max |logit diff| 0.000e+00; 80 window views, shapes equal True, max diff 0.000e+00
+PASS
+=== test_preproj.py ===
+layer  7 looped rows=1: q 1.6e-05/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 0.0e+00/0.0%  gate 0.0e+00/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 0.0e+00/0.0%  h_n 0.0e+00/0.0%
+layer  7 looped rows=3: q 4.2e-05/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 0.0e+00/0.0%  gate 3.8e-04/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 7.3e-06/0.0%  h_n 0.0e+00/0.0%
+layer  7 looped rows=4: q 1.8e-03/0.0%  k 1.1e-03/0.0%  v 0.0e+00/0.0%  rel 2.0e-04/0.0%  gate 1.9e-04/0.0%  sink 0.0e+00/0.0%  ks 1.2e-03/0.0%  vs 5.5e-08/0.0%  h_n 0.0e+00/0.0%
+layer 13 looped rows=1: q 0.0e+00/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 0.0e+00/0.0%  gate 0.0e+00/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 0.0e+00/0.0%  h_n 0.0e+00/0.0%
+layer 13 looped rows=3: q 0.0e+00/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 5.5e-07/0.0%  gate 2.6e-04/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 0.0e+00/0.0%  h_n 0.0e+00/0.0%
+layer 13 looped rows=4: q 1.7e-07/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 1.3e-07/0.0%  gate 6.2e-05/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 1.3e-07/0.0%  h_n 0.0e+00/0.0%
+layer  1 plain  rows=1: q 0.0e+00/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 0.0e+00/0.0%  gate 0.0e+00/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 0.0e+00/0.0%  h_n 0.0e+00/0.0%
+layer  1 plain  rows=3: q 3.6e-08/0.0%  k 0.0e+00/0.0%  v 9.1e-04/0.2%  rel 3.5e-07/0.0%  gate 4.4e-06/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 1.1e-03/0.0%  h_n 0.0e+00/0.0%
+layer  1 plain  rows=4: q 7.0e-09/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 9.3e-09/0.0%  gate 2.4e-04/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 6.1e-08/0.0%  h_n 0.0e+00/0.0%
+layer 20 plain  rows=1: q 0.0e+00/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 0.0e+00/0.0%  gate 7.5e-05/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 0.0e+00/0.0%  h_n 0.0e+00/0.0%
+layer 20 plain  rows=3: q 2.3e-06/0.0%  k 0.0e+00/0.0%  v 0.0e+00/0.0%  rel 0.0e+00/0.0%  gate 5.5e-04/0.1%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 0.0e+00/0.0%  h_n 0.0e+00/0.0%
+layer 20 plain  rows=4: q 8.1e-05/0.0%  k 0.0e+00/0.0%  v 1.5e-03/0.1%  rel 0.0e+00/0.0%  gate 0.0e+00/0.0%  sink 0.0e+00/0.0%  ks 0.0e+00/0.0%  vs 5.6e-04/0.0%  h_n 0.0e+00/0.0%
+worst rel err per output: {'q': '1.8e-03', 'k': '1.1e-03', 'v': '1.5e-03', 'rel': '2.0e-04', 'gate': '5.5e-04', 'sink': '0.0e+00', 'ks': '1.2e-03', 'vs': '1.1e-03', 'h_n': '0.0e+00'}
+stock: 106.5 us per sliding _pre (compiled, chained)
+fused: 97.5 us per sliding _pre (compiled, chained)
+=== test_overlap.py ===
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed overlap: 24
+EVERY=1: 140 arrays bit-identical to no overlap: True
+EVERY=4: 140 arrays bit-identical to no overlap: True
+EVERY=8: 140 arrays bit-identical to no overlap: True
+PASS
+=== test_toggle.py ===

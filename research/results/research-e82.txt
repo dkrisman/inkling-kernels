@@ -1,0 +1,203 @@
+# E82: what is left after E81 (2026-12-04): time outside the forward, sliding attention knobs, wide-row projections, one-kernel row matmuls
+# side servers on production settings (tools/live_env.sh incl. E78/E79/E81); logs in ~/src/inkling-research/stepsplit-e82
+
+## 1a. real step time (plain arm, bpredraft's 200-step log timestamps at full load) vs INKLING_CONC_BATCH_PROF=1 (forward synced)
+e82-plain n=32 round 0: wall 70.4 s, aggregate 465.5 tok/s, per stream 16.4 tok/s, distinct-4 min 0.96
+e82-plain n=32 round 1: wall 69.1 s, aggregate 474.5 tok/s, per stream 16.5 tok/s, distinct-4 min 0.97
+e82-prof n=32 round 0: wall 77.1 s, aggregate 425.0 tok/s, per stream 14.8 tok/s, distinct-4 min 0.94
+e82-prof n=32 round 1: wall 77.1 s, aggregate 424.8 tok/s, per stream 14.6 tok/s, distinct-4 min 0.97
+18:42:53,440ng-kernels: conc batched profile: 200 steps, 32.0 requests; ms per step: whole 116.7, forward 57.6, the rest (acceptance, rollback, drafting, host) 59.1
+18:43:20,415ng-kernels: conc batched profile: 400 steps, 32.0 requests; ms per step: whole 122.4, forward 61.8, the rest (acceptance, rollback, drafting, host) 60.7
+18:43:53,856ng-kernels: conc batched profile: 600 steps, 30.4 requests; ms per step: whole 123.3, forward 64.0, the rest (acceptance, rollback, drafting, host) 59.3
+18:44:19,458ng-kernels: conc batched profile: 800 steps, 30.8 requests; ms per step: whole 123.0, forward 62.8, the rest (acceptance, rollback, drafting, host) 60.2
+18:44:49,941ng-kernels: conc batched profile: 1000 steps, 30.8 requests; ms per step: whole 126.0, forward 65.0, the rest (acceptance, rollback, drafting, host) 61.0
+e82-plain n=16 round 0: wall 39.8 s, aggregate 411.6 tok/s, per stream 27.7 tok/s, distinct-4 min 0.97
+e82-plain n=16 round 1: wall 40.1 s, aggregate 408.1 tok/s, per stream 27.5 tok/s, distinct-4 min 0.98
+e82-prof n=16 round 0: wall 44.1 s, aggregate 371.9 tok/s, per stream 25.2 tok/s, distinct-4 min 0.97
+e82-prof n=16 round 1: wall 44.7 s, aggregate 366.9 tok/s, per stream 24.8 tok/s, distinct-4 min 0.97
+18:46:59,297ng-kernels: conc batched profile: 200 steps, 16.0 requests; ms per step: whole 72.4, forward 43.8, the rest (acceptance, rollback, drafting, host) 28.6
+18:47:15,662ng-kernels: conc batched profile: 400 steps, 16.0 requests; ms per step: whole 75.8, forward 46.1, the rest (acceptance, rollback, drafting, host) 29.7
+18:47:34,552ng-kernels: conc batched profile: 600 steps, 15.6 requests; ms per step: whole 75.6, forward 45.9, the rest (acceptance, rollback, drafting, host) 29.6
+18:47:50,324ng-kernels: conc batched profile: 800 steps, 15.7 requests; ms per step: whole 75.8, forward 45.7, the rest (acceptance, rollback, drafting, host) 30.1
+18:48:07,831ng-kernels: conc batched profile: 1000 steps, 15.6 requests; ms per step: whole 77.0, forward 46.6, the rest (acceptance, rollback, drafting, host) 30.4
+e82-plain n=8 round 0: wall 26.6 s, aggregate 307.6 tok/s, per stream 40.6 tok/s, distinct-4 min 0.99
+e82-plain n=8 round 1: wall 26.6 s, aggregate 307.5 tok/s, per stream 40.9 tok/s, distinct-4 min 0.97
+e82-prof n=8 round 0: wall 29.4 s, aggregate 274.6 tok/s, per stream 36.2 tok/s, distinct-4 min 0.98
+e82-prof n=8 round 1: wall 29.0 s, aggregate 282.5 tok/s, per stream 37.1 tok/s, distinct-4 min 0.98
+18:49:40,342ng-kernels: conc batched profile: 200 steps, 8.0 requests; ms per step: whole 52.4, forward 35.6, the rest (acceptance, rollback, drafting, host) 16.8
+18:49:51,475ng-kernels: conc batched profile: 400 steps, 8.0 requests; ms per step: whole 53.4, forward 36.5, the rest (acceptance, rollback, drafting, host) 16.9
+18:50:05,692ng-kernels: conc batched profile: 600 steps, 8.0 requests; ms per step: whole 53.1, forward 36.0, the rest (acceptance, rollback, drafting, host) 17.1
+18:50:16,664ng-kernels: conc batched profile: 800 steps, 8.0 requests; ms per step: whole 53.3, forward 36.0, the rest (acceptance, rollback, drafting, host) 17.2
+18:40:18,338ng-kernels: batched predraft: 200 steps, queued 200, adopted 198, dr
+18:40:42,472ng-kernels: batched predraft: 400 steps, queued 400, adopted 397, dr
+18:41:13,918ng-kernels: batched predraft: 600 steps, queued 600, adopted 580, dr
+18:41:36,726ng-kernels: batched predraft: 800 steps, queued 800, adopted 779, dr
+18:42:03,338ng-kernels: batched predraft: 1000 steps, queued 1000, adopted 974, 
+18:42:53,644ng-kernels: batched predraft: 200 steps, queued 200, adopted 198, dr
+18:43:20,549ng-kernels: batched predraft: 400 steps, queued 400, adopted 397, dr
+18:43:54,090ng-kernels: batched predraft: 600 steps, queued 600, adopted 587, dr
+18:44:19,726ng-kernels: batched predraft: 800 steps, queued 800, adopted 785, dr
+18:44:50,157ng-kernels: batched predraft: 1000 steps, queued 1000, adopted 978, 
+18:45:25,148ng-kernels: batched predraft: 200 steps, queued 200, adopted 198, dr
+18:45:39,957ng-kernels: batched predraft: 400 steps, queued 400, adopted 398, dr
+18:45:56,793ng-kernels: batched predraft: 600 steps, queued 600, adopted 594, dr
+18:46:11,010ng-kernels: batched predraft: 800 steps, queued 800, adopted 794, dr
+18:46:26,837ng-kernels: batched predraft: 1000 steps, queued 1000, adopted 989, 
+18:46:59,375ng-kernels: batched predraft: 200 steps, queued 200, adopted 198, dr
+18:47:15,743ng-kernels: batched predraft: 400 steps, queued 400, adopted 397, dr
+18:47:34,745ng-kernels: batched predraft: 600 steps, queued 600, adopted 590, dr
+18:47:50,487ng-kernels: batched predraft: 800 steps, queued 800, adopted 790, dr
+18:48:07,983ng-kernels: batched predraft: 1000 steps, queued 1000, adopted 984, 
+18:48:33,306ng-kernels: batched predraft: 200 steps, queued 200, adopted 200, dr
+18:48:43,450ng-kernels: batched predraft: 400 steps, queued 400, adopted 400, dr
+18:48:56,447ng-kernels: batched predraft: 600 steps, queued 600, adopted 600, dr
+18:49:06,369ng-kernels: batched predraft: 800 steps, queued 800, adopted 800, dr
+18:49:40,398ng-kernels: batched predraft: 200 steps, queued 200, adopted 200, dr
+18:49:51,532ng-kernels: batched predraft: 400 steps, queued 400, adopted 400, dr
+18:50:05,798ng-kernels: batched predraft: 600 steps, queued 600, adopted 599, dr
+18:50:16,777ng-kernels: batched predraft: 800 steps, queued 800, adopted 799, dr
+
+## 1b. GPU device utilization (ioreg, 0.25 s samples), plain arm
+32 requests: middle 60% of the run 96% (min 76); 16: 96% (min 87); 8: 96% (min 92)
+
+## 1c. INKLING_PREDRAFT_PROF=1 (bpredraft.py diagnostic: GPU synced at each phase of a batched step; '(... host)' = graph
+## building without sync, counted inside the phase after it; 'total' double-counts those)
+ng-kernels: predraft profile: 200 steps, 8.0 requests; ms per step (synced): forward 35.7, (acceptance host) 0.5, acceptance 5.5, (draft host) 4.7, draft 12.8, settle 0.1, row cycles 0.5, rollback 0.8, adopt 1.7, total 62.4
+ng-kernels: predraft profile: 400 steps, 8.0 requests; ms per step (synced): forward 36.6, (acceptance host) 0.5, acceptance 5.6, (draft host) 4.7, draft 12.9, settle 0.1, row cycles 0.5, rollback 0.9, adopt 1.7, total 63.3
+ng-kernels: predraft profile: 200 steps, 32.0 requests; ms per step (synced): forward 55.4, (acceptance host) 2.1, acceptance 16.0, (draft host) 19.3, draft 40.6, settle 0.1, row cycles 1.3, rollback 1.2, adopt 6.4, total 142.6
+ng-kernels: predraft profile: 400 steps, 32.0 requests; ms per step (synced): forward 60.6, (acceptance host) 2.2, acceptance 16.2, (draft host) 19.2, draft 40.7, settle 0.1, row cycles 1.1, rollback 1.2, adopt 6.3, total 147.4
+acceptance path, row 0 of a batched step: drafts (2,), q list (dense rows), lp (3, 201024), nucleus True, accept kernel False
+
+## 1d. research/batched/accept_bench.py (accept.py's 4 kernels per request on sparse q, synthetic logits)
+32 requests per request: 2.33 ms; logprobs once + per request: 2.16; 16: 1.41 / 1.35; 8: 1.14 / 0.97
+
+## 2-4. probes (test_rowmm.py first run, test_projwide.py, research/batched/attn_knobs.py)
+##### test_projwide
+lm_head QuantizedLinear 8b N 201024; o_proj K 3072
+48 rows sliding mixed in_proj: stock 156.0 us; E79 66.1; SK1 CF1 55.6 (99.98% eq); SK2 CF1 58.0 (99.98% eq); SK1 CF2 67.3 (99.98% eq)
+48 rows full q/k/v: stock 235.0 us; E79 53.5; SK1 CF1 114.9 (99.97% eq); SK2 CF1 110.5 (99.97% eq); SK1 CF2 122.6 (99.97% eq)
+48 rows unmixed in_proj: stock 75.5 us; E79 53.4; SK1 CF1 47.0 (99.98% eq); SK2 CF1 45.0 (99.97% eq); SK1 CF2 59.5 (99.98% eq)
+48 rows o_proj: stock 26.0 us; E79 36.4; SK1 CF1 48.1 (99.97% eq); SK2 CF1 32.1 (99.97% eq); SK1 CF2 65.7 (99.97% eq)
+48 rows lm_head: stock 607.3 us; E79 802.5; SK1 CF1 685.9 (99.97% eq); SK2 CF1 756.2 (99.97% eq); SK1 CF2 629.0 (99.97% eq)
+64 rows sliding mixed in_proj: stock 173.6 us; E79 78.2; SK1 CF1 55.7 (99.97% eq); SK2 CF1 62.0 (99.97% eq); SK1 CF2 65.5 (99.97% eq)
+64 rows full q/k/v: stock 283.3 us; E79 63.9; SK1 CF1 124.4 (99.97% eq); SK2 CF1 121.3 (99.97% eq); SK1 CF2 121.1 (99.97% eq)
+64 rows unmixed in_proj: stock 66.9 us; E79 63.9; SK1 CF1 45.9 (99.97% eq); SK2 CF1 51.5 (99.97% eq); SK1 CF2 56.3 (99.97% eq)
+64 rows o_proj: stock 27.9 us; E79 45.2; SK1 CF1 43.5 (99.96% eq); SK2 CF1 31.7 (99.97% eq); SK1 CF2 58.3 (99.96% eq)
+64 rows lm_head: stock 620.4 us; E79 1037.1; SK1 CF1 755.0 (99.97% eq); SK2 CF1 854.2 (99.97% eq); SK1 CF2 682.6 (99.97% eq)
+96 rows sliding mixed in_proj: stock 142.6 us; E79 104.4; SK1 CF1 79.0 (99.97% eq); SK2 CF1 90.7 (99.97% eq); SK1 CF2 76.6 (99.97% eq)
+96 rows full q/k/v: stock 181.4 us; E79 87.6; SK1 CF1 125.4 (99.97% eq); SK2 CF1 94.8 (99.97% eq); SK1 CF2 113.9 (99.97% eq)
+96 rows unmixed in_proj: stock 84.0 us; E79 85.4; SK1 CF1 62.3 (99.97% eq); SK2 CF1 77.6 (99.97% eq); SK1 CF2 65.3 (99.97% eq)
+96 rows o_proj: stock 38.1 us; E79 62.8; SK1 CF1 45.9 (99.97% eq); SK2 CF1 34.0 (99.97% eq); SK1 CF2 69.6 (99.97% eq)
+96 rows lm_head: stock 1171.8 us; E79 1544.5; SK1 CF1 1257.3 (99.97% eq); SK2 CF1 1439.1 (99.97% eq); SK1 CF2 1129.3 (99.97% eq)
+128 rows sliding mixed in_proj: stock 175.6 us; E79 129.1; SK1 CF1 97.2 (99.97% eq); SK1 CF2 86.1 (99.97% eq)
+128 rows full q/k/v: stock 280.2 us; E79 113.4; SK1 CF1 141.8 (99.97% eq); SK1 CF2 135.8 (99.97% eq)
+128 rows unmixed in_proj: stock 81.8 us; E79 107.8; SK1 CF1 81.3 (99.97% eq); SK1 CF2 75.2 (99.97% eq)
+128 rows o_proj: stock 39.9 us; E79 81.7; SK1 CF1 48.9 (99.97% eq); SK1 CF2 69.1 (99.97% eq)
+128 rows lm_head: stock 1196.3 us; E79 2045.2; SK1 CF1 1540.8 (99.97% eq); SK1 CF2 1313.1 (99.97% eq)
+PASS
+##### attn_knobs
+inkling-kernels: batch kernels for oMLX's batched forward: attn (full-attention key chunk 256, E81)
+===== 8 requests ([8, 3] rows, ctx 1024)
+sliding x40 (now chunk 128, stagers 2: 85.7 us)
+  chunk   64 stagers 2:   83.7 us (-2%), 99.23% equal to now, -0.08 ms/forward
+  chunk   64 stagers 4:   88.0 us (+3%), 99.23% equal to now, +0.09 ms/forward
+  chunk   64 stagers 6:   91.2 us (+6%), 99.23% equal to now, +0.22 ms/forward
+  chunk   64 stagers 8:   93.1 us (+9%), 99.23% equal to now, +0.30 ms/forward
+  chunk  128 stagers 4:   86.8 us (+1%), 100.00% equal to now, +0.05 ms/forward
+  chunk  128 stagers 6:   97.2 us (+13%), 100.00% equal to now, +0.46 ms/forward
+  chunk  128 stagers 8:  102.0 us (+19%), 100.00% equal to now, +0.65 ms/forward
+  chunk  256 stagers 2:   94.6 us (+10%), 99.32% equal to now, +0.36 ms/forward
+  chunk  256 stagers 4:   88.8 us (+4%), 99.32% equal to now, +0.12 ms/forward
+  chunk  256 stagers 6:   86.9 us (+1%), 99.32% equal to now, +0.05 ms/forward
+  chunk  256 stagers 8:   90.8 us (+6%), 99.32% equal to now, +0.20 ms/forward
+  chunk  512 stagers 2:  127.9 us (+49%), 99.15% equal to now, +1.69 ms/forward
+  chunk  512 stagers 4:  114.9 us (+34%), 99.15% equal to now, +1.17 ms/forward
+  chunk  512 stagers 6:  118.1 us (+38%), 99.15% equal to now, +1.30 ms/forward
+  chunk  512 stagers 8:  101.4 us (+18%), 99.15% equal to now, +0.63 ms/forward
+full x8 (now chunk 256, stagers 2: 94.5 us)
+  chunk  128 stagers 2:   98.2 us (+4%), 98.78% equal to now, +0.03 ms/forward
+  chunk  128 stagers 4:   93.8 us (-1%), 98.78% equal to now, -0.01 ms/forward
+  chunk  128 stagers 6:  128.9 us (+36%), 98.78% equal to now, +0.27 ms/forward
+  chunk  128 stagers 8:  135.6 us (+43%), 98.78% equal to now, +0.33 ms/forward
+  chunk  256 stagers 4:  116.1 us (+23%), 100.00% equal to now, +0.17 ms/forward
+  chunk  256 stagers 6:  119.5 us (+26%), 100.00% equal to now, +0.20 ms/forward
+  chunk  256 stagers 8:  121.7 us (+29%), 100.00% equal to now, +0.22 ms/forward
+  chunk  512 stagers 2:  137.1 us (+45%), 98.75% equal to now, +0.34 ms/forward
+  chunk  512 stagers 4:  151.2 us (+60%), 98.75% equal to now, +0.45 ms/forward
+  chunk  512 stagers 6:  155.8 us (+65%), 98.75% equal to now, +0.49 ms/forward
+  chunk  512 stagers 8:  139.7 us (+48%), 98.75% equal to now, +0.36 ms/forward
+===== 16 requests ([16, 3] rows, ctx 1024)
+sliding x40 (now chunk 128, stagers 2: 128.7 us)
+  chunk   64 stagers 2:  133.9 us (+4%), 99.23% equal to now, +0.21 ms/forward
+  chunk   64 stagers 4:  131.9 us (+2%), 99.23% equal to now, +0.12 ms/forward
+  chunk   64 stagers 6:  143.1 us (+11%), 99.23% equal to now, +0.57 ms/forward
+  chunk   64 stagers 8:  147.2 us (+14%), 99.23% equal to now, +0.74 ms/forward
+  chunk  128 stagers 4:  130.7 us (+1%), 100.00% equal to now, +0.08 ms/forward
+  chunk  128 stagers 6:  142.6 us (+11%), 100.00% equal to now, +0.55 ms/forward
+  chunk  128 stagers 8:  145.5 us (+13%), 100.00% equal to now, +0.67 ms/forward
+  chunk  256 stagers 2:  136.2 us (+6%), 99.32% equal to now, +0.30 ms/forward
+  chunk  256 stagers 4:  138.3 us (+7%), 99.32% equal to now, +0.38 ms/forward
+  chunk  256 stagers 6:  146.2 us (+14%), 99.32% equal to now, +0.70 ms/forward
+  chunk  256 stagers 8:  156.0 us (+21%), 99.32% equal to now, +1.09 ms/forward
+  chunk  512 stagers 2:  154.2 us (+20%), 99.15% equal to now, +1.02 ms/forward
+  chunk  512 stagers 4:  142.8 us (+11%), 99.15% equal to now, +0.56 ms/forward
+  chunk  512 stagers 6:  142.4 us (+11%), 99.15% equal to now, +0.55 ms/forward
+  chunk  512 stagers 8:  148.0 us (+15%), 99.15% equal to now, +0.77 ms/forward
+full x8 (now chunk 256, stagers 2: 144.9 us)
+  chunk  128 stagers 2:  141.4 us (-2%), 98.85% equal to now, -0.03 ms/forward
+  chunk  128 stagers 4:  143.1 us (-1%), 98.85% equal to now, -0.01 ms/forward
+  chunk  128 stagers 6:  155.5 us (+7%), 98.85% equal to now, +0.08 ms/forward
+  chunk  128 stagers 8:  160.8 us (+11%), 98.85% equal to now, +0.13 ms/forward
+  chunk  256 stagers 4:  147.4 us (+2%), 100.00% equal to now, +0.02 ms/forward
+  chunk  256 stagers 6:  153.7 us (+6%), 100.00% equal to now, +0.07 ms/forward
+  chunk  256 stagers 8:  160.3 us (+11%), 100.00% equal to now, +0.12 ms/forward
+  chunk  512 stagers 2:  164.0 us (+13%), 98.79% equal to now, +0.15 ms/forward
+  chunk  512 stagers 4:  156.1 us (+8%), 98.79% equal to now, +0.09 ms/forward
+  chunk  512 stagers 6:  153.0 us (+6%), 98.79% equal to now, +0.06 ms/forward
+  chunk  512 stagers 8:  178.3 us (+23%), 98.79% equal to now, +0.27 ms/forward
+===== 32 requests ([32, 3] rows, ctx 1024)
+sliding x40 (now chunk 128, stagers 2: 208.8 us)
+  chunk   64 stagers 2:  219.3 us (+5%), 99.21% equal to now, +0.42 ms/forward
+  chunk   64 stagers 4:  219.1 us (+5%), 99.21% equal to now, +0.41 ms/forward
+  chunk   64 stagers 6:  238.1 us (+14%), 99.21% equal to now, +1.17 ms/forward
+  chunk   64 stagers 8:  246.2 us (+18%), 99.21% equal to now, +1.50 ms/forward
+  chunk  128 stagers 4:  210.3 us (+1%), 100.00% equal to now, +0.06 ms/forward
+  chunk  128 stagers 6:  227.4 us (+9%), 100.00% equal to now, +0.74 ms/forward
+  chunk  128 stagers 8:  236.0 us (+13%), 100.00% equal to now, +1.09 ms/forward
+  chunk  256 stagers 2:  209.6 us (+0%), 99.31% equal to now, +0.03 ms/forward
+  chunk  256 stagers 4:  213.9 us (+2%), 99.31% equal to now, +0.20 ms/forward
+  chunk  256 stagers 6:  230.7 us (+10%), 99.31% equal to now, +0.88 ms/forward
+  chunk  256 stagers 8:  237.9 us (+14%), 99.31% equal to now, +1.16 ms/forward
+  chunk  512 stagers 2:  224.5 us (+8%), 99.13% equal to now, +0.63 ms/forward
+  chunk  512 stagers 4:  236.1 us (+13%), 99.13% equal to now, +1.09 ms/forward
+  chunk  512 stagers 6:  245.5 us (+18%), 99.13% equal to now, +1.47 ms/forward
+  chunk  512 stagers 8:  247.6 us (+19%), 99.13% equal to now, +1.55 ms/forward
+full x8 (now chunk 256, stagers 2: 228.0 us)
+  chunk  128 stagers 2:  231.6 us (+2%), 98.83% equal to now, +0.03 ms/forward
+  chunk  128 stagers 4:  231.6 us (+2%), 98.83% equal to now, +0.03 ms/forward
+  chunk  128 stagers 6:  252.2 us (+11%), 98.83% equal to now, +0.19 ms/forward
+  chunk  128 stagers 8:  258.9 us (+14%), 98.83% equal to now, +0.25 ms/forward
+  chunk  256 stagers 4:  229.5 us (+1%), 100.00% equal to now, +0.01 ms/forward
+  chunk  256 stagers 6:  246.8 us (+8%), 100.00% equal to now, +0.15 ms/forward
+  chunk  256 stagers 8:  255.9 us (+12%), 100.00% equal to now, +0.22 ms/forward
+  chunk  512 stagers 2:  251.6 us (+10%), 98.76% equal to now, +0.19 ms/forward
+  chunk  512 stagers 4:  262.1 us (+15%), 98.76% equal to now, +0.27 ms/forward
+  chunk  512 stagers 6:  272.3 us (+19%), 98.76% equal to now, +0.35 ms/forward
+  chunk  512 stagers 8:  283.9 us (+25%), 98.76% equal to now, +0.45 ms/forward
+
+[exited with code 0]
+
+## 4. test_rowmm.py rerun with the float64 reference
+24 rows router: vs float64, stock 5.3e-04, E78 5.4e-04; S8 CB4 4.7e-07; S16 CB4 3.7e-07; S16 CB2 3.7e-07; S32 CB4 3.2e-07; S8 CB8 4.7e-07
+24 rows loop down: vs float64, stock 1.2e-06, E78 1.9e-07; S8 CB4 2.9e-07; S16 CB4 2.2e-07; S16 CB2 2.2e-07; S32 CB4 3.4e-07; S8 CB8 2.9e-07
+48 rows router: vs float64, stock 5.8e-04, E78 5.8e-04; S16 CB2 4.4e-07
+96 rows router: vs float64, stock 6.0e-04, E78 6.0e-04; S16 CB2 4.0e-07
+96 rows loop down: vs float64, stock 1.3e-06, E78 2.5e-07; S16 CB2 2.8e-07
+24 rows router x24: stock 48.8 us; E78 S16 9.5; S8 CB4 10.3; S16 CB4 6.6; S16 CB2 4.6; S32 CB4 10.7; S8 CB8 15.7
+24 rows loop down x12: stock 62.5 us; E78 S16 15.4; S8 CB4 18.9; S16 CB4 15.4; S16 CB2 11.4; S32 CB4 23.7; S8 CB8 22.8
+48 rows router x24: stock 43.8 us; E78 S16 15.6; S8 CB4 15.0; S16 CB4 11.7; S16 CB2 9.3; S32 CB4 15.7; S8 CB8 20.9
+48 rows loop down x12: stock 54.8 us; E78 S16 18.6; S8 CB4 19.4; S16 CB4 16.1; S16 CB2 13.7; S32 CB4 25.6; S8 CB8 22.3
+96 rows router x24: stock 40.8 us; E78 S16 17.5; S8 CB4 16.6; S16 CB4 17.2; S16 CB2 11.4; S32 CB4 24.3; S8 CB8 20.5
+96 rows loop down x12: stock 54.4 us; E78 S16 20.5; S8 CB4 27.2; S16 CB4 24.9; S16 CB2 29.0; S32 CB4 34.0; S8 CB8 25.6
+PASS
+(the first run's closeness check compared against stock and failed on the router at 96 rows: stock is the imprecise one)

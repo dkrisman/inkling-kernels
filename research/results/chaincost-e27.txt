@@ -1,0 +1,32 @@
+=== rows 3, 1k
+calls per block: {'oproj': 48, 'vfull': 8, 'sdpaf': 0, 'sdpas': 8}
+base 11.39 ms/block synced, 10.96 pipelined (median of rounds)
+oproj    calls  48  dep +0.06  dup-dep +0.42 ms/block  ->    8.8 us/call
+vfull    calls   8  dep +0.02  dup-dep +0.10 ms/block  ->   12.5 us/call
+sdpaf    calls   0  dep +0.04  dup-dep +0.17 ms/block  ->    nan us/call
+sdpas    calls   8  dep +0.05  dup-dep -0.04 ms/block  ->   -5.3 us/call
+=== rows 4, 1k
+calls per block: {'oproj': 48, 'vfull': 8, 'sdpaf': 0, 'sdpas': 8}
+base 12.83 ms/block synced, 12.36 pipelined (median of rounds)
+oproj    calls  48  dep +0.20  dup-dep +0.31 ms/block  ->    6.4 us/call
+vfull    calls   8  dep +0.15  dup-dep -0.01 ms/block  ->   -1.0 us/call
+sdpaf    calls   0  dep +0.13  dup-dep +0.21 ms/block  ->    nan us/call
+sdpas    calls   8  dep +0.13  dup-dep -0.14 ms/block  ->  -17.9 us/call
+=== rows 3, 11k, no-mask alternative
+calls per block: {'vfull': 8, 'sdpaf': 8, 'sdpas': 0}
+Traceback (most recent call last):
+RecursionError: maximum recursion depth exceeded
+=== rows 4, 11k, no-mask alternative
+calls per block: {'vfull': 8, 'sdpaf': 8}
+Traceback (most recent call last):
+RecursionError: maximum recursion depth exceeded
+=== rows 3, 11k, no-mask alternative
+calls per block: {'vfull': 8, 'sdpaf': 8}
+base 11.77 ms/block synced, 12.03 pipelined (median of rounds)
+vfull    calls   8  dep +0.08  dup-dep +0.66 ms/block  ->   82.1 us/call
+sdpaf    calls   8  dep +0.28  dup-dep +0.43 ms/block  ->   54.1 us/call   alt   41.3 us/call
+=== rows 4, 11k, no-mask alternative
+calls per block: {'vfull': 8, 'sdpaf': 8}
+base 13.18 ms/block synced, 13.56 pipelined (median of rounds)
+vfull    calls   8  dep +0.21  dup-dep +0.77 ms/block  ->   96.2 us/call
+sdpaf    calls   8  dep +0.39  dup-dep +0.52 ms/block  ->   64.7 us/call   alt   49.2 us/call

@@ -1,0 +1,26 @@
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 5-row block
+request=0 code eligible=392 sampled=16 branches=159 target_top_agrees=15
+request=1 prose eligible=468 sampled=16 branches=274 target_top_agrees=15
+request=2 explain eligible=481 sampled=16 branches=252 target_top_agrees=16
+request=3 longctx eligible=505 sampled=16 branches=217 target_top_agrees=16
+request=4 code eligible=393 sampled=16 branches=171 target_top_agrees=16
+request=5 prose eligible=459 sampled=16 branches=307 target_top_agrees=15
+request=6 explain eligible=476 sampled=16 branches=297 target_top_agrees=16
+request=7 longctx eligible=465 sampled=16 branches=206 target_top_agrees=16
+request=8 code eligible=366 sampled=16 branches=215 target_top_agrees=16
+request=9 prose eligible=466 sampled=16 branches=271 target_top_agrees=15
+request=10 explain eligible=450 sampled=16 branches=334 target_top_agrees=16
+request=11 longctx eligible=490 sampled=16 branches=322 target_top_agrees=15
+request=12 code eligible=411 sampled=16 branches=255 target_top_agrees=15
+request=13 prose eligible=465 sampled=16 branches=270 target_top_agrees=16
+request=14 explain eligible=483 sampled=16 branches=212 target_top_agrees=16

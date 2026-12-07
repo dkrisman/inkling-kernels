@@ -1,0 +1,6 @@
+round=1 arm=live rows=3 ms_per_block=11.67
+round=1 arm=both8 rows=3 ms_per_block=11.78
+round=1 arm=both16 rows=3 ms_per_block=11.78
+round=2 arm=both16 rows=3 ms_per_block=11.78
+round=2 arm=both8 rows=3 ms_per_block=11.74
+round=2 arm=live rows=3 ms_per_block=11.66

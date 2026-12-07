@@ -1,0 +1,20 @@
+[gpulock] lead: GPU acquired after 0m00s
+10 requests x 3 rows, 6 rounds at 1024-1357 context: 360 of 360 arrays bit-identical to each request's own verify; decode steps after: 40 of 40
+PASS
+RESULT mode=shared B=4 R=3 ctx=1024: 29.36 ms/cycle (p25 29.06, p75 29.66; 7.34 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=thr B=4 R=3 ctx=1024: 33.06 ms/cycle wall for all B (per thread 29.91, 30.54, 29.28, 33.06 ms/block)
+RESULT mode=batch B=4 R=3 ctx=1024: 31.21 ms/cycle (p25 30.94, p75 31.46; 7.80 per request)
+RESULT mode=shared B=6 R=3 ctx=1024: 47.32 ms/cycle (p25 47.04, p75 47.64; 7.89 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=thr B=6 R=3 ctx=1024: 48.81 ms/cycle wall for all B (per thread 42.59, 40.66, 45.96, 47.55, 48.80, 42.15 ms/block)
+RESULT mode=batch B=6 R=3 ctx=1024: 41.18 ms/cycle (p25 40.80, p75 41.43; 6.86 per request)
+RESULT mode=shared B=8 R=3 ctx=1024: 60.07 ms/cycle (p25 59.90, p75 60.41; 7.51 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=thr B=8 R=3 ctx=1024: 64.80 ms/cycle wall for all B (per thread 55.32, 54.31, 59.74, 62.42, 63.90, 64.55, 61.30, 64.81 ms/block)
+RESULT mode=batch B=8 R=3 ctx=1024: 48.40 ms/cycle (p25 48.11, p75 48.74; 6.05 per request)
+RESULT mode=shared B=10 R=3 ctx=1024: 72.01 ms/cycle (p25 71.80, p75 72.49; 7.20 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=thr B=10 R=3 ctx=1024: 80.99 ms/cycle wall for all B (per thread 72.78, 69.10, 74.22, 77.13, 78.36, 80.50, 79.18, 80.98, 67.38, 75.20 ms/block)
+RESULT mode=batch B=10 R=3 ctx=1024: 56.79 ms/cycle (p25 56.33, p75 57.15; 5.68 per request)
+[gpulock] lead: GPU released after 1m23s

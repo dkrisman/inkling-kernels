@@ -1,0 +1,131 @@
+# E63: oMLX's batched verify forward profiled; expert padding (2026-12-03)
+
+## forward-2
+== B=12 kernels=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+RESULT mode=batch B=12 R=3 ctx=1024: 61.13 ms/cycle (p25 61.03, p75 61.28; 5.09 per request)
+== B=12 kernels=none
+RESULT mode=batch B=12 R=3 ctx=1024: 61.53 ms/cycle (p25 61.42, p75 61.64; 5.13 per request)
+== B=16 kernels=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+RESULT mode=batch B=16 R=3 ctx=1024: 74.48 ms/cycle (p25 74.37, p75 74.58; 4.65 per request)
+== B=16 kernels=none
+RESULT mode=batch B=16 R=3 ctx=1024: 74.51 ms/cycle (p25 74.46, p75 74.59; 4.66 per request)
+== B=24 kernels=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+RESULT mode=batch B=24 R=3 ctx=1024: 64.52 ms/cycle (p25 64.23, p75 64.95; 2.69 per request)
+== B=24 kernels=none
+RESULT mode=batch B=24 R=3 ctx=1024: 65.25 ms/cycle (p25 65.08, p75 65.52; 2.72 per request)
+== B=32 kernels=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
+RESULT mode=batch B=32 R=3 ctx=1024: 71.39 ms/cycle (p25 71.04, p75 71.73; 2.23 per request)
+== B=32 kernels=none
+RESULT mode=batch B=32 R=3 ctx=1024: 71.54 ms/cycle (p25 71.21, p75 71.94; 2.24 per request)
+AGXResource AGXResource = 23062
+
+## forward-sweep
+RESULT mode=batch B=4 R=3 ctx=1024: 30.72 ms/cycle (p25 30.50, p75 31.06; 7.68 per request)
+RESULT mode=batch B=6 R=3 ctx=1024: 41.39 ms/cycle (p25 41.15, p75 41.65; 6.90 per request)
+RESULT mode=batch B=8 R=3 ctx=1024: 47.55 ms/cycle (p25 47.39, p75 47.70; 5.94 per request)
+RESULT mode=batch B=10 R=3 ctx=1024: 54.60 ms/cycle (p25 54.41, p75 54.76; 5.46 per request)
+RESULT mode=batch B=14 R=3 ctx=1024: 68.23 ms/cycle (p25 68.17, p75 68.32; 4.87 per request)
+RESULT mode=batch B=18 R=3 ctx=1024: 83.16 ms/cycle (p25 83.06, p75 83.23; 4.62 per request)
+RESULT mode=batch B=20 R=3 ctx=1024: 90.06 ms/cycle (p25 90.00, p75 90.17; 4.50 per request)
+RESULT mode=batch B=22 R=3 ctx=1024: 64.43 ms/cycle (p25 64.16, p75 64.74; 2.93 per request)
+
+## forward-sorted
+RESULT mode=batch B=4 R=3 ctx=1024: 33.18 ms/cycle (p25 33.06, p75 33.37; 8.29 per request)
+RESULT mode=batch B=8 R=3 ctx=1024: 52.13 ms/cycle (p25 52.03, p75 52.29; 6.52 per request)
+RESULT mode=batch B=12 R=3 ctx=1024: 68.27 ms/cycle (p25 68.17, p75 68.40; 5.69 per request)
+RESULT mode=batch B=16 R=3 ctx=1024: 83.22 ms/cycle (p25 83.15, p75 83.29; 5.20 per request)
+RESULT mode=batch B=20 R=3 ctx=1024: 100.25 ms/cycle (p25 100.17, p75 100.37; 5.01 per request)
+RESULT mode=batch B=24 R=3 ctx=1024: 65.39 ms/cycle (p25 65.18, p75 65.75; 2.72 per request)
+
+## chain-1
+=== B=16
+calls per block: {'routes': 48, 'linear': 93, 'qkvpost': 48, 'dynconv': 16, 'moeconv': 48, 'resfused': 96, 'attn': 48, 'msgnorm': 48, 'rowmm': 144, 'conv': 128, 'mix': 24, 'lmhead': 1, 'output': 48, 'route': 48, 'topk': 48}
+base 75.26 ms/block synced, 74.14 pipelined (median of rounds)
+routes   calls  48  dep +0.15  dup-dep +48.07 ms/block  -> 1001.4 us/call
+linear   calls  93  dep +0.06  dup-dep +3.53 ms/block  ->   37.9 us/call
+qkvpost  calls  48  dep -0.33  dup-dep +0.77 ms/block  ->   16.0 us/call
+dynconv  calls  16  dep +0.11  dup-dep +0.21 ms/block  ->   13.4 us/call
+moeconv  calls  48  dep +0.38  dup-dep +0.32 ms/block  ->    6.6 us/call
+resfused calls  96  dep +0.52  dup-dep +0.78 ms/block  ->    8.1 us/call
+attn     calls  48  dep +0.74  dup-dep +8.88 ms/block  ->  185.0 us/call
+msgnorm  calls  48  dep +0.32  dup-dep +3.40 ms/block  ->   70.8 us/call
+rowmm    calls 144  dep +0.56  dup-dep +5.11 ms/block  ->   35.5 us/call
+conv     calls 128  dep +0.30  dup-dep +0.90 ms/block  ->    7.0 us/call
+mix      calls  24  dep +0.27  dup-dep +0.33 ms/block  ->   13.8 us/call
+lmhead   calls   1  dep +0.16  dup-dep +0.81 ms/block  ->  812.4 us/call
+output   calls  48  dep +0.28  dup-dep +1.25 ms/block  ->   26.0 us/call
+route    calls  48  dep +0.88  dup-dep +0.04 ms/block  ->    0.9 us/call
+topk     calls  48  dep +1.11  dup-dep +0.25 ms/block  ->    5.2 us/call
+=== B=24
+calls per block: {'routes': 48, 'linear': 93, 'qkvpost': 48, 'dynconv': 16, 'moeconv': 48, 'resfused': 96, 'attn': 48, 'msgnorm': 48, 'rowmm': 144, 'conv': 128, 'mix': 24, 'lmhead': 1, 'output': 48, 'route': 48, 'topk': 48}
+base 63.94 ms/block synced, 69.35 pipelined (median of rounds)
+routes   calls  48  dep +0.35  dup-dep +30.20 ms/block  ->  629.2 us/call
+linear   calls  93  dep +0.64  dup-dep +5.58 ms/block  ->   60.0 us/call
+qkvpost  calls  48  dep +1.11  dup-dep -0.04 ms/block  ->   -0.9 us/call
+dynconv  calls  16  dep -0.21  dup-dep +0.31 ms/block  ->   19.3 us/call
+moeconv  calls  48  dep +1.09  dup-dep +0.24 ms/block  ->    5.0 us/call
+resfused calls  96  dep +1.12  dup-dep +1.07 ms/block  ->   11.2 us/call
+attn     calls  48  dep +1.38  dup-dep +13.39 ms/block  ->  279.0 us/call
+msgnorm  calls  48  dep +1.47  dup-dep +3.61 ms/block  ->   75.2 us/call
+rowmm    calls 144  dep +1.23  dup-dep +5.91 ms/block  ->   41.0 us/call
+conv     calls 128  dep +2.80  dup-dep -0.30 ms/block  ->   -2.3 us/call
+mix      calls  24  dep +1.42  dup-dep +0.60 ms/block  ->   24.8 us/call
+lmhead   calls   1  dep +1.63  dup-dep +1.55 ms/block  -> 1553.9 us/call
+output   calls  48  dep +1.99  dup-dep +1.84 ms/block  ->   38.3 us/call
+route    calls  48  dep +1.77  dup-dep +0.14 ms/block  ->    2.9 us/call
+topk     calls  48  dep +2.36  dup-dep -0.08 ms/block  ->   -1.7 us/call
+AGXResource AGXResource = 23415
+
+## expert-bench-1
+rows  12 (96 pairs, 67 distinct experts): stock-pair    434 us/call, stock-sort    473 us/call, dd16    400 us/call
+rows  24 (192 pairs, 101 distinct experts): stock-pair    680 us/call, stock-sort    760 us/call, dd16    803 us/call
+rows  36 (288 pairs, 112 distinct experts): stock-pair    895 us/call, stock-sort   1020 us/call, dd16   1151 us/call
+rows  48 (384 pairs, 124 distinct experts): stock-pair   1147 us/call, stock-sort   1305 us/call, dd16   1513 us/call
+rows  60 (480 pairs, 125 distinct experts): stock-pair   1372 us/call, stock-sort   1574 us/call, dd16   1891 us/call
+rows  72 (576 pairs, 127 distinct experts): stock-pair    961 us/call, stock-sort    956 us/call, dd16   2237 us/call
+
+## expert-bench-2
+rows  12 (96 pairs, 67 distinct experts): stock-pair    433 us/call, pad512    631 us/call
+rows  24 (192 pairs, 101 distinct experts): stock-pair    681 us/call, pad512    790 us/call
+rows  36 (288 pairs, 112 distinct experts): stock-pair    894 us/call, pad512    893 us/call
+rows  48 (384 pairs, 124 distinct experts): stock-pair   1147 us/call, pad512    938 us/call
+rows  60 (480 pairs, 125 distinct experts): stock-pair   1369 us/call, pad512    944 us/call
+rows  72 (576 pairs, 127 distinct experts): stock-pair    956 us/call, pad512    956 us/call
+
+## forward-pad
+== B=12 pad=0
+RESULT mode=batch B=12 R=3 ctx=1024: 61.26 ms/cycle (p25 61.13, p75 61.36; 5.11 per request)
+== B=12 pad=300
+RESULT mode=batch B=12 R=3 ctx=1024: 61.21 ms/cycle (p25 61.13, p75 61.28; 5.10 per request)
+== B=14 pad=0
+RESULT mode=batch B=14 R=3 ctx=1024: 67.91 ms/cycle (p25 67.79, p75 68.06; 4.85 per request)
+== B=14 pad=300
+RESULT mode=batch B=14 R=3 ctx=1024: 54.49 ms/cycle (p25 54.28, p75 54.76; 3.89 per request)
+== B=16 pad=0
+RESULT mode=batch B=16 R=3 ctx=1024: 74.58 ms/cycle (p25 74.45, p75 74.65; 4.66 per request)
+== B=16 pad=300
+RESULT mode=batch B=16 R=3 ctx=1024: 56.48 ms/cycle (p25 56.18, p75 56.85; 3.53 per request)
+== B=18 pad=0
+RESULT mode=batch B=18 R=3 ctx=1024: 83.11 ms/cycle (p25 83.03, p75 83.27; 4.62 per request)
+== B=18 pad=300
+RESULT mode=batch B=18 R=3 ctx=1024: 59.79 ms/cycle (p25 59.48, p75 60.32; 3.32 per request)
+== B=20 pad=0
+RESULT mode=batch B=20 R=3 ctx=1024: 90.12 ms/cycle (p25 90.05, p75 90.22; 4.51 per request)
+== B=20 pad=300
+RESULT mode=batch B=20 R=3 ctx=1024: 62.09 ms/cycle (p25 61.75, p75 62.52; 3.10 per request)
+
+## serve-pad-1 (side servers, production config +/- INKLING_EXPERT_PAD=300, concurrency_bench 2 rounds)
+('pad', 12) [264.4, 272.8] 268.6 distinct min 0.96
+('prod', 12) [268.9, 269.9] 269.4 distinct min 0.98
+('pad', 14) [318.8, 319.4] 319.1 distinct min 0.96
+('prod', 14) [279.4, 282.6] 281.0 distinct min 0.92
+('pad', 16) [346.7, 343.8] 345.2 distinct min 0.98
+('prod', 16) [287.8, 289.6] 288.7 distinct min 0.96
+('pad', 20) [373.4, 375.9] 374.6 distinct min 0.92
+('prod', 20) [292.7, 292.2] 292.4 distinct min 0.97
+('pad', 24) [398.3, 409.2] 403.8 distinct min 0.95
+('prod', 24) [400.8, 394.9] 397.9 distinct min 0.97
+== side-pad.log: tracebacks 0; expert pad: batched expert blocks of 300-511 pairs padded onto oMLX's batched path
+== side-prod.log: tracebacks 0; 
+
+[exited with code 0]

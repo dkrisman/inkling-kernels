@@ -1,0 +1,37 @@
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code      8   199.6 ± 1.9    2.482 ±0.032    12.42 ±0.05      4.2
+base      prose     8   170.8 ± 1.0    2.005 ±0.014    11.72 ±0.03      1.1
+base      explain   8   165.5 ± 1.5    1.941 ±0.026    11.71 ±0.07      0.6
+base      longctx   8   151.7 ± 2.0    1.935 ±0.029    12.74 ±0.05      3.1
+base      edit      4   211.3 ± 8.9    2.985 ±0.217    14.07 ±0.44     98.0
+both      code      8   204.5 ± 2.9    2.454 ±0.046    11.98 ±0.07      7.0
+both      prose     8   177.6 ± 1.2    2.008 ±0.020    11.29 ±0.04      1.2
+both      explain   8   171.5 ± 1.8    1.929 ±0.029    11.23 ±0.06      0.5
+both      longctx   8   157.2 ± 1.5    1.929 ±0.017    12.26 ±0.06      1.4
+both      edit      4   207.0 ± 4.9    2.712 ±0.109    13.08 ±0.22     63.2
+neon      code      8   206.2 ± 3.0    2.527 ±0.047    12.23 ±0.06      7.0
+neon      prose     8   173.8 ± 1.6    1.983 ±0.024    11.39 ±0.05      1.4
+neon      explain   8   169.3 ± 2.8    1.933 ±0.042    11.40 ±0.07      0.6
+neon      longctx   8   157.9 ± 1.3    1.960 ±0.021    12.40 ±0.04      1.1
+neon      edit      4   213.7 ± 5.1    2.893 ±0.104    13.52 ±0.16     87.2
+
+Four equally weighted chat prompts; edit is its own 4096-token workload.
+both vs base chat tps      +3.418% ± 0.752% SE, abs +5.7938, rounds +2.73 +4.73 +4.32 +1.94
+both vs base chat tpc      -0.479% ± 0.918% SE, abs -0.0108, rounds -1.59 +0.32 +1.14 -1.67
+both vs base chat ms_cycle -3.771% ± 0.301% SE, abs -0.4577, rounds -4.23 -4.22 -3.05 -3.56
+both vs base edit tps      -2.058% ± 4.729% SE, abs -4.3500, rounds -7.66 -5.88 +8.14 -1.35
+both vs base edit tpc      -9.147% ± 7.545% SE, abs -0.2731, rounds -16.94 -16.15 +6.56 -6.10
+both vs base edit ms_cycle -6.986% ± 3.311% SE, abs -0.9827, rounds -10.05 -10.91 -1.47 -4.82
+neon vs base chat tps      +2.872% ± 0.824% SE, abs +4.9187, rounds +2.13 +1.52 +5.08 +2.76
+neon vs base chat tpc      +0.407% ± 1.034% SE, abs +0.0101, rounds -0.38 -1.68 +3.36 +0.40
+neon vs base chat ms_cycle -2.419% ± 0.301% SE, abs -0.2929, rounds -2.47 -3.15 -1.68 -2.35
+neon vs base edit tps      +1.124% ± 4.909% SE, abs +2.3750, rounds +6.19 -6.53 +6.33 -0.19
+neon vs base edit tpc      -3.083% ± 7.853% SE, abs -0.0920, rounds +5.01 -16.09 +6.69 -3.84
+neon vs base edit ms_cycle -3.871% ± 3.226% SE, abs -0.5445, rounds -1.11 -10.23 +0.34 -3.66
+both vs neon chat tps      +0.541% ± 0.827% SE, abs +0.8750, rounds +0.59 +3.19 -0.72 -0.77
+both vs neon chat tpc      -0.864% ± 1.055% SE, abs -0.0209, rounds -1.22 +2.08 -2.13 -1.97
+both vs neon chat ms_cycle -1.384% ± 0.321% SE, abs -0.1648, rounds -1.81 -1.10 -1.39 -1.22
+both vs neon edit tps      -3.147% ± 3.264% SE, abs -6.7250, rounds -13.05 +0.69 +1.70 -1.17
+both vs neon edit tpc      -6.257% ± 5.059% SE, abs -0.1810, rounds -20.90 -0.07 -0.13 -2.36
+both vs neon edit ms_cycle -3.240% ± 2.024% SE, abs -0.4382, rounds -9.03 -0.76 -1.80 -1.21
+Active combined-head counters (including warm-up), staged / 2r / 3r / 4r / full / sampler / redrawn / overflow / nucleus / no certificate / redrafted: 21711 6832 8914 5965 433 0 3 2 1 0 3

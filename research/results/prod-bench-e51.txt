@@ -1,0 +1,48 @@
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e51-t4                 code       0     62   1024   0.046   1352.3   202.1     21.0
+e51-t4                 code       1     62   1024   0.038   1632.2   212.0     20.5
+e51-t4                 code       2     62   1024   0.041   1512.7   197.8     20.5
+e51-t4                 code       3     62   1024    0.04   1537.5   199.6     20.4
+e51-t4                 prose      0     49   1024   0.153    320.1   182.7     19.9
+e51-t4                 prose      1     49   1024    0.04   1215.4   180.7     20.4
+e51-t4                 prose      2     49   1024   0.038   1300.1   181.1     20.4
+e51-t4                 prose      3     49   1024   0.039   1248.9   178.0     20.4
+e51-t4                 explain    0     54   1024    0.05   1083.6   197.3     20.5
+e51-t4                 explain    1     54   1024   0.038   1434.7   176.5     20.4
+e51-t4                 explain    2     54   1024   0.038   1418.9   179.8     20.5
+e51-t4                 explain    3     54   1024   0.038   1416.6   185.1     20.2
+e51-t4                 longctx    0  11027   1024   0.076 145344.1   165.0     21.8
+e51-t4                 longctx    1  11027   1024   0.071 155767.2   163.8     21.5
+e51-t4                 longctx    2  11027   1024   0.069 159489.4   159.5     21.5
+e51-t4                 longctx    3  11027   1024   0.073 151895.8   162.9     21.5
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e51-edit               edit       0   1699   4096   0.487   3489.7   237.7     21.5
+e51-edit               edit       1   1699   4096   0.508   3343.9   234.1     22.1
+e51-edit               edit       2   1699   4096    0.51   3333.3   211.3     21.3
+e51-edit               edit       3   1699   4096   0.515   3301.4   228.7     21.9
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e51-codesuite          code       0     62   1024   0.043   1445.1   209.7     20.2
+e51-codesuite          code       1     62   1024   0.041   1525.8   203.6     20.5
+e51-codesuite          code_ts    0     54   1024   0.159    339.5   229.5     20.1
+e51-codesuite          code_ts    1     54   1024   0.041   1319.0   213.4     20.5
+e51-codesuite          code_rust   0     58   1024   0.163    355.1   201.9     20.0
+e51-codesuite          code_rust   1     58   1024   0.044   1330.4   201.0     20.6
+e51-codesuite          code_sql   0     77   1024   0.147    523.7   201.7     20.1
+e51-codesuite          code_sql   1     77   1024   0.041   1858.3   215.2     20.5
+e51-codesuite          code_sh    0     78   1024   0.145    538.9   221.1     20.1
+e51-codesuite          code_sh    1     78   1024   0.041   1906.2   200.8     20.5
+e51-codesuite          code_go    0     61   1024   0.168    363.3   202.4     20.0
+e51-codesuite          code_go    1     61   1024   0.041   1504.0   204.2     20.7
+e51-codesuite          code_fix   0    170   1024    0.17   1001.0   219.5     20.5
+e51-codesuite          code_fix   1    170   1024   0.044   3870.7   230.2     20.3
+e51-codesuite          code_refactor   0    285   1024   0.199   1430.6   238.0     20.6
+e51-codesuite          code_refactor   1    285   1024   0.043   6552.8   236.8     20.7
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e51-greedy             code       0     62   1024   0.042   1485.7   194.8     20.0
+e51-greedy             code       1     62   1024   0.037   1691.1   194.3     20.4
+e51-greedy             prose      0     49   1024   0.042   1168.5   171.5     20.5
+e51-greedy             prose      1     49   1024   0.039   1265.7   171.4     20.0
+e51-greedy             explain    0     54   1024   0.042   1284.6   179.4     20.2
+e51-greedy             explain    1     54   1024   0.037   1454.2   179.0     20.5
+e51-greedy             longctx    0  11027   1024    0.07 157287.6   172.7     21.3
+e51-greedy             longctx    1  11027   1024    0.07 157131.2   172.7     21.1

@@ -1,0 +1,127 @@
+
+######## omlx.patches.inkling2.model.Inkling2Layer._pre
+--- 0.8.3
++++ 0.8.4
+@@ -2,11 +2,50 @@
+         dtype = h.dtype
+-        h_n = _unit_rms(h.astype(mx.float32))
++        attn_w = self._omlx_norm_w[0]
++        fused = None
++        if self.layer_idx > 0:
++            fused = kernels.attn_res_fused(
++                blocks,
++                h,
++                self.attn_input.query,
++                self.attn_input.scale,
++                unit_eps=_UNIT_EPS,
++                norm_weight=attn_w if messages is None else None,
++                norm_eps=self._norm_eps,
++                out_dtype=dtype,
++                want_partial=True,
++            )
++        if fused is not None:
++            mixed, h_n = fused
++            if messages is None and attn_w is not None:
++                parts = [_part(mixed, i) for i in range(mixed.shape[0])]
++                xq, xk, xv = (parts[0], None, None) if self.sliding else parts
++                return (*self.attn.project(xq, xk, xv, ks, vs, tau), h_n)
++        else:
++            h_n = _unit_rms(h.astype(mx.float32))
++            if self.layer_idx > 0:
++                mixed = self.attn_input(blocks, h_n)
++        if messages is not None:
++            cached_loop = self.__dict__.get("_omlx_loop_bf16")
++            loop_bf16 = cached_loop[2] if cached_loop is not None else None
++            normed = _mix_messages_normed(
++                mixed[:, :, : 1 if self.sliding else 3],
++                messages,
++                0,
++                3,
++                self.loop_down[:3],
++                self.loop_gain_forget[:3],
++                attn_w,
++                self._norm_eps,
++                dtype,
++                bf16_weights=loop_bf16[0] if loop_bf16 is not None else None,
++            )
++            if normed is not None:
++                xq, xk, xv = (_part(normed[0], i) for i in range(3))
++                return (*self.attn.project(xq, xk, xv, ks, vs, tau), h_n)
+         if self.layer_idx == 0:
+             xq = xk = xv = h
++        elif self.sliding:
++            xq = xk = xv = mixed[:, :, 0]
+         else:
+-            mixed = self.attn_input(blocks, h_n)
+-            if self.sliding:
+-                xq = xk = xv = mixed[:, :, 0]
+-            else:
+-                xq, xk, xv = mixed[:, :, 0], mixed[:, :, 1], mixed[:, :, 2]
++            xq, xk, xv = mixed[:, :, 0], mixed[:, :, 1], mixed[:, :, 2]
+         if messages is not None:
+
+######## omlx.patches.inkling2.model.Inkling2Layer._post
+--- 0.8.3
++++ 0.8.4
+@@ -1,25 +1,5 @@
+     def _post(self, out, gate, h, mlp_blocks, s2, s3, messages=None):
+-        a = self.attn.output(out, gate)
+-        # The conv kernels also do the FP32 residual adds: the attention
+-        # output joins h (off a block boundary), the MLP output the residual.
+-        residual, s2 = kernels.short_conv(
+-            a,
+-            self.attn_conv,
+-            s2,
+-            self._conv_scale,
+-            residual=None if self.is_boundary else h,
+-            out_dtype=mx.float32,
+-        )
+-        y = self.mlp_input(mlp_blocks, _unit_rms(residual))[:, :, 0]
+-        if messages is not None:
+-            y = _mix_messages(
+-                y[None],
+-                messages[None, :, :, 3],
+-                self.loop_down[3:],
+-                self.loop_gain_forget[3:],
+-            ).squeeze(0)
+-        m = self.mlp(_norm(self.mlp_norm, y).astype(h.dtype))
+-        h, s3 = kernels.short_conv(
+-            m, self.mlp_conv, s3, self._conv_scale, residual=residual, dtype=h.dtype
+-        )
++        residual, x, x32, s2 = self._post_attn(out, gate, h, mlp_blocks, s2, messages)
++        z, zw = self.mlp.unreduced(x, x32)
++        h, s3 = self._post_mlp(residual, z, zw, s3, h)
+         return h, s2, s3
+
+######## omlx.patches.inkling2.model.Inkling2MoE.__call__
+--- 0.8.3
++++ 0.8.4
+@@ -1,7 +1,5 @@
+-    def __call__(self, x: mx.array) -> mx.array:
+-        """FP32 output, not yet rounded to ``x``'s dtype (see ``Inkling2Experts``)."""
+-        shape = x.shape
+-        flat = x.reshape(-1, shape[-1])
+-        inds, w = self.route(flat)
+-        return self.experts(flat, inds, w).reshape(shape)
++    def __call__(self, x: mx.array, x32: mx.array | None = None) -> mx.array:
++        """FP32 output, not yet rounded to ``x``'s dtype (see ``Inkling2Experts``).
++        ``x32``, when given, is ``x.astype(float32)`` already computed."""
++        return moe_sum(*self.unreduced(x, x32))
+ 
+
+######## omlx.patches.inkling2.model.Inkling2Layer.__call__
+--- 0.8.3
++++ 0.8.4
+@@ -26,2 +26,12 @@
+             _keep_fp32_weight(norm)
++        object.__setattr__(
++            self,
++            "_omlx_norm_w",
++            (
++                _fp32_norm_stack(self, norms[:-1], "attn"),
++                _fp32_norm_stack(self, norms[-1:], "mlp"),
++            ),
++        )
++        if bank is not None:
++            _bf16_loop_weights(self)
+         compiled = length <= _COMPILED_MAX_TOKENS

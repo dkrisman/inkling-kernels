@@ -1,0 +1,13 @@
+plain j=1: 158 of 158 arrays bit-identical (30 blocks at 1024 context; rollbacks: 20 stock in the reference, 20 precomputed in the test, misses 0)
+plain j=2: 158 of 158 arrays bit-identical (30 blocks at 1024 context; rollbacks: 20 stock in the reference, 20 precomputed in the test, misses 0)
+plain j=3: 158 of 158 arrays bit-identical (30 blocks at 1024 context; rollbacks: 30 stock in the reference, 30 precomputed in the test, misses 0)
+gated j=1: 158 of 158 arrays bit-identical (30 blocks at 1024 context; rollbacks: 20 stock in the reference, 20 precomputed in the test, misses 0)
+gated j=2: 158 of 158 arrays bit-identical (30 blocks at 1024 context; rollbacks: 20 stock in the reference, 20 precomputed in the test, misses 0)
+wide  j=3: 158 of 158 arrays bit-identical (30 blocks at 1024 context; rollbacks: 30 stock in the reference, 30 precomputed in the test, misses 0)
+  plain j=1: rollback call median 263 us stock, 32 us with precomputed slices
+  plain j=2: rollback call median 271 us stock, 33 us with precomputed slices
+  plain j=3: rollback call median 272 us stock, 31 us with precomputed slices
+  gated j=1: rollback call median 290 us stock, 57 us with precomputed slices
+  gated j=2: rollback call median 294 us stock, 58 us with precomputed slices
+  wide  j=3: rollback call median 274 us stock, 31 us with precomputed slices
+PASS

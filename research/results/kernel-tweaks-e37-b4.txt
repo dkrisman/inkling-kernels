@@ -1,0 +1,44 @@
+=== 3 rows
+r1 live:  11.38 ms/block (sync, median)
+r1 t4:  11.26 ms/block (sync, median)
+r1 lmsg:  11.33 ms/block (sync, median)
+r1 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r1 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r2 live:  11.34 ms/block (sync, median)
+r2 t4:  11.26 ms/block (sync, median)
+r2 lmsg:  11.38 ms/block (sync, median)
+r2 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r2 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r3 live:  11.35 ms/block (sync, median)
+r3 t4:  11.26 ms/block (sync, median)
+r3 lmsg:  11.36 ms/block (sync, median)
+r3 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r3 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+=== 4 rows
+r1 live:  12.73 ms/block (sync, median)
+r1 t4:  12.58 ms/block (sync, median)
+r1 lmsg:  12.69 ms/block (sync, median)
+r1 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r1 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r2 live:  12.71 ms/block (sync, median)
+r2 t4:  12.59 ms/block (sync, median)
+r2 lmsg:  12.67 ms/block (sync, median)
+r2 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r2 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r3 live:  12.70 ms/block (sync, median)
+r3 t4:  12.54 ms/block (sync, median)
+r3 lmsg:  12.67 ms/block (sync, median)
+r3 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r3 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+=== 2 rows
+r1 live:  10.07 ms/block (sync, median)
+r1 t4:  10.00 ms/block (sync, median)
+r1 lmsg:  10.06 ms/block (sync, median)
+r1 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r1 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r2 live:  10.08 ms/block (sync, median)
+r2 t4:  10.01 ms/block (sync, median)
+r2 lmsg:  10.07 ms/block (sync, median)
+r2 lmsg+sp: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+r2 all3: ValueError: [compile] Attempting to compile a function with uncaptured inputs is not allowed.
+AGXResource = 4903

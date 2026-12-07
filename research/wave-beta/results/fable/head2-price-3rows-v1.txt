@@ -1,0 +1,21 @@
+# First K-res (a simdgroup per 32 tokens, its hits rescored one column per pass), priced at 3 rows.
+# The run's own output file was overwritten by the next run; this is the printed output, copied
+# verbatim from the session transcript (line 1970). The kernel is tests/head2_v1.py.txt.
+r0 stock 11.62|11.11  screen 11.43|11.08  thr:4096 11.44|11.09  two:2048 11.57|11.20  two:4096 11.58|11.19  two:8192 11.62|11.21
+r1 stock 11.64|11.30  screen 11.43|11.07  thr:4096 11.43|11.09  two:2048 11.56|11.20  two:4096 11.59|11.20  two:8192 11.60|11.21
+r2 stock 11.65|11.29  screen 11.42|11.07  thr:4096 11.43|11.08  two:2048 11.57|11.19  two:4096 11.59|11.21  two:8192 11.58|11.23
+r3 stock 11.65|11.32  screen 11.43|11.09  thr:4096 11.45|11.09  two:2048 11.59|11.05  two:4096 11.60|11.21  two:8192 11.60|11.22
+r4 stock 11.67|11.30  screen 11.42|11.06  thr:4096 11.44|11.10  two:2048 11.59|11.20  two:4096 11.58|11.12  two:8192 11.62|11.23
+r5 stock 11.70|11.33  screen 11.46|11.11  thr:4096 11.47|11.12  two:2048 11.61|11.21  two:4096 11.59|11.19  two:8192 11.61|11.23
+r6 stock 11.68|11.34  screen 11.48|11.13  thr:4096 11.49|11.14  two:2048 11.63|11.24  two:4096 11.63|11.24  two:8192 11.63|11.26
+r7 stock 11.69|11.35  screen 11.47|11.13  thr:4096 11.48|11.14  two:2048 11.62|11.24  two:4096 11.60|11.25  two:8192 11.63|11.26
+r8 stock 11.72|11.35  screen 11.48|11.13  thr:4096 11.49|11.14  two:2048 11.62|11.24  two:4096 11.62|11.25  two:8192 11.64|11.26
+r9 stock 11.71|11.36  screen 11.48|11.14  thr:4096 11.49|11.15  two:2048 11.63|11.26  two:4096 11.63|11.25  two:8192 11.67|11.27
+
+3 rows, context 1024 to 1232 in every segment, 10 rounds x 100 blocks; ms per block, synced | pipelined
+stock       11.67 |  11.31    against stock:      +0 ±0 us |      +0 ±0 us
+screen      11.45 |  11.10    against stock:    -223 ±5 us |    -204 ±19 us
+thr:4096    11.46 |  11.11    against stock:    -211 ±4 us |    -193 ±19 us
+two:2048    11.60 |  11.20    against stock:     -73 ±4 us |    -102 ±28 us
+two:4096    11.60 |  11.21    against stock:     -71 ±7 us |     -93 ±22 us
+two:8192    11.62 |  11.24    against stock:     -53 ±8 us |     -68 ±20 us

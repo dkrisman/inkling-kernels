@@ -1,0 +1,7 @@
+108 requests, 3 arms, residual sd 0.086 ms/cycle (tokens per cycle as the depth-mix proxy)
+  covariate tpc                +1.163 ±0.118 ms/cycle per unit
+  covariate copy drafts/cycle  +1.081 ±0.364 ms/cycle per unit
+  covariate copy cycles/cycle  -2.905 ±3.107 ms/cycle per unit
+arm effects on ms per cycle against base (adjusted | unadjusted mean of per-prompt differences):
+  both       -0.446 ±0.021 ms  (-3.69% ±0.17)   | unadjusted -0.563 ms
+  neon       -0.305 ±0.021 ms  (-2.53% ±0.17)   | unadjusted -0.343 ms

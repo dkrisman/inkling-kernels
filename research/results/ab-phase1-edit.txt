@@ -1,0 +1,21 @@
+# tools/ab_analyze.py and tools/ab_adjust.py on ~/src/inkling-research/ab-phase1-edit (base)
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      edit      8   222.7 ± 3.8    3.237 ±0.099    14.51 ±0.20    127.9
+new       edit      8   217.8 ± 5.4    2.951 ±0.130    13.51 ±0.25     95.1
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  new: tok/s -2.20% ±2.95  (edit -2.2)
+            tok/cycle -8.84% ±4.90  (edit -8.8)
+            ms/cycle -6.94% ±2.16  (edit -6.9)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles; per-request counts where logged, else each server's last 2,000-cycle line):
+  base: 15 / 29 / 56%  (9184 cycles)
+  new: 19 / 32 / 49%  (10502 cycles)
+
+16 requests, 2 arms, residual sd 0.040 ms/cycle (kept-depth shares from the gate log)
+  covariate s1                 -1.515 ±0.966 ms/cycle per unit
+  covariate s3                 +1.479 ±0.689 ms/cycle per unit
+  covariate copy drafts/cycle  +2.468 ±0.172 ms/cycle per unit
+  covariate copy cycles/cycle  -8.763 ±1.829 ms/cycle per unit
+arm effects on ms per cycle against base (adjusted | unadjusted mean of per-prompt differences):
+  new        -0.499 ±0.024 ms  (-3.56% ±0.17)   | unadjusted -1.007 ms

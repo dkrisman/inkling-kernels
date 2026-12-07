@@ -1,0 +1,193 @@
+# E87: the five small items after E86 (2026-12-05): forward prototypes wired in, draft host ops, deferred ring writes,
+# the per-request cycle window, and a real third draft in batched steps. Side-server logs: ~/src/inkling-research/e87-ab{,2,3}
+
+## item 4, forward (fable_bxr.py --modes batch --rows 3, one process per arm, 2 rounds interleaved)
+r1 base: RESULT mode=batch B=8 R=3 ctx=1024: 32.90 ms/cycle (p25 32.47, p75 33.34; 4.11 per request)
+r1 base: RESULT mode=batch B=16 R=3 ctx=1024: 41.80 ms/cycle (p25 41.46, p75 42.12; 2.61 per request)
+r1 base: RESULT mode=batch B=32 R=3 ctx=1024: 56.02 ms/cycle (p25 55.81, p75 56.21; 1.75 per request)
+r1 e87: RESULT mode=batch B=8 R=3 ctx=1024: 32.44 ms/cycle (p25 31.97, p75 32.90; 4.06 per request)
+r1 e87: RESULT mode=batch B=16 R=3 ctx=1024: 40.94 ms/cycle (p25 40.61, p75 41.21; 2.56 per request)
+r1 e87: RESULT mode=batch B=32 R=3 ctx=1024: 54.60 ms/cycle (p25 54.44, p75 54.79; 1.71 per request)
+r2 base: RESULT mode=batch B=8 R=3 ctx=1024: 32.99 ms/cycle (p25 32.71, p75 33.48; 4.12 per request)
+r2 base: RESULT mode=batch B=16 R=3 ctx=1024: 41.87 ms/cycle (p25 41.66, p75 42.20; 2.62 per request)
+r2 base: RESULT mode=batch B=32 R=3 ctx=1024: 56.11 ms/cycle (p25 55.93, p75 56.24; 1.75 per request)
+r2 e87: RESULT mode=batch B=8 R=3 ctx=1024: 32.43 ms/cycle (p25 32.15, p75 32.86; 4.05 per request)
+r2 e87: RESULT mode=batch B=16 R=3 ctx=1024: 40.90 ms/cycle (p25 40.60, p75 41.20; 2.56 per request)
+r2 e87: RESULT mode=batch B=32 R=3 ctx=1024: 54.73 ms/cycle (p25 54.47, p75 54.86; 1.71 per request)
+means: 8 requests 32.95 -> 32.44 ms (-1.5%), 16 41.83 -> 40.92 (-2.2%), 32 56.06 -> 54.66 (-2.5%)
+
+## item 4, logits (TEST_SWITCH=... test_expsplit_logits.py; 6 blocks, then 18 for the wide kernel)
+8 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.31%, max |dlogit| 11.000, mean KL 9.47e-04
+  split~single  top-1 agree 99.31%, max |dlogit| 7.312, mean KL 1.39e-03
+  split~stock   top-1 agree 98.61%, max |dlogit| 8.469, mean KL 7.48e-04
+16 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.65%, max |dlogit| 11.016, mean KL 8.81e-04
+  split~single  top-1 agree 99.65%, max |dlogit| 8.328, mean KL 1.05e-03
+  split~stock   top-1 agree 100.00%, max |dlogit| 8.484, mean KL 6.02e-04
+32 requests x 6 blocks x 3 rows:
+  stock~single  top-1 agree 99.65%, max |dlogit| 10.469, mean KL 1.32e-03
+  split~single  top-1 agree 99.31%, max |dlogit| 9.109, mean KL 1.14e-03
+  split~stock   top-1 agree 99.31%, max |dlogit| 7.484, mean KL 6.14e-04
+INKLING_PROJ_WIDE=48, 6 blocks: 16 requests split~single 1.83e-3 vs stock~single 0.88e-3 (FAIL); 32: 1.46e-3 vs 1.32e-3
+16 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.42%, max |dlogit| 12.009, mean KL 2.02e-03
+  split~single  top-1 agree 99.42%, max |dlogit| 11.844, mean KL 1.99e-03
+  split~stock   top-1 agree 99.31%, max |dlogit| 14.219, mean KL 1.56e-03
+32 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.54%, max |dlogit| 12.180, mean KL 2.00e-03
+  split~single  top-1 agree 99.36%, max |dlogit| 12.617, mean KL 1.64e-03
+  split~stock   top-1 agree 99.48%, max |dlogit| 12.531, mean KL 1.62e-03
+PASS
+per call against float64 (real in_proj weights, layers 0 and 7, 48 and 96 rows): stock, E79 and the wide kernel all max
+3.6-3.9e-3, mean 2.8e-4 of the row's largest output (the BF16 output rounding)
+
+## item 1, draft host ops (test_drafthost.py: switch off vs on, same seeds; draft_cost.py)
+171 arrays compared, 0 differ: PASS; INKLING_DRAFT_HOST=1 test_bpredraft.py 12 16: 416 of 416 checks equal
+before: 8 requests: batched predraft 3.80 ms (host graph 1.29; GPU after it 2.51)
+before: 16 requests: batched predraft 5.60 ms (host graph 1.81; GPU after it 3.79)
+before: 32 requests: batched predraft 8.62 ms (host graph 2.82; GPU after it 5.80)
+host:   8 requests: batched predraft 3.29 ms (host graph 0.95; GPU after it 2.34)
+host:   16 requests: batched predraft 4.36 ms (host graph 1.03; GPU after it 3.33)
+host:   32 requests: batched predraft 6.25 ms (host graph 1.10; GPU after it 5.15)
+
+## item 2, deferred ring writes (INKLING_DRAFT_HOST=1 INKLING_DRAFT_DEFER=1)
+test_bpredraft.py 12 16: 415 of 416 checks equal (rings, positions, bookkeeping exact; one greedy draft of 192 differs:
+the attention sums the new rows in another order)
+draft_cost: 8 requests 3.68 ms (0.88 / 2.80), 16 4.77 (0.91 / 3.87), 32 6.00 (1.42 / 4.58)
+
+## A/B 1 (4 arms: base, e87 = ROWMM_KERNEL + PROJ_WIDE=48 + DRAFT_HOST + DRAFT_DEFER, d3 = e87 + CONC_BATCH_DEPTH=3 before
+## the policy fix, sleep = base + 2 ms host sleep after rollback)
+base-a n=8 round 0: wall 22.2 s, aggregate 368.7 tok/s, per stream 49.4 tok/s, distinct-4 min 0.98
+base-a n=16 round 0: wall 29.7 s, aggregate 551.1 tok/s, per stream 37.7 tok/s, distinct-4 min 0.97
+base-a n=32 round 0: wall 46.7 s, aggregate 701.7 tok/s, per stream 24.8 tok/s, distinct-4 min 0.98
+base-a n=8 round 1: wall 22.0 s, aggregate 371.9 tok/s, per stream 50.3 tok/s, distinct-4 min 0.98
+base-a n=16 round 1: wall 29.6 s, aggregate 553.0 tok/s, per stream 38.0 tok/s, distinct-4 min 0.96
+base-a n=32 round 1: wall 47.8 s, aggregate 685.7 tok/s, per stream 24.4 tok/s, distinct-4 min 0.97
+e87-a n=8 round 0: wall 22.0 s, aggregate 372.8 tok/s, per stream 50.0 tok/s, distinct-4 min 0.96
+e87-a n=16 round 0: wall 29.0 s, aggregate 565.0 tok/s, per stream 38.9 tok/s, distinct-4 min 0.99
+e87-a n=32 round 0: wall 46.1 s, aggregate 710.8 tok/s, per stream 25.4 tok/s, distinct-4 min 0.97
+e87-a n=8 round 1: wall 22.3 s, aggregate 368.0 tok/s, per stream 49.6 tok/s, distinct-4 min 0.97
+e87-a n=16 round 1: wall 28.8 s, aggregate 568.8 tok/s, per stream 39.6 tok/s, distinct-4 min 0.97
+e87-a n=32 round 1: wall 46.2 s, aggregate 710.0 tok/s, per stream 25.4 tok/s, distinct-4 min 0.98
+d3-a n=8 round 0: wall 22.0 s, aggregate 373.0 tok/s, per stream 50.5 tok/s, distinct-4 min 0.97
+d3-a n=16 round 0: wall 29.6 s, aggregate 553.5 tok/s, per stream 38.7 tok/s, distinct-4 min 0.97
+d3-a n=32 round 0: wall 45.4 s, aggregate 721.7 tok/s, per stream 25.3 tok/s, distinct-4 min 0.95
+d3-a n=8 round 1: wall 22.4 s, aggregate 365.2 tok/s, per stream 49.1 tok/s, distinct-4 min 0.99
+d3-a n=16 round 1: wall 28.5 s, aggregate 575.3 tok/s, per stream 39.2 tok/s, distinct-4 min 0.96
+d3-a n=32 round 1: wall 46.5 s, aggregate 704.3 tok/s, per stream 25.3 tok/s, distinct-4 min 0.89
+sleep-a n=8 round 0: wall 23.5 s, aggregate 348.3 tok/s, per stream 47.1 tok/s, distinct-4 min 0.99
+sleep-a n=16 round 0: wall 30.0 s, aggregate 546.0 tok/s, per stream 37.4 tok/s, distinct-4 min 0.97
+sleep-a n=32 round 0: wall 46.9 s, aggregate 699.2 tok/s, per stream 24.6 tok/s, distinct-4 min 0.95
+sleep-a n=8 round 1: wall 23.8 s, aggregate 343.7 tok/s, per stream 46.8 tok/s, distinct-4 min 0.99
+sleep-a n=16 round 1: wall 30.1 s, aggregate 544.7 tok/s, per stream 37.7 tok/s, distinct-4 min 0.97
+sleep-a n=32 round 1: wall 47.3 s, aggregate 692.7 tok/s, per stream 24.7 tok/s, distinct-4 min 0.98
+base-b n=8 round 0: wall 22.3 s, aggregate 367.1 tok/s, per stream 49.6 tok/s, distinct-4 min 0.98
+base-b n=16 round 0: wall 30.0 s, aggregate 545.4 tok/s, per stream 37.8 tok/s, distinct-4 min 0.96
+base-b n=32 round 0: wall 46.5 s, aggregate 705.2 tok/s, per stream 25.0 tok/s, distinct-4 min 0.97
+base-b n=8 round 1: wall 22.0 s, aggregate 372.4 tok/s, per stream 49.9 tok/s, distinct-4 min 0.98
+base-b n=16 round 1: wall 29.7 s, aggregate 552.2 tok/s, per stream 38.2 tok/s, distinct-4 min 0.97
+base-b n=32 round 1: wall 47.4 s, aggregate 691.3 tok/s, per stream 24.6 tok/s, distinct-4 min 0.98
+e87-b n=8 round 0: wall 22.3 s, aggregate 367.6 tok/s, per stream 50.8 tok/s, distinct-4 min 0.98
+e87-b n=16 round 0: wall 28.8 s, aggregate 568.6 tok/s, per stream 39.2 tok/s, distinct-4 min 0.98
+e87-b n=32 round 0: wall 46.5 s, aggregate 704.2 tok/s, per stream 25.2 tok/s, distinct-4 min 0.97
+e87-b n=8 round 1: wall 22.6 s, aggregate 363.1 tok/s, per stream 49.2 tok/s, distinct-4 min 0.98
+e87-b n=16 round 1: wall 29.3 s, aggregate 559.6 tok/s, per stream 38.5 tok/s, distinct-4 min 0.98
+e87-b n=32 round 1: wall 46.0 s, aggregate 709.2 tok/s, per stream 25.4 tok/s, distinct-4 min 0.97
+d3-b n=8 round 0: wall 22.0 s, aggregate 372.1 tok/s, per stream 50.2 tok/s, distinct-4 min 0.93
+d3-b n=16 round 0: wall 28.4 s, aggregate 576.5 tok/s, per stream 39.3 tok/s, distinct-4 min 0.99
+d3-b n=32 round 0: wall 46.7 s, aggregate 701.6 tok/s, per stream 25.4 tok/s, distinct-4 min 0.98
+d3-b n=8 round 1: wall 22.7 s, aggregate 360.6 tok/s, per stream 49.0 tok/s, distinct-4 min 0.98
+d3-b n=16 round 1: wall 29.1 s, aggregate 563.4 tok/s, per stream 38.9 tok/s, distinct-4 min 0.96
+d3-b n=32 round 1: wall 45.8 s, aggregate 716.0 tok/s, per stream 25.5 tok/s, distinct-4 min 0.98
+sleep-b n=8 round 0: wall 23.5 s, aggregate 348.6 tok/s, per stream 47.6 tok/s, distinct-4 min 0.99
+sleep-b n=16 round 0: wall 30.2 s, aggregate 541.4 tok/s, per stream 37.2 tok/s, distinct-4 min 0.93
+sleep-b n=32 round 0: wall 48.4 s, aggregate 676.9 tok/s, per stream 24.2 tok/s, distinct-4 min 0.97
+sleep-b n=8 round 1: wall 24.3 s, aggregate 337.2 tok/s, per stream 46.2 tok/s, distinct-4 min 0.99
+sleep-b n=16 round 1: wall 29.7 s, aggregate 551.7 tok/s, per stream 37.5 tok/s, distinct-4 min 0.97
+sleep-b n=32 round 1: wall 47.7 s, aggregate 686.8 tok/s, per stream 24.5 tok/s, distinct-4 min 0.97
+means: 8: base 370.0; e87 367.9 (-0.6%); d3 367.7 (-0.6%); sleep 344.4 (-6.9%)
+      16: base 550.4; e87 565.5 (+2.7%); d3 567.2 (+3.0%); sleep 546.0 (-0.8%)
+      32: base 696.0; e87 708.5 (+1.8%); d3 710.9 (+2.1%); sleep 688.9 (-1.0%)
+d3 verified 2.08-2.09 drafts per cycle: the batch policy was still built with depth 2
+
+## item 5 fix check (16 requests, INKLING_PREDRAFT_PROF=1): drafts (3,), batch depth 3, policy (3, 3), 3.00 drafts per cycle,
+## 2.352 tokens per cycle
+
+## A/B 2 (base, e87, d3 with the policy fix)
+base-a n=8 round 0: wall 22.6 s, aggregate 363.1 tok/s, per stream 50.2 tok/s, distinct-4 min 0.99
+base-a n=16 round 0: wall 29.6 s, aggregate 553.9 tok/s, per stream 38.3 tok/s, distinct-4 min 0.95
+base-a n=32 round 0: wall 47.2 s, aggregate 694.6 tok/s, per stream 24.8 tok/s, distinct-4 min 0.97
+base-a n=8 round 1: wall 22.6 s, aggregate 363.0 tok/s, per stream 49.0 tok/s, distinct-4 min 0.97
+base-a n=16 round 1: wall 29.0 s, aggregate 562.5 tok/s, per stream 38.0 tok/s, distinct-4 min 0.97
+base-a n=32 round 1: wall 47.9 s, aggregate 684.5 tok/s, per stream 24.4 tok/s, distinct-4 min 0.97
+e87-a n=8 round 0: wall 22.1 s, aggregate 370.1 tok/s, per stream 49.8 tok/s, distinct-4 min 0.98
+e87-a n=16 round 0: wall 29.2 s, aggregate 561.4 tok/s, per stream 38.7 tok/s, distinct-4 min 0.98
+e87-a n=32 round 0: wall 46.8 s, aggregate 700.1 tok/s, per stream 25.3 tok/s, distinct-4 min 0.98
+e87-a n=8 round 1: wall 22.6 s, aggregate 362.1 tok/s, per stream 50.0 tok/s, distinct-4 min 0.96
+e87-a n=16 round 1: wall 30.0 s, aggregate 546.8 tok/s, per stream 37.9 tok/s, distinct-4 min 0.99
+e87-a n=32 round 1: wall 46.3 s, aggregate 707.2 tok/s, per stream 25.1 tok/s, distinct-4 min 0.98
+d3-a n=8 round 0: wall 22.6 s, aggregate 355.1 tok/s, per stream 49.5 tok/s, distinct-4 min 0.99
+d3-a n=16 round 0: wall 30.2 s, aggregate 542.7 tok/s, per stream 38.9 tok/s, distinct-4 min 0.97
+d3-a n=32 round 0: wall 49.1 s, aggregate 667.0 tok/s, per stream 24.4 tok/s, distinct-4 min 0.98
+d3-a n=8 round 1: wall 23.1 s, aggregate 353.9 tok/s, per stream 48.3 tok/s, distinct-4 min 0.96
+d3-a n=16 round 1: wall 28.7 s, aggregate 571.0 tok/s, per stream 39.3 tok/s, distinct-4 min 0.97
+d3-a n=32 round 1: wall 48.3 s, aggregate 677.7 tok/s, per stream 24.4 tok/s, distinct-4 min 0.97
+base-b n=8 round 0: wall 22.7 s, aggregate 361.3 tok/s, per stream 49.2 tok/s, distinct-4 min 0.98
+base-b n=16 round 0: wall 29.5 s, aggregate 555.4 tok/s, per stream 38.3 tok/s, distinct-4 min 0.99
+base-b n=32 round 0: wall 48.1 s, aggregate 681.3 tok/s, per stream 24.7 tok/s, distinct-4 min 0.97
+base-b n=8 round 1: wall 22.5 s, aggregate 363.3 tok/s, per stream 48.3 tok/s, distinct-4 min 0.98
+base-b n=16 round 1: wall 29.1 s, aggregate 562.4 tok/s, per stream 38.6 tok/s, distinct-4 min 0.96
+base-b n=32 round 1: wall 47.8 s, aggregate 683.7 tok/s, per stream 24.6 tok/s, distinct-4 min 0.92
+e87-b n=8 round 0: wall 22.2 s, aggregate 368.7 tok/s, per stream 49.6 tok/s, distinct-4 min 0.98
+e87-b n=16 round 0: wall 28.9 s, aggregate 566.7 tok/s, per stream 38.9 tok/s, distinct-4 min 0.99
+e87-b n=32 round 0: wall 46.2 s, aggregate 709.5 tok/s, per stream 25.7 tok/s, distinct-4 min 0.97
+e87-b n=8 round 1: wall 21.9 s, aggregate 374.9 tok/s, per stream 50.5 tok/s, distinct-4 min 0.97
+e87-b n=16 round 1: wall 28.6 s, aggregate 573.7 tok/s, per stream 39.4 tok/s, distinct-4 min 0.98
+e87-b n=32 round 1: wall 45.7 s, aggregate 716.5 tok/s, per stream 25.4 tok/s, distinct-4 min 0.96
+d3-b n=8 round 0: wall 22.5 s, aggregate 363.4 tok/s, per stream 52.2 tok/s, distinct-4 min 0.99
+d3-b n=16 round 0: wall 29.5 s, aggregate 556.1 tok/s, per stream 38.6 tok/s, distinct-4 min 0.98
+d3-b n=32 round 0: wall 49.2 s, aggregate 666.2 tok/s, per stream 24.3 tok/s, distinct-4 min 0.98
+d3-b n=8 round 1: wall 22.4 s, aggregate 365.9 tok/s, per stream 48.8 tok/s, distinct-4 min 0.98
+d3-b n=16 round 1: wall 30.1 s, aggregate 544.2 tok/s, per stream 38.6 tok/s, distinct-4 min 0.98
+d3-b n=32 round 1: wall 48.5 s, aggregate 675.2 tok/s, per stream 24.6 tok/s, distinct-4 min 0.94
+means: 8: base 362.7; e87 368.9 (+1.7%); d3 359.6 (-0.9%)
+      16: base 558.5; e87 562.1 (+0.6%); d3 553.5 (-0.9%)
+      32: base 686.0; e87 708.3 (+3.3%); d3 671.5 (-2.1%)
+side-base-a.log: tracebacks 0; accept kernel misses 4 of 54000 (0.01%); accepted 1.058 of 2.00 drafts per cycle (2.058 tokens per cycle)
+side-base-b.log: tracebacks 0; accept kernel misses 3 of 54000 (0.01%); accepted 1.062 of 2.00 drafts per cycle (2.062 tokens per cycle)
+side-d3-a.log: tracebacks 0; accept kernel misses 4 of 50000 (0.01%); accepted 1.257 of 2.98 drafts per cycle (2.257 tokens per cycle)
+side-d3-b.log: tracebacks 0; accept kernel misses 1 of 50000 (0.00%); accepted 1.260 of 2.98 drafts per cycle (2.260 tokens per cycle)
+side-e87-a.log: tracebacks 0; accept kernel misses 1 of 54000 (0.00%); accepted 1.031 of 2.00 drafts per cycle (2.031 tokens per cycle)
+side-e87-b.log: tracebacks 0; accept kernel misses 3 of 54000 (0.01%); accepted 1.057 of 2.00 drafts per cycle (2.057 tokens per cycle)
+
+## A/B 3 (e87 bundle without vs with INKLING_DRAFT_DEFER)
+nodefer-a n=8 round 0: wall 22.5 s, aggregate 363.7 tok/s, per stream 49.8 tok/s, distinct-4 min 0.98
+nodefer-a n=16 round 0: wall 29.4 s, aggregate 557.0 tok/s, per stream 38.5 tok/s, distinct-4 min 0.97
+nodefer-a n=32 round 0: wall 46.6 s, aggregate 703.3 tok/s, per stream 25.3 tok/s, distinct-4 min 0.96
+nodefer-a n=8 round 1: wall 22.2 s, aggregate 369.6 tok/s, per stream 49.4 tok/s, distinct-4 min 0.98
+nodefer-a n=16 round 1: wall 29.4 s, aggregate 556.6 tok/s, per stream 38.4 tok/s, distinct-4 min 0.97
+nodefer-a n=32 round 1: wall 46.6 s, aggregate 703.9 tok/s, per stream 24.9 tok/s, distinct-4 min 0.97
+defer-a n=8 round 0: wall 22.0 s, aggregate 372.9 tok/s, per stream 49.8 tok/s, distinct-4 min 0.97
+defer-a n=16 round 0: wall 28.4 s, aggregate 576.0 tok/s, per stream 39.6 tok/s, distinct-4 min 0.99
+defer-a n=32 round 0: wall 45.9 s, aggregate 711.4 tok/s, per stream 25.2 tok/s, distinct-4 min 0.98
+defer-a n=8 round 1: wall 21.6 s, aggregate 379.9 tok/s, per stream 50.9 tok/s, distinct-4 min 0.97
+defer-a n=16 round 1: wall 29.2 s, aggregate 560.2 tok/s, per stream 38.6 tok/s, distinct-4 min 0.97
+defer-a n=32 round 1: wall 46.2 s, aggregate 709.8 tok/s, per stream 25.2 tok/s, distinct-4 min 0.97
+nodefer-b n=8 round 0: wall 22.0 s, aggregate 372.2 tok/s, per stream 50.2 tok/s, distinct-4 min 0.99
+nodefer-b n=16 round 0: wall 29.1 s, aggregate 563.9 tok/s, per stream 38.9 tok/s, distinct-4 min 0.98
+nodefer-b n=32 round 0: wall 46.2 s, aggregate 709.2 tok/s, per stream 25.2 tok/s, distinct-4 min 0.97
+nodefer-b n=8 round 1: wall 22.1 s, aggregate 370.1 tok/s, per stream 50.1 tok/s, distinct-4 min 0.98
+nodefer-b n=16 round 1: wall 28.8 s, aggregate 569.2 tok/s, per stream 38.7 tok/s, distinct-4 min 0.98
+nodefer-b n=32 round 1: wall 45.2 s, aggregate 725.4 tok/s, per stream 25.5 tok/s, distinct-4 min 0.94
+defer-b n=8 round 0: wall 22.3 s, aggregate 367.9 tok/s, per stream 50.4 tok/s, distinct-4 min 0.98
+defer-b n=16 round 0: wall 29.2 s, aggregate 561.3 tok/s, per stream 38.7 tok/s, distinct-4 min 0.98
+defer-b n=32 round 0: wall 45.8 s, aggregate 714.3 tok/s, per stream 25.4 tok/s, distinct-4 min 0.95
+defer-b n=8 round 1: wall 22.5 s, aggregate 364.3 tok/s, per stream 49.7 tok/s, distinct-4 min 0.99
+defer-b n=16 round 1: wall 29.4 s, aggregate 557.4 tok/s, per stream 38.7 tok/s, distinct-4 min 0.97
+defer-b n=32 round 1: wall 45.3 s, aggregate 723.5 tok/s, per stream 25.6 tok/s, distinct-4 min 0.92
+means: 8 requests 368.9 -> 371.2 (+0.6%), 16 561.7 -> 563.7 (+0.4%), 32 710.5 -> 714.8 (+0.6%): within the runs' spread
+side-defer-a.log: tracebacks 0; accept kernel misses 4 of 54000 (0.01%); accepted 1.057 of 2.00 drafts per cycle (2.057 tokens per cycle)
+side-defer-b.log: tracebacks 0; accept kernel misses 2 of 54000 (0.00%); accepted 1.054 of 2.00 drafts per cycle (2.054 tokens per cycle)
+side-nodefer-a.log: tracebacks 0; accept kernel misses 2 of 54000 (0.00%); accepted 1.050 of 2.00 drafts per cycle (2.050 tokens per cycle)
+side-nodefer-b.log: tracebacks 0; accept kernel misses 1 of 54000 (0.00%); accepted 1.064 of 2.00 drafts per cycle (2.064 tokens per cycle)

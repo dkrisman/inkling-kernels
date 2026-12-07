@@ -1,0 +1,158 @@
+# E95: the hook ported to oMLX 0.8.5 (branch omlx-0.8.5). Scripts and raw logs: research/omlx-0.8.5-port/.
+
+## Kernel groups alone vs stock, teacher-forced logits (bisect.sh): 0.8.5 first pass, then 0.8.4 for reference
+loopmix   top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+moe       top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+preproj   top-1 agree 100.0%, KL mean 5.28e-04 max 1.07e-02, |dlogp(ref token)| mean 6.12e-03 max 1.18e-01, KL median 2.89e-06, positions over 0.1: 0
+vattn     TypeError: install_text_model.<locals>.banded_sink_attention() got an unexpected keyword argument 'tails'
+attnres   top-1 agree 100.0%, KL mean 3.36e-04 max 4.36e-03, |dlogp(ref token)| mean 5.10e-03 max 1.06e-01, KL median 2.06e-06, positions over 0.1: 0
+postmix   top-1 agree 100.0%, KL mean 4.88e-04 max 5.10e-03, |dlogp(ref token)| mean 7.36e-03 max 1.11e-01, KL median 3.42e-06, positions over 0.1: 0
+fullproj  top-1 agree 100.0%, KL mean 4.99e-04 max 1.09e-02, |dlogp(ref token)| mean 5.70e-03 max 8.38e-02, KL median 1.08e-06, positions over 0.1: 0
+attnfuse  top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+overlap   top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+-- 0.8.4:
+loopmix   top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+moe       top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+preproj   top-1 agree 100.0%, KL mean 5.28e-04 max 1.07e-02, |dlogp(ref token)| mean 6.12e-03 max 1.18e-01, KL median 2.89e-06, positions over 0.1: 0
+vattn     top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+attnres   top-1 agree 100.0%, KL mean 3.36e-04 max 4.36e-03, |dlogp(ref token)| mean 5.10e-03 max 1.06e-01, KL median 2.06e-06, positions over 0.1: 0
+postmix   top-1 agree 100.0%, KL mean 4.88e-04 max 5.10e-03, |dlogp(ref token)| mean 7.36e-03 max 1.11e-01, KL median 3.42e-06, positions over 0.1: 0
+fullproj  top-1 agree 100.0%, KL mean 4.99e-04 max 1.09e-02, |dlogp(ref token)| mean 5.70e-03 max 8.38e-02, KL median 1.08e-06, positions over 0.1: 0
+attnfuse  top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+overlap   top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+
+## Full kernel list vs stock (full_check.sh), 0.8.5 then 0.8.4
+== check_logits all kernels, 085:~/src/inkling-research/omlx-085-env
+prefill  vs stock: top-1 agree 99.2%, KL mean 1.53e-03 max 6.33e-02, |dlogp(ref token)| mean 1.32e-02 max 1.59e-01, KL median 2.88e-05, positions over 0.1: 0
+patched  vs stock: top-1 agree 100.0%, KL mean 1.80e-03 max 7.03e-02, |dlogp(ref token)| mean 1.43e-02 max 3.52e-01, KL median 4.01e-05, positions over 0.1: 0
+== check_logits all kernels, 084:~/.local/share/omlx-0.8.4
+prefill  vs stock: top-1 agree 99.2%, KL mean 1.53e-03 max 6.33e-02, |dlogp(ref token)| mean 1.32e-02 max 1.59e-01, KL median 2.88e-05, positions over 0.1: 0
+patched  vs stock: top-1 agree 100.0%, KL mean 1.80e-03 max 7.03e-02, |dlogp(ref token)| mean 1.43e-02 max 3.52e-01, KL median 4.01e-05, positions over 0.1: 0
+
+## Release GPU tests: on 0.8.5 (tests-1.txt, all PASS) and on 0.8.4 from the branch
+-- test_depthgate.py	PASS
+-- test_head2_redraft.py	PASS
+-- test_draftshort.py	PASS
+-- test_batch.py	PASS
+-- test_draftfuse.py	PASS
+-- test_draftbatch.py	PASS
+-- test_draftattn.py	PASS
+-- test_acceptb.py	PASS
+-- test_rowsplit.py	PASS
+-- test_draftvec.py	PASS
+
+## Shared forward offline (shared_cost.sh)
+== 084
+RESULT mode=seq B=4 R=3 ctx=1024: 44.62 ms/cycle (p25 44.32, p75 44.85; 11.16 per request)
+RESULT mode=shared B=4 R=3 ctx=1024: 29.54 ms/cycle (p25 29.35, p75 29.79; 7.38 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=seq B=4 R=2 ctx=1024: 39.43 ms/cycle (p25 39.22, p75 39.81; 9.86 per request)
+RESULT mode=shared B=4 R=2 ctx=1024: 23.18 ms/cycle (p25 22.97, p75 23.43; 5.79 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+== 085
+RESULT mode=seq B=4 R=3 ctx=1024: 44.51 ms/cycle (p25 44.25, p75 44.82; 11.13 per request)
+RESULT mode=shared B=4 R=3 ctx=1024: 29.55 ms/cycle (p25 29.37, p75 29.71; 7.39 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+RESULT mode=seq B=4 R=2 ctx=1024: 39.31 ms/cycle (p25 39.08, p75 39.63; 9.83 per request)
+RESULT mode=shared B=4 R=2 ctx=1024: 23.22 ms/cycle (p25 22.97, p75 23.44; 5.80 per request)
+  sharedfwd visits: {'forwards': 66, 'sliding': 2600, 'full': 528, 'per_request': 40, 'post_per_request': 0}
+
+## Side server A/B, this tree on 0.8.4 vs 0.8.5, 2 rounds interleaved (ab.sh)
+##### v84-r1 start 17:05:51
+p85-v84-r1-chat        code       0     62   1024    0.15    412.3   214.7     21.3
+p85-v84-r1-chat        code       1     62   1024   0.095    653.9   204.7     21.0
+p85-v84-r1-chat        prose      0     49   1024    0.12    406.9   178.1     20.9
+p85-v84-r1-chat        prose      1     49   1024   0.097    504.9   175.3     20.9
+p85-v84-r1-chat        explain    0     54   1024   0.125    432.8   186.7     18.6
+p85-v84-r1-chat        explain    1     54   1024   0.097    554.8   172.6     18.6
+p85-v84-r1-chat        longctx    0  11027   1024   2.848   3872.0   177.2     27.2
+p85-v84-r1-chat        longctx    1  11027   1024   0.239  46196.1   165.7     19.9
+p85-v84-r1-edit        edit       0   1699   4096   0.487   3488.3   207.2     21.1
+p85-v84-r1 n=1 round 0: wall 5.3 s, aggregate 194.8 tok/s, distinct-4 1.00
+p85-v84-r1 n=2 round 0: wall 8.3 s, aggregate 246.3 tok/s, distinct-4 0.99
+p85-v84-r1 n=4 round 0: wall 16.9 s, aggregate 241.9 tok/s, distinct-4 0.99
+p85-v84-r1 n=8 round 0: wall 21.9 s, aggregate 373.7 tok/s, distinct-4 0.98
+p85-v84-r1 n=16 round 0: wall 29.6 s, aggregate 554.4 tok/s, distinct-4 0.97
+p85-v84-r1 n=32 round 0: wall 46.7 s, aggregate 702.4 tok/s, distinct-4 0.97
+##### v84-r1 end 17:09:18 errors 0 AGX 26455
+##### v85-r1 start 17:09:27
+p85-v85-r1-chat        code       0     62   1024   0.143    432.8   216.7     18.7
+p85-v85-r1-chat        code       1     62   1024   0.097    642.4   202.5     18.4
+p85-v85-r1-chat        prose      0     49   1024    0.12    408.2   174.8     18.8
+p85-v85-r1-chat        prose      1     49   1024   0.097    506.4   180.2     18.3
+p85-v85-r1-chat        explain    0     54   1024   0.125    432.3   183.1     18.2
+p85-v85-r1-chat        explain    1     54   1024   0.095    567.4   182.2     19.3
+p85-v85-r1-chat        longctx    0  11027   1024   2.637   4182.1   163.9     35.9
+p85-v85-r1-chat        longctx    1  11027   1024   0.238  46249.3   165.9     19.6
+p85-v85-r1-edit        edit       0   1699   4096   0.452   3761.3   232.5     19.9
+p85-v85-r1 n=1 round 0: wall 5.0 s, aggregate 204.7 tok/s, distinct-4 1.00
+p85-v85-r1 n=2 round 0: wall 9.3 s, aggregate 220.0 tok/s, distinct-4 0.99
+p85-v85-r1 n=4 round 0: wall 16.7 s, aggregate 245.1 tok/s, distinct-4 0.98
+p85-v85-r1 n=8 round 0: wall 19.5 s, aggregate 419.4 tok/s, distinct-4 0.98
+p85-v85-r1 n=16 round 0: wall 26.6 s, aggregate 615.2 tok/s, distinct-4 0.97
+p85-v85-r1 n=32 round 0: wall 43.7 s, aggregate 750.4 tok/s, distinct-4 0.97
+##### v85-r1 end 17:12:44 errors 0 AGX 26492
+##### v85-r2 start 17:12:53
+p85-v85-r2-chat        code       0     62   1024   0.143    432.5   205.1     18.5
+p85-v85-r2-chat        code       1     62   1024   0.096    644.6   203.0     19.2
+p85-v85-r2-chat        prose      0     49   1024   0.122    400.4   183.5     18.1
+p85-v85-r2-chat        prose      1     49   1024   0.096    510.2   170.0     18.3
+p85-v85-r2-chat        explain    0     54   1024   0.124    436.8   175.1     18.2
+p85-v85-r2-chat        explain    1     54   1024   0.096    565.2   168.7     18.3
+p85-v85-r2-chat        longctx    0  11027   1024   2.642   4174.1   165.2     36.2
+p85-v85-r2-chat        longctx    1  11027   1024   0.303  36366.9   169.9     19.7
+p85-v85-r2-edit        edit       0   1699   4096   0.454   3740.3   220.6     20.0
+p85-v85-r2 n=1 round 0: wall 5.3 s, aggregate 192.5 tok/s, distinct-4 1.00
+p85-v85-r2 n=2 round 0: wall 9.1 s, aggregate 224.8 tok/s, distinct-4 0.99
+p85-v85-r2 n=4 round 0: wall 17.0 s, aggregate 241.5 tok/s, distinct-4 0.99
+p85-v85-r2 n=8 round 0: wall 19.7 s, aggregate 416.4 tok/s, distinct-4 0.99
+p85-v85-r2 n=16 round 0: wall 26.6 s, aggregate 614.9 tok/s, distinct-4 0.98
+p85-v85-r2 n=32 round 0: wall 44.4 s, aggregate 738.3 tok/s, distinct-4 0.96
+##### v85-r2 end 17:16:12 errors 0 AGX 26378
+##### v84-r2 start 17:16:20
+p85-v84-r2-chat        code       0     62   1024   0.145    427.9   200.6     18.1
+p85-v84-r2-chat        code       1     62   1024   0.098    631.9   195.2     18.5
+p85-v84-r2-chat        prose      0     49   1024   0.122    400.7   179.1     18.1
+p85-v84-r2-chat        prose      1     49   1024   0.098    501.8   185.6     18.3
+p85-v84-r2-chat        explain    0     54   1024   0.126    428.7   183.6     18.3
+p85-v84-r2-chat        explain    1     54   1024   0.097    557.0   172.0     18.4
+p85-v84-r2-chat        longctx    0  11027   1024   2.831   3894.8   170.0     27.8
+p85-v84-r2-chat        longctx    1  11027   1024   0.236  46742.7   163.0     19.8
+p85-v84-r2-edit        edit       0   1699   4096   0.478   3551.7   255.7     21.0
+p85-v84-r2 n=1 round 0: wall 5.4 s, aggregate 191.1 tok/s, distinct-4 1.00
+p85-v84-r2 n=2 round 0: wall 8.7 s, aggregate 234.9 tok/s, distinct-4 1.00
+p85-v84-r2 n=4 round 0: wall 17.1 s, aggregate 239.2 tok/s, distinct-4 0.99
+p85-v84-r2 n=8 round 0: wall 22.1 s, aggregate 370.9 tok/s, distinct-4 0.98
+p85-v84-r2 n=16 round 0: wall 29.1 s, aggregate 562.7 tok/s, distinct-4 0.92
+p85-v84-r2 n=32 round 0: wall 46.0 s, aggregate 712.7 tok/s, distinct-4 0.97
+##### v84-r2 end 17:19:44 errors 0 AGX 22785
+
+## 2 requests only, 6 rounds x 2 servers per arm (ab2.sh)
+p85b-v84-r1 n=2 round 0: wall 8.7 s, aggregate 236.0 tok/s
+p85b-v84-r1 n=2 round 1: wall 9.1 s, aggregate 224.1 tok/s
+p85b-v84-r1 n=2 round 2: wall 8.7 s, aggregate 235.9 tok/s
+p85b-v84-r1 n=2 round 3: wall 8.8 s, aggregate 233.3 tok/s
+p85b-v84-r1 n=2 round 4: wall 9.2 s, aggregate 222.7 tok/s
+p85b-v84-r1 n=2 round 5: wall 8.3 s, aggregate 246.9 tok/s
+##### v84-r1 errors 0
+p85b-v85-r1 n=2 round 0: wall 8.9 s, aggregate 229.9 tok/s
+p85b-v85-r1 n=2 round 1: wall 8.9 s, aggregate 231.1 tok/s
+p85b-v85-r1 n=2 round 2: wall 8.8 s, aggregate 234.0 tok/s
+p85b-v85-r1 n=2 round 3: wall 9.1 s, aggregate 224.4 tok/s
+p85b-v85-r1 n=2 round 4: wall 8.8 s, aggregate 232.1 tok/s
+p85b-v85-r1 n=2 round 5: wall 8.8 s, aggregate 231.7 tok/s
+##### v85-r1 errors 0
+p85b-v85-r2 n=2 round 0: wall 8.8 s, aggregate 231.5 tok/s
+p85b-v85-r2 n=2 round 1: wall 8.9 s, aggregate 229.5 tok/s
+p85b-v85-r2 n=2 round 2: wall 9.0 s, aggregate 226.3 tok/s
+p85b-v85-r2 n=2 round 3: wall 9.1 s, aggregate 226.2 tok/s
+p85b-v85-r2 n=2 round 4: wall 8.9 s, aggregate 230.4 tok/s
+p85b-v85-r2 n=2 round 5: wall 9.1 s, aggregate 224.8 tok/s
+##### v85-r2 errors 0
+p85b-v84-r2 n=2 round 0: wall 8.5 s, aggregate 241.4 tok/s
+p85b-v84-r2 n=2 round 1: wall 8.9 s, aggregate 231.3 tok/s
+p85b-v84-r2 n=2 round 2: wall 8.8 s, aggregate 233.7 tok/s
+p85b-v84-r2 n=2 round 3: wall 8.7 s, aggregate 235.1 tok/s
+p85b-v84-r2 n=2 round 4: wall 8.9 s, aggregate 230.0 tok/s
+p85b-v84-r2 n=2 round 5: wall 8.6 s, aggregate 237.2 tok/s
+##### v84-r2 errors 0

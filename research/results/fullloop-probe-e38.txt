@@ -1,0 +1,14 @@
+== rows 3
+r1 live:  11.32 ms/block (sync, median)
+r1 skipmix:  11.26 ms/block (sync, median)
+r2 live:  11.26 ms/block (sync, median)
+r2 skipmix:  11.27 ms/block (sync, median)
+r3 live:  11.26 ms/block (sync, median)
+r3 skipmix:  11.24 ms/block (sync, median)
+== rows 4
+r1 live:  12.56 ms/block (sync, median)
+r1 skipmix:  12.55 ms/block (sync, median)
+r2 live:  12.55 ms/block (sync, median)
+r2 skipmix:  12.54 ms/block (sync, median)
+r3 live:  12.54 ms/block (sync, median)
+r3 skipmix:  12.54 ms/block (sync, median)

@@ -1,0 +1,3 @@
+inkling-kernels: DSpark proposal input uses 4 rows (trained 8); ring capacity 1031
+inkling-kernels: DSpark proposal input uses 3 rows (trained 7); ring capacity 1031
+PASS: short input, trained ring, six fallback cases

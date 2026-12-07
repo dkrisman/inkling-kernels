@@ -1,0 +1,12 @@
+=== 3 rows: kernel (dup, warm; cold) vs its empty grid (alt)
+calls per block: {'k1g': 48, 'k2e': 48, 'projA2': 39}
+base 11.67 ms/block synced, 11.25 pipelined (median of rounds)
+k1g      calls  48  dep +0.27  dup-dep +2.13 ms/block  ->   44.3 us/call   cold   57.5 us/call   alt    3.2 us/call
+k2e      calls  48  dep +0.28  dup-dep +1.24 ms/block  ->   25.8 us/call   cold   39.7 us/call   alt    0.0 us/call
+projA2   calls  39  dep +0.37  dup-dep +0.84 ms/block  ->   21.6 us/call   cold   31.1 us/call   alt    2.9 us/call
+=== 4 rows: kernel (dup, warm; cold) vs its empty grid (alt)
+calls per block: {'k1g': 48, 'k2e': 48, 'projA2': 39}
+base 13.19 ms/block synced, 13.05 pipelined (median of rounds)
+k1g      calls  48  dep +0.31  dup-dep +2.80 ms/block  ->   58.4 us/call   cold   68.8 us/call   alt    1.4 us/call
+k2e      calls  48  dep +0.19  dup-dep +1.84 ms/block  ->   38.2 us/call   cold   54.0 us/call   alt    1.1 us/call
+projA2   calls  39  dep +0.39  dup-dep +0.99 ms/block  ->   25.4 us/call   cold   30.5 us/call   alt    0.6 us/call

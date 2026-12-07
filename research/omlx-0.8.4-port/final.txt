@@ -1,0 +1,79 @@
+[gpulock] lead: GPU acquired after 0m00s
+##### A. multilingual teacher-forced logits, kernels vs stock of the same oMLX (256 steps)
+zh | 0.8.3 prod: top-1 agree 95.3%, KL mean 9.47e-03 max 3.48e-01 | 0.8.4 port: top-1 agree 94.9%, KL mean 1.29e-02 max 5.29e-01
+ja | 0.8.3 prod: top-1 agree 96.9%, KL mean 5.50e-03 max 2.07e-01 | 0.8.4 port: top-1 agree 96.5%, KL mean 4.91e-03 max 7.19e-02
+ko | 0.8.3 prod: top-1 agree 95.3%, KL mean 6.05e-03 max 3.81e-01 | 0.8.4 port: top-1 agree 96.1%, KL mean 2.51e-02 max 4.69e+00
+es | 0.8.3 prod: top-1 agree 98.0%, KL mean 1.49e-02 max 2.71e+00 | 0.8.4 port: top-1 agree 97.6%, KL mean 6.95e-03 max 5.77e-01
+de | 0.8.3 prod: top-1 agree 96.8%, KL mean 2.05e-02 max 2.69e+00 | 0.8.4 port: top-1 agree 96.0%, KL mean 2.16e-02 max 1.77e+00
+ru | 0.8.3 prod: top-1 agree 98.8%, KL mean 4.33e-03 max 9.35e-02 | 0.8.4 port: top-1 agree 97.7%, KL mean 5.42e-03 max 1.58e-01
+ar | 0.8.3 prod: top-1 agree 96.5%, KL mean 2.01e-02 max 2.43e+00 | 0.8.4 port: top-1 agree 95.7%, KL mean 8.14e-03 max 2.14e-01
+hi | 0.8.3 prod: top-1 agree 96.9%, KL mean 4.45e-03 max 9.48e-02 | 0.8.4 port: top-1 agree 97.7%, KL mean 2.12e-02 max 3.66e+00
+en | 0.8.3 prod: top-1 agree 98.8%, KL mean 3.42e-02 max 2.35e+00 | 0.8.4 port: top-1 agree 96.1%, KL mean 2.99e-02 max 1.19e+00
+##### B. port side server: join, greedy isolation, concurrency, short request
+p84 short round 0: A chunks/s before 9, overlap 13, after nan; A max gap after join 0.16 s; B TTFT 0.33 s, B chunks/s 12; A done 10.6 s, B done 9.4 s; distinct-4 A 1.00 B 1.00
+p84 long round 0: A chunks/s before 9, overlap 9, after nan; A max gap after join 0.56 s; B TTFT 3.26 s, B chunks/s 11; A done 12.5 s, B done 13.1 s; distinct-4 A 0.99 B 1.00
+p84 edit round 0: A chunks/s before 9, overlap 12, after nan; A max gap after join 0.51 s; B TTFT 0.78 s, B chunks/s 12; A done 10.3 s, B done 9.8 s; distinct-4 A 1.00 B 1.00
+p84 short round 1: A chunks/s before 9, overlap 13, after nan; A max gap after join 0.12 s; B TTFT 0.38 s, B chunks/s 12; A done 9.5 s, B done 8.7 s; distinct-4 A 1.00 B 0.99
+p84 long round 1: A chunks/s before 9, overlap 10, after nan; A max gap after join 0.52 s; B TTFT 2.81 s, B chunks/s 11; A done 12.3 s, B done 12.8 s; distinct-4 A 1.00 B 1.00
+p84 edit round 1: A chunks/s before 9, overlap 12, after nan; A max gap after join 0.51 s; B TTFT 0.79 s, B chunks/s 12; A done 10.2 s, B done 9.5 s; distinct-4 A 0.99 B 0.99
+p84 code: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 460 of 1419
+p84 prose: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 279 of 1583
+p84 explain: with 2 other request(s), starts 0.7 s apart: DIFFERS from character 541 of 1641
+p84: 0 of 15 concurrent outputs identical to the request alone (temperature 0, 400 tokens, stagger 0.7 s)
+p84final n=1 round 0: wall 5.0 s, aggregate 205.0 tok/s, per stream 205.7 tok/s, distinct-4 min 1.00
+p84final n=2 round 0: wall 11.6 s, aggregate 176.4 tok/s, per stream 93.2 tok/s, distinct-4 min 0.98
+p84final n=4 round 0: wall 23.2 s, aggregate 176.8 tok/s, per stream 46.7 tok/s, distinct-4 min 0.98
+p84final n=1 round 1: wall 5.9 s, aggregate 174.1 tok/s, per stream 174.7 tok/s, distinct-4 min 0.99
+p84final n=2 round 1: wall 12.7 s, aggregate 161.1 tok/s, per stream 83.7 tok/s, distinct-4 min 0.99
+p84final n=4 round 1: wall 24.0 s, aggregate 170.9 tok/s, per stream 45.5 tok/s, distinct-4 min 0.99
+p84 short request alone: 0.82 s (24 tokens)
+p84 long=2 round 0: short request done in 0.50 s (24 tokens); long requests done at 10.6, 12.0 s, 170 tok/s aggregate, per stream 92
+p84 long=2 round 1: short request done in 0.50 s (24 tokens); long requests done at 13.0, 12.0 s, 157 tok/s aggregate, per stream 83
+##### C. full benchmark
+p84f-t4 code 0 199.3
+p84f-t4 code 1 195.4
+p84f-t4 code 2 209.2
+p84f-t4 code 3 198.7
+p84f-t4 prose 0 187.7
+p84f-t4 prose 1 179.0
+p84f-t4 prose 2 179.1
+p84f-t4 prose 3 173.8
+p84f-t4 explain 0 176.3
+p84f-t4 explain 1 180.0
+p84f-t4 explain 2 180.2
+p84f-t4 explain 3 181.5
+p84f-t4 longctx 0 162.8
+p84f-t4 longctx 1 155.2
+p84f-t4 longctx 2 159.5
+p84f-t4 longctx 3 161.8
+p84f-edit edit 0 223.6
+p84f-edit edit 1 196.8
+p84f-edit edit 2 199.2
+p84f-edit edit 3 237.6
+p84f-codesuite code 0 216.4
+p84f-codesuite code 1 199.5
+p84f-codesuite code_ts 0 202.1
+p84f-codesuite code_ts 1 218.5
+p84f-codesuite code_rust 0 204.9
+p84f-codesuite code_rust 1 205.8
+p84f-codesuite code_sql 0 189.2
+p84f-codesuite code_sql 1 209.2
+p84f-codesuite code_sh 0 210.9
+p84f-codesuite code_sh 1 205.0
+p84f-codesuite code_go 0 206.8
+p84f-codesuite code_go 1 201.4
+p84f-codesuite code_fix 0 235.8
+p84f-codesuite code_fix 1 238.6
+p84f-codesuite code_refactor 0 187.2
+p84f-codesuite code_refactor 1 213.5
+p84f-greedy code 0 189.2
+p84f-greedy code 1 187.5
+p84f-greedy prose 0 173.5
+p84f-greedy prose 1 174.5
+p84f-greedy explain 0 173.3
+p84f-greedy explain 1 172.2
+p84f-greedy longctx 0 162.0
+p84f-greedy longctx 1 160.8
+port/final.sh: line 27: 66092 Terminated: 15          env OMLX_BIN=$O4 SIDE_REPO=$R OMLX_BASE=$B4 nohup $R/tools/side.sh "$LIVE_KERNELS" > $S/side-final.log 2>&1  (wd: ~/src/inkling-research/port-084)
+server errors: 0; AGXResource AGXResource = 8543
+[gpulock] lead: GPU released after 14m55s

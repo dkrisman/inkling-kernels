@@ -1,0 +1,12 @@
+# E98 live: production with INKLING_NATIVE_PREDRAFT=1 (restart 5 Dec 23:43), chat_bench 4 prompts x 2 runs against :8000
+e98-prod               code       0     62   1024   0.043   1454.4   201.5     20.1
+e98-prod               code       1     62   1024    0.04   1544.5   204.6     20.2
+e98-prod               prose      0     49   1024   0.047   1035.5   185.2     20.3
+e98-prod               prose      1     49   1024   0.037   1315.1   182.3     20.9
+e98-prod               explain    0     54   1024   0.048   1130.4   180.7     20.5
+e98-prod               explain    1     54   1024    0.04   1346.8   180.0     20.3
+e98-prod               longctx    0  11027   1024   0.124  88761.9   172.5     22.0
+e98-prod               longctx    1  11027   1024   0.123  89805.2   168.2     21.7
+# mean TG: code 203.1, prose 183.8, explain 180.4, longctx 170.4 -> 184.4 (E95 live check: 182.4)
+# hook lines: native predraft installed; no bpredraft line; ragged write, batch attention steps aside, expert pad; 0 tracebacks
+# concurrency not run on :8000 (concurrency_bench.py refuses production); batched numbers: nativepre-e98.txt

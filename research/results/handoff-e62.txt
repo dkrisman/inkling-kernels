@@ -1,0 +1,51 @@
+# E62: hand-off to oMLX's batched MTP at INKLING_CONC_BATCH=N requests (side servers, cap 32 in the copies, 2026-12-03)
+## batch-1: hook with the conc module off (oMLX batched MTP + this repo's other modules)
+##### noconc: OMLX_BASE=~/src/inkling-research/side-bases/levels32-noconc-20261203-165955 INKLING_CONC= INKLING_CONC_SHARED=0
+noconc n=4 round 0: wall 22.1 s, aggregate 185.5 tok/s, per stream 48.3 tok/s, distinct-4 min 0.99
+noconc n=16 round 0: wall 58.0 s, aggregate 282.5 tok/s, per stream 19.1 tok/s, distinct-4 min 0.98
+noconc n=32 round 0: wall 77.1 s, aggregate 424.8 tok/s, per stream 14.8 tok/s, distinct-4 min 0.95
+noconc n=4 round 1: wall 23.5 s, aggregate 174.6 tok/s, per stream 46.0 tok/s, distinct-4 min 0.99
+noconc n=16 round 1: wall 57.1 s, aggregate 286.8 tok/s, per stream 19.0 tok/s, distinct-4 min 0.97
+noconc n=32 round 1: wall 76.5 s, aggregate 428.2 tok/s, per stream 14.9 tok/s, distinct-4 min 0.96
+## handoff-smoke (threshold 12, 1 round)
+ho n=4 245.5, n=12 268.7, n=16 288.2 tok/s aggregate; tracebacks 0
+## handoff-1: thresholds 8 and 12
+##### ho8: OMLX_BASE=~/src/inkling-research/side-bases/levels32-ho8-20261203-170919 INKLING_CONC_BATCH=8
+ho8 n=6 round 0: wall 23.8 s, aggregate 258.2 tok/s, per stream 47.7 tok/s, distinct-4 min 0.97
+ho8 n=8 round 0: wall 33.4 s, aggregate 245.0 tok/s, per stream 31.9 tok/s, distinct-4 min 0.97
+ho8 n=10 round 0: wall 40.5 s, aggregate 252.7 tok/s, per stream 26.9 tok/s, distinct-4 min 0.96
+ho8 n=12 round 0: wall 45.9 s, aggregate 267.8 tok/s, per stream 23.7 tok/s, distinct-4 min 0.94
+ho8 n=16 round 0: wall 57.5 s, aggregate 285.1 tok/s, per stream 19.0 tok/s, distinct-4 min 0.98
+ho8 n=24 round 0: wall 62.8 s, aggregate 391.3 tok/s, per stream 17.8 tok/s, distinct-4 min 0.98
+ho8 n=32 round 0: wall 76.3 s, aggregate 429.5 tok/s, per stream 14.8 tok/s, distinct-4 min 0.94
+ho8 n=6 round 1: wall 23.5 s, aggregate 261.0 tok/s, per stream 46.3 tok/s, distinct-4 min 0.97
+ho8 n=8 round 1: wall 34.2 s, aggregate 239.4 tok/s, per stream 31.5 tok/s, distinct-4 min 0.98
+ho8 n=10 round 1: wall 40.4 s, aggregate 253.3 tok/s, per stream 26.6 tok/s, distinct-4 min 0.98
+ho8 n=12 round 1: wall 46.1 s, aggregate 266.7 tok/s, per stream 23.4 tok/s, distinct-4 min 0.95
+ho8 n=16 round 1: wall 56.9 s, aggregate 287.9 tok/s, per stream 19.0 tok/s, distinct-4 min 0.89
+ho8 n=24 round 1: wall 61.9 s, aggregate 396.9 tok/s, per stream 17.9 tok/s, distinct-4 min 0.97
+ho8 n=32 round 1: wall 77.1 s, aggregate 424.9 tok/s, per stream 14.7 tok/s, distinct-4 min 0.98
+##### ho12: OMLX_BASE=~/src/inkling-research/side-bases/levels32-ho12-20261203-170920 INKLING_CONC_BATCH=12
+ho12 n=6 round 0: wall 23.7 s, aggregate 259.6 tok/s, per stream 45.8 tok/s, distinct-4 min 0.95
+ho12 n=8 round 0: wall 30.7 s, aggregate 266.5 tok/s, per stream 35.4 tok/s, distinct-4 min 0.97
+ho12 n=10 round 0: wall 40.1 s, aggregate 255.5 tok/s, per stream 27.4 tok/s, distinct-4 min 0.98
+ho12 n=12 round 0: wall 46.9 s, aggregate 262.2 tok/s, per stream 23.1 tok/s, distinct-4 min 0.99
+ho12 n=16 round 0: wall 56.3 s, aggregate 291.0 tok/s, per stream 19.2 tok/s, distinct-4 min 0.96
+ho12 n=24 round 0: wall 62.7 s, aggregate 391.7 tok/s, per stream 17.8 tok/s, distinct-4 min 0.89
+ho12 n=32 round 0: wall 76.4 s, aggregate 428.7 tok/s, per stream 14.9 tok/s, distinct-4 min 0.96
+ho12 n=6 round 1: wall 23.9 s, aggregate 257.2 tok/s, per stream 47.6 tok/s, distinct-4 min 0.98
+ho12 n=8 round 1: wall 31.1 s, aggregate 263.6 tok/s, per stream 35.3 tok/s, distinct-4 min 0.96
+ho12 n=10 round 1: wall 40.3 s, aggregate 253.8 tok/s, per stream 27.0 tok/s, distinct-4 min 0.98
+ho12 n=12 round 1: wall 46.3 s, aggregate 265.4 tok/s, per stream 23.5 tok/s, distinct-4 min 0.98
+ho12 n=16 round 1: wall 57.4 s, aggregate 285.7 tok/s, per stream 18.9 tok/s, distinct-4 min 0.96
+ho12 n=24 round 1: wall 62.4 s, aggregate 394.1 tok/s, per stream 17.8 tok/s, distinct-4 min 0.98
+ho12 n=32 round 1: wall 76.3 s, aggregate 429.3 tok/s, per stream 14.8 tok/s, distinct-4 min 0.97
+== side-ho12.log: tracebacks 0
+conc: 13 requests: oMLX batched MTP (entered 3 times, left 2)
+== side-ho8.log: tracebacks 0
+conc: 12 requests: oMLX batched MTP (entered 100 times, left 99)
+
+[exited with code 0]
+## handoff-join: short_request_bench --long 14 (a 24-token request joins 14 long ones: 15 requests)
+ho12 short request alone 0.26 s; with 14 long: 2.38 / 1.64 s; aggregate 281 / 278 tok/s; tracebacks 0
+prod (E60 config) short request alone 0.26 s; with 14 long: 3.14 / 2.21 s; aggregate 247 / 251 tok/s; tracebacks 0

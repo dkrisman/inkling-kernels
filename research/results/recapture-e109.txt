@@ -1,0 +1,61 @@
+# E109 part 1: are the distillation captures still valid on oMLX 0.8.5? (6 Dec 2026; production's kernels and switches)
+# research/drafter-085/recapture.sh: stored tokens replayed, fresh taps and teacher top-64 log-probabilities.
+#
+# 0.8.4 captures (gen-long-084): the first 24 held-out long sequences replayed on 0.8.5 are bit-identical to their 0.8.4
+#   captures (taps, top ids, top log-probs: 24 of 24). Run stopped there; gen-long-084 and gen-code-084 need no redo.
+# 0.8.3 captures (gen, 385 held-out): replayed in full to gen-085h (38 min, 2 workers, 0 errors). Drift below; offline
+#   scores unchanged: Intuit 2.4138 -> 2.4135 tokens per cycle, E51 2.4431 -> 2.4425; no category moves by more than 0.003.
+
+## research/drafter-085/compare_caps.py gen-085h (0.8.5 vs 0.8.3; P = prompt positions, C = completion positions)
+~/src/inkling-research/distill/gen-085h: 385 sequences; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+chat          50    0.0088    0.0064    0.0348    0.0368    0.0450    0.0515    0.0714    0.0487       97.92%      0.0164
+code          70    0.0095    0.0062    0.0415    0.0415    0.0521    0.0698    0.0767    0.0596       98.34%      0.0137
+explain       89    0.0086    0.0065    0.0335    0.0342    0.0415    0.0517    0.0638    0.0463       98.18%      0.0147
+longctx       27    0.0080    0.0059    0.0945    0.0584    0.1420    0.1028    0.1578    0.0867       97.70%      0.0203
+math          49    0.0077    0.0056    0.0303    0.0361    0.0461    0.0635    0.0691    0.0512       98.92%      0.0096
+prose         10    0.0096    0.0068    0.0316    0.0349    0.0368    0.0491    0.0622    0.0466       97.94%      0.0160
+structured    90    0.0096    0.0064    0.0383    0.0442    0.0442    0.0731    0.0676    0.0609       98.55%      0.0124
+all          385    0.0089    0.0062    0.0401    0.0402    0.0520    0.0650    0.0752    0.0559       98.32%      0.0140
+
+## research/drafter-085/offline.sh (eval_accept.py, held-out, 64 anchors): 0.8.3 captures
+385 heldout sequences, 64 anchors each
+== ~/models-intuit/intuit-Inkling-2-Mini-dspark/mtp.safetensors
+   all         a1 0.6691  a2 0.5717  a3 0.5110  tokens/cycle (depth 3) 2.4138
+   chat        a1 0.6308  a2 0.5384  a3 0.4725  tokens/cycle (depth 3) 2.2693
+   code        a1 0.6943  a2 0.5930  a3 0.5337  tokens/cycle (depth 3) 2.4921
+   explain     a1 0.5448  a2 0.4406  a3 0.3879  tokens/cycle (depth 3) 2.0214
+   longctx     a1 0.6230  a2 0.5344  a3 0.4761  tokens/cycle (depth 3) 2.2652
+   math        a1 0.7791  a2 0.6927  a3 0.6418  tokens/cycle (depth 3) 2.8137
+   prose       a1 0.5822  a2 0.4428  a3 0.3826  tokens/cycle (depth 3) 2.0783
+   structured  a1 0.7575  a2 0.6628  a3 0.5901  tokens/cycle (depth 3) 2.6856
+== ~/models-intuit/Inkling-2-Mini-dspark-long-algr/long_trunk.safetensors
+   all         a1 0.6785  a2 0.5806  a3 0.5185  tokens/cycle (depth 3) 2.4431
+   chat        a1 0.6394  a2 0.5479  a3 0.4805  tokens/cycle (depth 3) 2.2992
+   code        a1 0.6996  a2 0.5986  a3 0.5361  tokens/cycle (depth 3) 2.5078
+   explain     a1 0.5590  a2 0.4547  a3 0.4006  tokens/cycle (depth 3) 2.0629
+   longctx     a1 0.6636  a2 0.5681  a3 0.4987  tokens/cycle (depth 3) 2.3817
+   math        a1 0.7802  a2 0.6942  a3 0.6444  tokens/cycle (depth 3) 2.8198
+   prose       a1 0.5894  a2 0.4544  a3 0.3933  tokens/cycle (depth 3) 2.1067
+   structured  a1 0.7611  a2 0.6654  a3 0.5937  tokens/cycle (depth 3) 2.6996
+
+## the same sequences re-captured on 0.8.5
+385 heldout sequences, 64 anchors each
+== ~/models-intuit/intuit-Inkling-2-Mini-dspark/mtp.safetensors
+   all         a1 0.6689  a2 0.5715  a3 0.5111  tokens/cycle (depth 3) 2.4135
+   chat        a1 0.6308  a2 0.5384  a3 0.4724  tokens/cycle (depth 3) 2.2700
+   code        a1 0.6938  a2 0.5930  a3 0.5337  tokens/cycle (depth 3) 2.4920
+   explain     a1 0.5441  a2 0.4407  a3 0.3881  tokens/cycle (depth 3) 2.0203
+   longctx     a1 0.6230  a2 0.5337  a3 0.4760  tokens/cycle (depth 3) 2.2649
+   math        a1 0.7794  a2 0.6924  a3 0.6424  tokens/cycle (depth 3) 2.8139
+   prose       a1 0.5801  a2 0.4434  a3 0.3836  tokens/cycle (depth 3) 2.0761
+   structured  a1 0.7576  a2 0.6623  a3 0.5899  tokens/cycle (depth 3) 2.6853
+== ~/models-intuit/Inkling-2-Mini-dspark-long-algr/long_trunk.safetensors
+   all         a1 0.6783  a2 0.5805  a3 0.5183  tokens/cycle (depth 3) 2.4425
+   chat        a1 0.6393  a2 0.5487  a3 0.4804  tokens/cycle (depth 3) 2.3000
+   code        a1 0.6991  a2 0.5986  a3 0.5357  tokens/cycle (depth 3) 2.5072
+   explain     a1 0.5583  a2 0.4547  a3 0.4007  tokens/cycle (depth 3) 2.0619
+   longctx     a1 0.6628  a2 0.5680  a3 0.4990  tokens/cycle (depth 3) 2.3788
+   math        a1 0.7808  a2 0.6937  a3 0.6445  tokens/cycle (depth 3) 2.8206
+   prose       a1 0.5883  a2 0.4545  a3 0.3951  tokens/cycle (depth 3) 2.1066
+   structured  a1 0.7612  a2 0.6646  a3 0.5931  tokens/cycle (depth 3) 2.6981

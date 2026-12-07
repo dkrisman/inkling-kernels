@@ -1,0 +1,24 @@
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_attnfuse.py
+non-identical logits: 0; non-finite: 115920
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_k1n.py
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_k2c.py
+unit: bit-identical
+120 verify rows: non-identical logits 0
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_depthgate.py 1024 30
+4 rows narrowed to 2 vs a 2-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+4 rows narrowed to 3 vs a 3-row verify: 158 of 158 arrays bit-identical (30 blocks at 1024 context, gate after visit 2, then 8 decode steps)
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_head2.py 30
+2 rows: PASS  rescored values differing from the live head 0 of 436786, other values differing from the screen 0; values differing with 8/16
+certificate at 256 exact tokens: PASS  270 rows in 90 blocks; rows where top-p keeps a token off the exact logit 11, of them not flagged 0; 
+certificate at 1024 exact tokens: PASS  270 rows in 90 blocks; rows where top-p keeps a token off the exact logit 1, of them not flagged 0; 
+certificate at 4096 exact tokens: PASS  270 rows in 90 blocks; rows where top-p keeps a token off the exact logit 0, of them not flagged 0; 
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_batch.py
+4 sequences x 9 positions, batched vs alone: worst KL 3.76e-02, median KL 1.22e-03, top-1 agree 35/36
+PASS
+=== ~/src/inkling-research/omlx-084-env/bin/python -I test_env.py  INKLING_ATTNFUSE_EPI2_SP=0 INKLING_MOE_K1G_V2=0 INKLING_MOE_K2E_
+[] vs [INKLING_ATTNFUSE_EPI2_SP=0 INKLING_MOE_K1G_V2=0 INKLING_MOE_K2E_V3=0]: 30 rows, non-identical 0, KL mean 0.00e+00, top-1 agree 100.0%

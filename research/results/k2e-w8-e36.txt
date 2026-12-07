@@ -1,0 +1,19 @@
+r1 live:  11.33 ms/block (sync, median)
+r1 w8:  12.39 ms/block (sync, median)
+r2 live:  11.26 ms/block (sync, median)
+r2 w8:  12.40 ms/block (sync, median)
+r3 live:  11.30 ms/block (sync, median)
+r3 w8:  12.43 ms/block (sync, median)
+===4
+r1 live:  12.64 ms/block (sync, median)
+r1 w8:  13.64 ms/block (sync, median)
+r2 live:  12.66 ms/block (sync, median)
+r2 w8:  13.65 ms/block (sync, median)
+r3 live:  12.67 ms/block (sync, median)
+r3 w8:  13.65 ms/block (sync, median)
+===2
+r1 live:  10.01 ms/block (sync, median)
+r1 w8:  10.83 ms/block (sync, median)
+r2 live:  9.96 ms/block (sync, median)
+r2 w8:  10.84 ms/block (sync, median)
+AGXResource = 4769

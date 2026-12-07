@@ -1,0 +1,14 @@
+r0 stock 13.14|12.80  screen 12.93|12.61  thr:4096 12.96|12.61  two:4096 13.04|12.67
+r1 stock 13.14|12.80  screen 12.94|12.61  thr:4096 12.96|12.62  two:4096 13.02|12.67
+r2 stock 13.12|12.81  screen 12.93|12.61  thr:4096 12.96|12.63  two:4096 13.01|12.68
+r3 stock 13.14|12.80  screen 12.96|12.61  thr:4096 12.95|12.62  two:4096 13.03|12.68
+r4 stock 13.15|12.81  screen 12.94|12.61  thr:4096 12.94|12.62  two:4096 13.01|12.68
+r5 stock 13.16|12.81  screen 12.93|12.60  thr:4096 12.96|12.62  two:4096 13.02|12.68
+r6 stock 13.14|12.80  screen 12.93|12.61  thr:4096 12.96|12.61  two:4096 13.03|12.67
+r7 stock 13.15|12.81  screen 12.95|12.60  thr:4096 12.94|12.62  two:4096 13.01|12.67
+
+4 rows, context 1024 to 1232 in every segment, 8 rounds x 100 blocks; ms per block, synced | pipelined
+stock       13.14 |  12.80    against stock:      +0 ±0 us |      +0 ±0 us
+screen      12.94 |  12.61    against stock:    -202 ±5 us |    -197 ±2 us
+thr:4096    12.95 |  12.62    against stock:    -188 ±7 us |    -186 ±2 us
+two:4096    13.02 |  12.67    against stock:    -120 ±5 us |    -130 ±1 us

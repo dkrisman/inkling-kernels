@@ -1,0 +1,424 @@
+"""Opt-in (INKLING_PROBE=1): split oMLX's MTP verify cycle into GPU-synchronized parts.
+
+Wraps the verify forward (_call_backbone_captured) and the drafter (_chain_next_drafts) in
+mx.synchronize() pairs, so each part's time includes its GPU work. The syncs remove overlap
+between the parts, so the sum is an upper bound on the unprobed cycle. Logs means every 400
+verify forwards. Diagnostics only: never enable in the production server.
+"""
+import logging
+import time
+
+log = logging.getLogger("inkling_kernels")
+
+
+def activate_light() -> None:
+    """INKLING_PROBE=2: no extra syncs inside the forward. Per cycle: host build (call ->
+    return), GPU wait (return -> logits ready; the generator syncs right after anyway), and
+    host time from logits ready to the next verify call (acceptance, rollback, drafting,
+    emission)."""
+    import mlx.core as mx
+    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+
+    import os
+    prof_path = os.environ.get("INKLING_PROBE_PROFILE")   # cProfile of the post-sync window
+    prof = None
+    if prof_path:
+        import cProfile
+        prof = cProfile.Profile()
+    acc = {"build": 0.0, "wait": 0.0, "post": 0.0, "n": 0, "np": 0}
+    last = {"ready": None}
+    orig_bb = bg._call_backbone_captured
+
+    def bb(*a, **k):
+        if prof is not None:
+            prof.disable()
+        t0 = time.perf_counter()
+        if last["ready"] is not None and t0 - last["ready"] < 0.5:
+            acc["post"] += t0 - last["ready"]
+            acc["np"] += 1
+        res = orig_bb(*a, **k)
+        t1 = time.perf_counter()
+        mx.eval(res[0])
+        t2 = time.perf_counter()
+        last["ready"] = t2
+        if prof is not None:
+            if acc["n"] in (1000, 2000, 3000):
+                prof.dump_stats(prof_path)
+            prof.enable()
+        acc["build"] += t1 - t0
+        acc["wait"] += t2 - t1
+        acc["n"] += 1
+        if acc["n"] % 400 == 0:
+            n, np_ = acc["n"], max(acc["np"], 1)
+            log.warning("inkling-kernels probe2: build %.2f ms, gpu wait %.2f ms, post-sync host %.2f ms per cycle over %d",
+                        1e3 * acc["build"] / n, 1e3 * acc["wait"] / n, 1e3 * acc["post"] / np_, n)
+        return res
+
+    bg._call_backbone_captured = bb
+    log.warning("inkling-kernels: light cycle probe active")
+
+
+def activate_timeline() -> None:
+    """INKLING_PROBE=3: host timeline of a stochastic MTP cycle, no extra syncs.
+
+    sync   = _settled_verify entry (result.tolist() of the verify just returned)
+    cycle  = _run_verify_cycle_chain entry/exit, verify = _call_backbone_captured entry/exit.
+    Logs per cycle: settle+finish (sync -> cycle exit), outside (cycle exit -> next cycle entry:
+    scheduler, detokenize, stream), setup (cycle entry -> verify call), build (verify call),
+    pre-sync (verify return -> sync: acceptance graph, predraft build, GPU wait), and sync->sync.
+    INKLING_PROBE_DELAY_US adds a busy wait right after the sync (slack test).
+    INKLING_PROBE_PROFILE=file profiles the sync -> next verify call window."""
+    import os
+
+    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+
+    delay = float(os.environ.get("INKLING_PROBE_DELAY_US", "0")) * 1e-6
+    prof_path = os.environ.get("INKLING_PROBE_PROFILE")
+    prof = None
+    if prof_path:
+        import cProfile
+        prof = cProfile.Profile()
+    keys = ("post", "outside", "setup", "build", "presync", "s2s", "rollback")
+    acc = {k: 0.0 for k in keys}
+    cnt = {k: 0 for k in keys}
+    t = {"sync": None, "cyc_out": None, "cyc_in": None, "bb_out": None, "n": 0}
+
+    def add(k, v):
+        if v is not None and 0 <= v < 0.25:
+            acc[k] += v
+            cnt[k] += 1
+
+    orig_settle = bg._settled_verify
+
+    def settle(*a, **k):
+        now = time.perf_counter()
+        if t["sync"] is not None:
+            add("s2s", now - t["sync"])
+        if t["bb_out"] is not None:
+            add("presync", now - t["bb_out"])
+        t["sync"] = now
+        if delay:
+            end = now + delay
+            while time.perf_counter() < end:
+                pass
+        if prof is not None:
+            prof.enable()
+        return orig_settle(*a, **k)
+
+    orig_cycle = bg._run_verify_cycle_chain
+
+    def cycle(*a, **k):
+        now = time.perf_counter()
+        if t["cyc_out"] is not None:
+            add("outside", now - t["cyc_out"])
+        t["cyc_in"] = now
+        try:
+            return orig_cycle(*a, **k)
+        finally:
+            out = time.perf_counter()
+            if t["sync"] is not None:
+                add("post", out - t["sync"])
+            t["cyc_out"] = out
+
+    orig_bb = bg._call_backbone_captured
+
+    def bb(*a, **k):
+        now = time.perf_counter()
+        if prof is not None:
+            prof.disable()
+        if t["cyc_in"] is not None:
+            add("setup", now - t["cyc_in"])
+        res = orig_bb(*a, **k)
+        t["bb_out"] = time.perf_counter()
+        add("build", t["bb_out"] - now)
+        t["n"] += 1
+        if prof is not None and t["n"] in (1500, 3000):
+            prof.dump_stats(prof_path)
+        if t["n"] % 500 == 0:
+            log.warning("inkling-kernels probe3: " + ", ".join(
+                f"{k} {1e3 * acc[k] / max(cnt[k], 1):.2f}" for k in keys) + f" ms over {t['n']}")
+        return res
+
+    from omlx.patches.inkling2 import model as M
+
+    orig_rb = M.Model.mtp_partial_rollback
+
+    def rb(self, cache, accepted, num_drafts):
+        t0 = time.perf_counter()
+        try:
+            return orig_rb(self, cache, accepted, num_drafts)
+        finally:
+            # oMLX's batched MTP passes one accepted count per row
+            acc = accepted if isinstance(accepted, (list, tuple)) else [accepted]
+            if any(int(num_drafts) > int(a) for a in acc):
+                add("rollback", time.perf_counter() - t0)
+
+    M.Model.mtp_partial_rollback = rb
+    bg._settled_verify = settle
+    bg._run_verify_cycle_chain = cycle
+    bg._call_backbone_captured = bb
+    log.warning("inkling-kernels: timeline probe active (delay %.0f us)", delay * 1e6)
+
+
+def activate_gc() -> None:
+    """INKLING_PROBE_GC=1: log Python GC pauses per generation (count, mean, max) every 200 collections."""
+    import gc
+
+    st = {"t": 0.0, "n": [0, 0, 0], "sum": [0.0] * 3, "max": [0.0] * 3, "tot": 0}
+
+    def cb(phase, info):
+        if phase == "start":
+            st["t"] = time.perf_counter()
+            return
+        g = info["generation"]
+        d = time.perf_counter() - st["t"]
+        st["n"][g] += 1
+        st["sum"][g] += d
+        st["max"][g] = max(st["max"][g], d)
+        st["tot"] += 1
+        if st["tot"] % 200 == 0:
+            log.warning("inkling-kernels gc: " + ", ".join(
+                f"gen{i} n={st['n'][i]} mean {1e6 * st['sum'][i] / max(st['n'][i], 1):.0f}us "
+                f"max {1e6 * st['max'][i]:.0f}us" for i in range(3)) + f"; thresholds {gc.get_threshold()}")
+
+    gc.callbacks.append(cb)
+    log.warning("inkling-kernels: gc probe active")
+
+
+EVENTS = {1: "sync", 2: "cycle_in", 3: "cycle_out", 4: "verify_in", 5: "verify_out",
+          6: "predraft_in", 7: "predraft_out", 8: "chain_in", 9: "chain_out", 10: "rollback_in",
+          11: "rollback_out", 12: "async_eval_in", 13: "async_eval_out", 14: "gc_start", 15: "gc_stop",
+          16: "eval_in", 17: "eval_out"}
+
+
+def activate_events() -> None:
+    """INKLING_PROBE=4 with INKLING_PROBE_EVENTS=dir: raw host event log (CLOCK_UPTIME_RAW ns, the
+    clock Metal System Trace uses) and the calling thread's CPU time, no extra syncs, for aligning host work with a GPU trace.
+    Writes ev_<pid>_<n>.npz (codes, ns, plus a wall/uptime clock pair) every 4000 events."""
+    import gc
+    import os
+
+    import mlx.core as mx
+    import numpy as np
+    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+
+    out_dir = os.environ["INKLING_PROBE_EVENTS"]
+    os.makedirs(out_dir, exist_ok=True)
+    clk = time.CLOCK_UPTIME_RAW
+    now = time.clock_gettime_ns
+    cpu = time.thread_time_ns
+    buf_c, buf_t, buf_u = [], [], []
+    st = {"chunk": 0}
+
+    def ev(code):
+        buf_c.append(code)
+        buf_t.append(now(clk))
+        buf_u.append(cpu())
+        if len(buf_c) >= 4000:
+            np.savez(os.path.join(out_dir, f"ev_{os.getpid()}_{st['chunk']:04d}.npz"),
+                     code=np.array(buf_c, np.int8), t=np.array(buf_t, np.int64),
+                     cpu=np.array(buf_u, np.int64),
+                     wall=time.time_ns(), up=now(clk))
+            st["chunk"] += 1
+            buf_c.clear(), buf_t.clear(), buf_u.clear()
+
+    def wrap(obj, name, cin):
+        orig = getattr(obj, name)
+
+        def f(*a, **k):
+            ev(cin)
+            try:
+                return orig(*a, **k)
+            finally:
+                ev(cin + 1)
+
+        setattr(obj, name, f)
+
+    orig_settle = bg._settled_verify
+
+    def settle(*a, **k):
+        ev(1)
+        return orig_settle(*a, **k)
+
+    bg._settled_verify = settle
+    wrap(bg, "_run_verify_cycle_chain", 2)
+    wrap(bg, "_call_backbone_captured", 4)
+    wrap(bg, "_chain_next_drafts", 8)
+    wrap(mx, "async_eval", 12)
+    wrap(mx, "eval", 16)
+    try:
+        from omlx.speculative.dflash import drafter as dfl
+        wrap(dfl.DFlashDrafter, "predraft", 6)
+    except Exception as exc:
+        log.warning("inkling-kernels: predraft events unavailable: %r", exc)
+    from omlx.patches.inkling2 import model as M
+    wrap(M.Model, "mtp_partial_rollback", 10)
+    gc.callbacks.append(lambda phase, info: ev(14 if phase == "start" else 15))
+    log.warning("inkling-kernels: event probe active (%s)", out_dir)
+
+
+def activate_batched() -> None:
+    """INKLING_PROBE=5: synced phases of oMLX's batched MTP step with native predraft (nativepre, 0.8.5+), as
+    bpredraft's INKLING_PREDRAFT_PROF does for its own step. Per batch size, ms per step: forward (the
+    [B, depth + 1] verify), acceptance (to the acceptance graph's result), predraft (the next blocks drafted), settle +
+    row cycles (host read, per-request cycle code), rollback, adopt (adopt or redraft, to the step's end), and the gap
+    to the next step's forward. Every function is looked up at call time, so the probe sits on nativepre's rebuilt step.
+    The syncs remove overlap, so the sum bounds the unprobed step from above. Logged every 200 steps per batch size."""
+    import contextlib
+    import mlx.core as mx
+    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+    from omlx.patches.mlx_lm_mtp import fused_batch as fb
+    import conc
+
+    acc = {}
+    st = {"b": None, "t": None, "phase": None}
+
+    def mark(name):
+        mx.synchronize()
+        t = time.perf_counter()
+        b = st["b"]
+        if b is not None and st["t"] is not None:
+            d = acc.setdefault(b, {"steps": 0})
+            d[name] = d.get(name, 0.0) + (t - st["t"]) * 1000
+        st["t"] = t
+
+    orig_bb = bg._call_backbone_captured
+
+    def backbone(model, inputs, *a, **k):
+        batched = conc.BATCHED[0] and getattr(inputs, "ndim", 0) == 2 and inputs.shape[0] > 1
+        if not batched:
+            return orig_bb(model, inputs, *a, **k)
+        if st["phase"] == "adopted":
+            mark("gap to next step")
+        else:
+            mx.synchronize()
+        st["b"], st["t"], st["phase"] = int(inputs.shape[0]), time.perf_counter(), "forward"
+        out = orig_bb(model, inputs, *a, **k)
+        mx.eval([x for x in out[:2] if x is not None])
+        mark("forward")
+        return out
+
+    bg._call_backbone_captured = backbone
+    orig_pre = fb._predraft_rows
+
+    def predraft_rows(*a, **k):
+        if st["phase"] != "forward":
+            return orig_pre(*a, **k)
+        mx.eval(a[3])                       # host_arr: the acceptance packets
+        mark("acceptance")
+        out = orig_pre(*a, **k)
+        mark("predraft")
+        st["phase"] = "predrafted"
+        return out
+
+    fb._predraft_rows = predraft_rows
+    orig_trim = fb._ragged_trim_rows
+
+    @contextlib.contextmanager
+    def trim(*a, **k):
+        if st["phase"] not in ("forward", "predrafted"):
+            with orig_trim(*a, **k) as v:
+                yield v
+            return
+        mark("settle + row cycles")
+        with orig_trim(*a, **k) as v:
+            yield v
+        mark("rollback")
+        st["phase"] = "rolled back"
+
+    fb._ragged_trim_rows = trim
+    orig_clear = bg._clear_rollback
+
+    def clear(cache):
+        out = orig_clear(cache)
+        if st["phase"] == "rolled back":
+            mark("adopt")
+            st["phase"] = "adopted"
+            d = acc[st["b"]]
+            d["steps"] += 1
+            if d["steps"] % 200 == 0:
+                n = d["steps"]
+                parts = {k: v / n for k, v in d.items() if k != "steps"}
+                step = sum(v for k, v in parts.items() if k != "gap to next step")
+                log.warning("inkling-kernels: batched step probe: %d requests, %d steps; ms per step (synced): %s; "
+                            "step %.1f", st["b"], n, ", ".join(f"{k} {v:.1f}" for k, v in parts.items()), step)
+        return out
+
+    bg._clear_rollback = clear
+    log.warning("inkling-kernels: batched step probe on (INKLING_PROBE=5, synced phases)")
+
+
+def activate() -> None:
+    import mlx.core as mx
+    from omlx.patches.mlx_lm_mtp import batch_generator as bg
+
+    acc = {"verify": 0.0, "verify_build": 0.0, "draft": 0.0, "n": 0, "nd": 0}
+
+    def _arrays(res):
+        out = []
+        stack = [res]
+        while stack:
+            r = stack.pop()
+            if isinstance(r, mx.array):
+                out.append(r)
+            elif isinstance(r, (list, tuple)):
+                stack.extend(r)
+            elif hasattr(r, "__dict__") and not isinstance(r, type):
+                stack.extend(v for v in vars(r).values() if isinstance(v, (mx.array, list, tuple)))
+        return out
+
+    orig_bb = bg._call_backbone_captured
+
+    def bb(*a, **k):
+        mx.synchronize()
+        t0 = time.perf_counter()
+        res = orig_bb(*a, **k)
+        t1 = time.perf_counter()
+        mx.eval(_arrays(res))
+        mx.synchronize()
+        t2 = time.perf_counter()
+        acc["verify"] += t2 - t0
+        acc["verify_build"] += t1 - t0
+        acc["n"] += 1
+        if acc["n"] % 400 == 0:
+            n, nd = acc["n"], max(acc["nd"], 1)
+            log.warning("inkling-kernels probe: verify %.2f ms (graph build %.2f), draft %.2f ms per cycle over %d",
+                        1e3 * acc["verify"] / n, 1e3 * acc["verify_build"] / n, 1e3 * acc["draft"] / nd, n)
+        return res
+
+    orig_dr = bg._chain_next_drafts
+
+    def dr(gen_batch, state, *a, **k):
+        mx.synchronize()
+        t0 = time.perf_counter()
+        res = orig_dr(gen_batch, state, *a, **k)
+        mx.eval([x for x in (getattr(state, "drafts", None), getattr(state, "draft_lps", None)) if isinstance(x, mx.array)])
+        mx.synchronize()
+        acc["draft"] += time.perf_counter() - t0
+        acc["nd"] += 1
+        return res
+
+    bg._call_backbone_captured = bb
+    bg._chain_next_drafts = dr
+    try:   # DFlash/DSpark block drafter: queued before the cycle's host sync
+        from omlx.speculative.dflash import drafter as dfl
+        orig_pd = dfl.DFlashDrafter.predraft
+
+        def pd(self, *a, **k):
+            mx.synchronize()
+            t0 = time.perf_counter()
+            res = orig_pd(self, *a, **k)
+            t1 = time.perf_counter()
+            mx.synchronize()
+            acc["draft"] += time.perf_counter() - t0
+            acc["draft_build"] = acc.get("draft_build", 0.0) + (t1 - t0)
+            acc["nd"] += 1
+            if acc["nd"] % 400 == 0:
+                log.warning("inkling-kernels probe: predraft %.2f ms per cycle (host build %.2f)",
+                            1e3 * acc["draft"] / acc["nd"], 1e3 * acc["draft_build"] / acc["nd"])
+            return res
+
+        dfl.DFlashDrafter.predraft = pd
+    except Exception as exc:
+        log.warning("inkling-kernels: predraft probe unavailable: %r", exc)
+    log.warning("inkling-kernels: cycle probe active")

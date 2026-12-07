@@ -1,0 +1,12 @@
+rows 1 stock-0.8.3: sync: 21.55 ms/step (46.4 tok/s) = build 2.24 ms + eval/wait 19.34 ms  [ctx 1024, 200 steps]
+rows 1 stock-0.8.4: sync: 10.40 ms/step (96.2 tok/s) = build 7.59 ms + eval/wait 2.80 ms  [ctx 1024, 200 steps]
+rows 1 ours-0.8.3: sync: 8.56 ms/step (116.8 tok/s) = build 5.02 ms + eval/wait 3.52 ms  [ctx 1024, 200 steps]
+rows 1 ours-noloop-0.8.4: sync: 9.82 ms/step (101.8 tok/s) = build 5.87 ms + eval/wait 3.93 ms  [ctx 1024, 200 steps]
+rows 3 stock-0.8.3: 3-row blocks (oMLX verify wrapper): 26.08 ms/block (sync, median)
+rows 3 stock-0.8.4: 3-row blocks (oMLX verify wrapper): 14.10 ms/block (sync, median)
+rows 3 ours-0.8.3: 3-row blocks (oMLX verify wrapper): 11.14 ms/block (sync, median)
+rows 3 ours-noloop-0.8.4: 3-row blocks (oMLX verify wrapper): 12.80 ms/block (sync, median)
+rows 4 stock-0.8.3: 4-row blocks (oMLX verify wrapper): 28.63 ms/block (sync, median)
+rows 4 stock-0.8.4: 4-row blocks (oMLX verify wrapper): 15.79 ms/block (sync, median)
+rows 4 ours-0.8.3: 4-row blocks (oMLX verify wrapper): 12.38 ms/block (sync, median)
+rows 4 ours-noloop-0.8.4: 4-row blocks (oMLX verify wrapper): 14.07 ms/block (sync, median)

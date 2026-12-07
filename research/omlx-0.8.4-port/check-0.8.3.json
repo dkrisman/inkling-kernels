@@ -1,0 +1,303 @@
+{
+ "__version__": "0.8.3",
+ "omlx.patches.inkling2.model.Inkling2MoE.__call__": {
+  "owner": "ok",
+  "hash": "a8bc6a98ffbd",
+  "lines": 6
+ },
+ "omlx.patches.inkling2.kernels.banded_sink_attention": {
+  "owner": "ok",
+  "hash": "42d8ea752a1f",
+  "lines": 44
+ },
+ "omlx.patches.inkling2.model.AttnResQuery.__call__": {
+  "owner": "ok",
+  "hash": "5af6840a4ded",
+  "lines": 6
+ },
+ "omlx.patches.inkling2.model._mix_messages": {
+  "owner": "ok",
+  "hash": "cd9a1736aa46",
+  "lines": 22
+ },
+ "omlx.patches.inkling2.model.Inkling2Layer.__call__": {
+  "owner": "ok",
+  "hash": "5045b02e2186",
+  "lines": 53
+ },
+ "omlx.patches.inkling2.kernels.short_conv": {
+  "owner": "ok",
+  "hash": "870beef0bcfc",
+  "lines": 56
+ },
+ "omlx.patches.inkling2.kernels.dynamic_conv": {
+  "owner": "ok",
+  "hash": "ea5120618ef5",
+  "lines": 47
+ },
+ "omlx.patches.inkling2.model.Model.logits_from_hidden": {
+  "owner": "ok",
+  "hash": "5643fa9661e7",
+  "lines": 6
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._verify_stochastic": {
+  "owner": "ok",
+  "hash": "ddd3336b5267",
+  "lines": 14
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._settled_verify": {
+  "owner": "ok",
+  "hash": "797bfd777727",
+  "lines": 11
+ },
+ "omlx.patches.inkling2.kernels._decode_attention": {
+  "owner": "ok",
+  "hash": "b4d9488e99ea",
+  "lines": 17
+ },
+ "omlx.patches.inkling2.model.Inkling2Layer._post": {
+  "owner": "ok",
+  "hash": "e0f8dff979be",
+  "lines": 25
+ },
+ "omlx.custom_kernels.attention.fast.sdpa_decode": {
+  "owner": "ok",
+  "hash": "94724f033d79",
+  "lines": 27
+ },
+ "omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.propose": {
+  "owner": "ok",
+  "hash": "f341a5bf6524",
+  "lines": 43
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._context_copy_drafts": {
+  "owner": "ok",
+  "hash": "8af97e34ca7e",
+  "lines": 48
+ },
+ "omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.observe": {
+  "owner": "ok",
+  "hash": "ff39df749b98",
+  "lines": 11
+ },
+ "omlx.patches.mlx_lm_mtp.context_copy.ContextCopy.extend": {
+  "owner": "ok",
+  "hash": "40eaf69aa080",
+  "lines": 26
+ },
+ "omlx.speculative.dflash.selection.q_arrays": {
+  "owner": "ok",
+  "hash": "2c049ad2f02e",
+  "lines": 4
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_chain": {
+  "owner": "ok",
+  "hash": "ee5082d64965",
+  "lines": 431
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._call_backbone_captured": {
+  "owner": "ok",
+  "hash": "d403d78c7de5",
+  "lines": 19
+ },
+ "omlx.patches.inkling2.model.Model.mtp_partial_rollback": {
+  "owner": "ok",
+  "hash": "ac454f8fb329",
+  "lines": 22
+ },
+ "omlx.speculative.dflash.drafter.DFlashDrafter._proposal_count": {
+  "owner": "ok",
+  "hash": "af01ccc497bf",
+  "lines": 7
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._log_mtp_stats": {
+  "owner": "ok",
+  "hash": "9f521c77cbb3",
+  "lines": 60
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._is_greedy": {
+  "owner": "ok",
+  "hash": "99d4e90a5aa1",
+  "lines": 5
+ },
+ "omlx.speculative.dflash.drafter.DFlashDrafter.predraft": {
+  "owner": "ok",
+  "hash": "fcb4498d99db",
+  "lines": 39
+ },
+ "omlx.speculative.dflash.drafter.DFlashDrafter.draft": {
+  "owner": "ok",
+  "hash": "f7a2436e6ebc",
+  "lines": 47
+ },
+ "omlx.patches.inkling2.dspark.Inkling2DSparkModel._logits": {
+  "owner": "ok",
+  "hash": "e5846c6739a7",
+  "lines": 2
+ },
+ "omlx.speculative.dflash.selection.select_markov": {
+  "owner": "ok",
+  "hash": "9cd61459f2b7",
+  "lines": 32
+ },
+ "omlx.patches.inkling2.dspark.load_inkling2_dspark_model": {
+  "owner": "ok",
+  "hash": "73335f5a980e",
+  "lines": 16
+ },
+ "omlx.patches.inkling2.dspark.wrap_inkling2_dspark": {
+  "owner": "ok",
+  "hash": "9da937e3a0ba",
+  "lines": 24
+ },
+ "omlx.speculative.dflash.drafter.DFlashDrafter.bind_uid": {
+  "owner": "ok",
+  "hash": "1f9a28a4f69e",
+  "lines": 17
+ },
+ "omlx.speculative.dflash.drafter.DFlashDrafter._draft_batched": {
+  "owner": "ok",
+  "hash": "c447175dcf0d",
+  "lines": 303
+ },
+ "omlx.patches.inkling2.dspark.DRAFT_FILENAME": {
+  "owner": "ok",
+  "hash": "value:str"
+ },
+ "omlx.patches.inkling2.model.Inkling2TextModel.__call__": {
+  "owner": "ok",
+  "hash": "278790c6b3ec",
+  "lines": 42
+ },
+ "omlx.patches.inkling2.model.Inkling2Layer._pre": {
+  "owner": "ok",
+  "hash": "63cba99b03f0",
+  "lines": 28
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._predraft": {
+  "owner": "ok",
+  "hash": "ad394660bc25",
+  "lines": 11
+ },
+ "omlx.speculative.dflash.drafter.DFlashDrafter.adopt_predraft": {
+  "owner": "ok",
+  "hash": "90da80e3b2b0",
+  "lines": 16
+ },
+ "omlx.patches.inkling2.model.AttnResQuery._ik_loopmsg": {
+  "owner": "ok",
+  "attr": "missing"
+ },
+ "omlx.patches.inkling2.model.AttnResQuery._ik_tables": {
+  "owner": "ok",
+  "attr": "missing"
+ },
+ "omlx.patches.inkling2.model.Inkling2TextModel.cache_layout": {
+  "owner": "ok",
+  "hash": "91f230bce1b1",
+  "lines": 14
+ },
+ "omlx.patches.inkling2.model.Inkling2TextModel.visit_caches": {
+  "owner": "ok",
+  "hash": "c93fce04139c",
+  "lines": 17
+ },
+ "omlx.patches.inkling2.model.Model._omlx_mtp_row_exact_verify": {
+  "owner": "ok",
+  "hash": "value:property"
+ },
+ "omlx.patches.inkling2.kernels._ATTN_RES_TG": {
+  "owner": "ok",
+  "hash": "value:int"
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._resolve_mtp_chain_depth": {
+  "owner": "ok",
+  "hash": "71f5783de2dc",
+  "lines": 20
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._drafter_for": {
+  "owner": "ok",
+  "hash": "f55b7dc85d86",
+  "lines": 20
+ },
+ "omlx.patches.inkling2.model.Inkling2Attention.attend": {
+  "owner": "ok",
+  "hash": "dc71c36d1678",
+  "lines": 17
+ },
+ "omlx.patches.inkling2.model.Model._omlx_drafter_single_row": {
+  "owner": "ok",
+  "hash": "value:bool"
+ },
+ "omlx.patches.inkling2.model.Model._omlx_mtp_independent_verify": {
+  "owner": "ok",
+  "attr": "missing"
+ },
+ "omlx.patches.mlx_lm_mtp.batch_policy.BatchPolicy.observe_mtp": {
+  "owner": "ok",
+  "hash": "7e5cc7f02d77",
+  "lines": 40
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._clip_block_drafts": {
+  "owner": "ok",
+  "hash": "ecf90008c240",
+  "lines": 17
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._clip_to_shared_window": {
+  "owner": "ok",
+  "hash": "ed63c62bfae2",
+  "lines": 18
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._run_verify_cycle_batched": {
+  "owner": "ok",
+  "hash": "394bfe897132",
+  "lines": 98
+ },
+ "omlx.patches.mlx_lm_mtp.fused_batch.advance": {
+  "owner": "ok",
+  "hash": "6624c74fe131",
+  "lines": 87
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._replace_cache_rows": {
+  "owner": "ok",
+  "hash": "2226d79b92d5",
+  "lines": 11
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._prepare_mtp_batch_state_for_next": {
+  "owner": "ok",
+  "hash": "76b22948cb74",
+  "lines": 57
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._reconcile_mtp_batch_to_standard": {
+  "owner": "ok",
+  "hash": "6b64b89cc9f9",
+  "lines": 49
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._drop_mtp_batch_state": {
+  "owner": "ok",
+  "hash": "3b80d751e75d",
+  "lines": 28
+ },
+ "omlx.patches.inkling2.model.Model.mtp_shared_verify_rows": {
+  "owner": "ok",
+  "attr": "missing"
+ },
+ "omlx.patches.inkling2.model.Model.mtp_verify_rows_ok": {
+  "owner": "ok",
+  "attr": "missing"
+ },
+ "omlx.patches.inkling2.model.Model.mtp_verify_rows": {
+  "owner": "ok",
+  "attr": "missing"
+ },
+ "omlx.patches.mlx_lm_mtp.fused_batch._verify_rows_together": {
+  "owner": "ok",
+  "hash": "548de33f22b6",
+  "lines": 42
+ },
+ "omlx.patches.mlx_lm_mtp.batch_generator._chain_next_drafts": {
+  "owner": "ok",
+  "hash": "3dfe6357da03",
+  "lines": 167
+ }
+}

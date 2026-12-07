@@ -1,0 +1,30 @@
+# E61: stock oMLX 0.8.4 concurrency (side server, every INKLING_* switch off, production model settings, MTP fixed depth 2; concurrency_bench.py, 2026-12-03)
+## stock-1 (DISCARDED: INKLING_KERNELS empty but the drafter/acceptance/gate/head/concurrency switches still on)
+stock084 n=2 round 0: wall 10.9 s, aggregate 187.6 tok/s, per stream 105.2 tok/s, distinct-4 min 0.99
+stock084 n=4 round 0: wall 23.2 s, aggregate 176.4 tok/s, per stream 47.3 tok/s, distinct-4 min 0.99
+stock084 n=8 round 0: wall 43.9 s, aggregate 186.6 tok/s, per stream 25.1 tok/s, distinct-4 min 0.96
+stock084 n=16 round 0: wall 95.2 s, aggregate 172.2 tok/s, per stream 11.6 tok/s, distinct-4 min 0.95
+stock084 n=2 round 1: wall 11.5 s, aggregate 177.6 tok/s, per stream 89.4 tok/s, distinct-4 min 0.99
+stock084 n=4 round 1: wall 23.8 s, aggregate 172.3 tok/s, per stream 46.0 tok/s, distinct-4 min 0.98
+stock084 n=8 round 1: wall 44.1 s, aggregate 185.7 tok/s, per stream 24.8 tok/s, distinct-4 min 0.97
+stock084 n=16 round 1: wall 97.7 s, aggregate 167.7 tok/s, per stream 11.2 tok/s, distinct-4 min 0.94
+hook lines in log (expect 0): 187
+AGXResource AGXResource = 24073
+[gpulock] lead: AGXResource grew 10849 -> 24073 during this turn; check for a leaked server or an unsettled MLX buffer pool before the next run (E31)
+## stock-2: 2 / 4 / 8 / 16 requests
+stock084 n=2 round 0: wall 15.9 s, aggregate 129.1 tok/s, per stream 69.6 tok/s, distinct-4 min 0.97
+stock084 n=4 round 0: wall 22.3 s, aggregate 183.9 tok/s, per stream 51.8 tok/s, distinct-4 min 0.99
+stock084 n=8 round 0: wall 37.6 s, aggregate 218.1 tok/s, per stream 29.2 tok/s, distinct-4 min 0.98
+stock084 n=16 round 0: wall 61.4 s, aggregate 266.6 tok/s, per stream 18.2 tok/s, distinct-4 min 0.97
+stock084 n=2 round 1: wall 15.5 s, aggregate 132.4 tok/s, per stream 66.9 tok/s, distinct-4 min 0.99
+stock084 n=4 round 1: wall 22.7 s, aggregate 180.2 tok/s, per stream 47.8 tok/s, distinct-4 min 0.99
+stock084 n=8 round 1: wall 37.0 s, aggregate 221.5 tok/s, per stream 29.8 tok/s, distinct-4 min 0.98
+stock084 n=16 round 1: wall 60.5 s, aggregate 270.8 tok/s, per stream 18.2 tok/s, distinct-4 min 0.98
+hook lines in log (expect 0): 0
+AGXResource AGXResource = 9910
+## stock-3: 12 / 32 requests (cap 32 in the copy)
+stock084 n=12 round 0: wall 48.9 s, aggregate 251.1 tok/s, per stream 22.8 tok/s, distinct-4 min 0.98
+stock084 n=32 round 0: wall 80.1 s, aggregate 409.0 tok/s, per stream 14.4 tok/s, distinct-4 min 0.97
+stock084 n=12 round 1: wall 48.8 s, aggregate 251.8 tok/s, per stream 22.8 tok/s, distinct-4 min 0.98
+stock084 n=32 round 1: wall 80.3 s, aggregate 408.2 tok/s, per stream 14.1 tok/s, distinct-4 min 0.96
+hook lines in log (expect 0): 0

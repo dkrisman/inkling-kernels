@@ -1,0 +1,8 @@
+96 requests, 3 arms, residual sd 0.034 ms/cycle (kept-depth shares from the gate log)
+  covariate s1                 -1.029 ±0.117 ms/cycle per unit
+  covariate s3                 +1.494 ±0.135 ms/cycle per unit
+  covariate copy drafts/cycle  +8.095 ±0.642 ms/cycle per unit
+  covariate copy cycles/cycle  -47.138 ±4.888 ms/cycle per unit
+arm effects on ms per cycle against base (adjusted | unadjusted mean of per-prompt differences):
+  h2         -0.156 ±0.009 ms  (-1.29% ±0.07)   | unadjusted -0.284 ms
+  h2x        -0.099 ±0.009 ms  (-0.82% ±0.07)   | unadjusted -0.210 ms

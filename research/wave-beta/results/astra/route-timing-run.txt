@@ -1,0 +1,177 @@
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+code request=0 rows=16 min-vs-q saving=+0.092 ms
+inkling-kernels: expert dedup (moe_dd, mode x) on a 8-row block
+prose request=1 rows=16 min-vs-q saving=+0.107 ms
+explain request=2 rows=16 min-vs-q saving=+0.129 ms
+longctx request=3 rows=16 min-vs-q saving=+0.114 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 15-row block
+code request=4 rows=16 min-vs-q saving=+0.125 ms
+prose request=5 rows=16 min-vs-q saving=+0.161 ms
+explain request=6 rows=16 min-vs-q saving=+0.135 ms
+longctx request=7 rows=16 min-vs-q saving=+0.071 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 7-row block
+code request=8 rows=16 min-vs-q saving=+0.107 ms
+prose request=9 rows=16 min-vs-q saving=+0.141 ms
+explain request=10 rows=16 min-vs-q saving=+0.115 ms
+longctx request=11 rows=16 min-vs-q saving=+0.085 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 14-row block
+code request=12 rows=16 min-vs-q saving=+0.116 ms
+prose request=13 rows=16 min-vs-q saving=+0.092 ms
+explain request=14 rows=16 min-vs-q saving=+0.075 ms
+longctx request=15 rows=16 min-vs-q saving=+0.108 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 6-row block
+code request=16 rows=16 min-vs-q saving=+0.049 ms
+prose request=17 rows=16 min-vs-q saving=+0.188 ms
+explain request=18 rows=16 min-vs-q saving=+0.086 ms
+longctx request=19 rows=16 min-vs-q saving=+0.103 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+code request=20 rows=16 min-vs-q saving=+0.076 ms
+inkling-kernels: expert dedup (moe_dd, mode x) on a 7-row block
+prose request=21 rows=16 min-vs-q saving=+0.129 ms
+explain request=22 rows=16 min-vs-q saving=+0.069 ms
+longctx request=23 rows=16 min-vs-q saving=+0.145 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 7-row block
+code request=24 rows=16 min-vs-q saving=+0.052 ms
+prose request=25 rows=16 min-vs-q saving=+0.082 ms
+explain request=26 rows=16 min-vs-q saving=+0.079 ms
+longctx request=27 rows=16 min-vs-q saving=+0.155 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 12-row block
+code request=28 rows=16 min-vs-q saving=+0.066 ms
+prose request=29 rows=16 min-vs-q saving=+0.200 ms
+explain request=30 rows=16 min-vs-q saving=+0.126 ms
+longctx request=31 rows=16 min-vs-q saving=+0.105 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 16-row block
+code request=32 rows=16 min-vs-q saving=+0.086 ms
+prose request=33 rows=16 min-vs-q saving=+0.090 ms
+explain request=34 rows=16 min-vs-q saving=+0.107 ms
+longctx request=35 rows=16 min-vs-q saving=+0.127 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 6-row block
+code request=36 rows=16 min-vs-q saving=+0.057 ms
+prose request=37 rows=16 min-vs-q saving=+0.121 ms
+explain request=38 rows=16 min-vs-q saving=+0.181 ms
+longctx request=39 rows=16 min-vs-q saving=+0.095 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+inkling-kernels: expert dedup (moe_dd, mode x) on a 9-row block
+edit request=40 rows=16 min-vs-q saving=+0.112 ms
+edit request=41 rows=16 min-vs-q saving=+0.069 ms
+edit request=42 rows=16 min-vs-q saving=+0.066 ms
+edit request=43 rows=16 min-vs-q saving=+0.080 ms
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 19
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 19
+installed overlap: 24
+edit request=44 rows=16 min-vs-q saving=+0.145 ms
+edit request=45 rows=16 min-vs-q saving=+0.059 ms

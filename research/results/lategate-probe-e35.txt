@@ -1,0 +1,21 @@
+# HID=6,12,18,24,30,36,42 PROMPTS=codesuite,prose,explain,longctx RUNS=6 EDIT_RUNS=3 tools/capture_depth3.sh ~/src/inkling-research/cap-hid
+# tools/lategate_probe.py ~/src/inkling-research/cap-hid   (E25 costs; production drafter)
+30513 cycles, 69 requests (code 18276, prose 2753, explain 2902, longctx 3010, edit 3572); visits [6, 12, 18, 24, 30, 36, 42]
+live lpq (2.78, 2.23): depth 1/2/3 [0.217, 0.299, 0.484], +5.03% over fixed depth 2; kept-3 mean P3 0.547
+gain over live from a cut of row 3 after visit v (threshold swept on out-of-fold predictions; share of kept-3 cycles cut)
+visit          drafter            +lens      +lens+probe        oracle P2   corr(pred, P3) d / lens / probe
+    6  +0.00% (  0%)   +0.01% (  2%)   +0.07% (  7%)   +0.90% ( 23%)   0.58 / 0.61 / 0.64
+   12  +0.00% (  0%)   +0.00% (  0%)   +0.06% (  5%)   +0.75% ( 23%)   0.58 / 0.61 / 0.64
+   18  +0.00% (  0%)   +0.00% (  1%)   +0.13% (  9%)   +0.61% ( 22%)   0.58 / 0.62 / 0.69
+   24  +0.00% (  0%)   +0.00% (  0%)   +0.04% (  4%)   +0.48% ( 21%)   0.58 / 0.61 / 0.66
+   30  +0.00% (  0%)   +0.00% (  0%)   +0.07% (  6%)   +0.34% ( 20%)   0.58 / 0.62 / 0.70
+   36  +0.00% (  0%)   +0.00% (  0%)   +0.02% (  2%)   +0.22% ( 18%)   0.58 / 0.61 / 0.67
+   42  +0.00% (  0%)   +0.00% (  0%)   +0.01% (  5%)   +0.11% ( 17%)   0.58 / 0.64 / 0.72
+joint: early h3 loosened so more cycles start at depth 3, the late cut on the +lens+probe predictor
+  visit  6: +0.07% over live (h3 2.23, kept-3 at visit 2 48%, cut 7% of them)
+  visit 12: +0.06% over live (h3 2.23, kept-3 at visit 2 48%, cut 5% of them)
+  visit 18: +0.13% over live (h3 2.23, kept-3 at visit 2 48%, cut 9% of them)
+  visit 24: +0.04% over live (h3 2.23, kept-3 at visit 2 48%, cut 4% of them)
+  visit 30: +0.07% over live (h3 2.23, kept-3 at visit 2 48%, cut 6% of them)
+  visit 36: +0.02% over live (h3 2.23, kept-3 at visit 2 48%, cut 2% of them)
+  visit 42: +0.01% over live (h3 2.23, kept-3 at visit 2 48%, cut 5% of them)

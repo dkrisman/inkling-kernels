@@ -1,0 +1,11 @@
+# E78 live: production check after enabling INKLING_ROWMM_SPLITK=1 (4 Dec), wall-clock aggregate, prefill included
+# previous checks: 8 requests 299 / 293 (E71), 16 405 / 407 and 32 490 / 488 (E74)
+1 requests pass 0: 1024 tokens in 5.4 s, 191.0 tok/s aggregate (prefill included)
+1 requests pass 1: 1024 tokens in 5.0 s, 205.7 tok/s aggregate (prefill included)
+8 requests pass 0: 8192 tokens in 26.4 s, 310.8 tok/s aggregate (prefill included)
+8 requests pass 1: 8192 tokens in 26.0 s, 315.6 tok/s aggregate (prefill included)
+16 requests pass 0: 16384 tokens in 40.2 s, 408.1 tok/s aggregate (prefill included)
+16 requests pass 1: 16384 tokens in 39.0 s, 420.6 tok/s aggregate (prefill included)
+32 requests pass 0: 32586 tokens in 66.1 s, 492.8 tok/s aggregate (prefill included)
+32 requests pass 1: 32613 tokens in 66.7 s, 489.1 tok/s aggregate (prefill included)
+# no tracebacks in the server log; AGXResource 24,727 after 32 requests

@@ -1,0 +1,6 @@
+== check_logits all kernels, 085:~/src/inkling-research/omlx-085-env
+prefill  vs stock: top-1 agree 99.2%, KL mean 1.53e-03 max 6.33e-02, |dlogp(ref token)| mean 1.32e-02 max 1.59e-01, KL median 2.88e-05, positions over 0.1: 0
+patched  vs stock: top-1 agree 100.0%, KL mean 1.80e-03 max 7.03e-02, |dlogp(ref token)| mean 1.43e-02 max 3.52e-01, KL median 4.01e-05, positions over 0.1: 0
+== check_logits all kernels, 084:~/.local/share/omlx-0.8.4
+prefill  vs stock: top-1 agree 99.2%, KL mean 1.53e-03 max 6.33e-02, |dlogp(ref token)| mean 1.32e-02 max 1.59e-01, KL median 2.88e-05, positions over 0.1: 0
+patched  vs stock: top-1 agree 100.0%, KL mean 1.80e-03 max 7.03e-02, |dlogp(ref token)| mean 1.43e-02 max 3.52e-01, KL median 4.01e-05, positions over 0.1: 0

@@ -1,0 +1,6 @@
+4 edit requests per arm, 4096 tokens each. Columns: tok/s, tokens/cycle, ms/cycle, copy cycles/request.
+base [211.325        2.98511789  14.06736084  98.        ] both [206.975        2.71205806  13.08464496  63.25      ]
+Both vs base, percent [ -2.05844079  -9.14737143  -6.98578714 -35.45918367]
+95% interval, whole rounds resampled within study [[ -6.73294171 -16.51149371 -10.49541345 -65.33066132]
+ [  4.06391545  -0.19752783  -3.20782279   0.78740157]]
+Descriptive ms/cycle difference at the same emitted tokens/cycle and copy-cycle fraction: -0.4296 ± 0.0793 ms (HC3 SE).

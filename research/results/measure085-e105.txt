@@ -1,0 +1,189 @@
+# E105: the release README's 0.8.4-only figures on oMLX 0.8.5, production's switches (research/omlx-0.8.5-measure/run.sh)
+# 1 verify forward, 3-row block (decode_bench.py --rows 3 --text): stock 14.30 ms, hook 11.12 ms (0.8.4, E38: 11.25)
+# 2 one request, synced parts (INKLING_PROBE=1): verify 11.6-11.9 ms (graph build 6.0), draft 2.5 ms (host build 1.05);
+#   1.85-2.09 tokens per cycle (mean ~2.05)
+# 3 batched step, synced phases (INKLING_PROBE=5, new), ms per step after 800 steps:
+#   8 requests:  forward 32.4, acceptance 1.0, predraft 4.2, settle + row cycles 0.4, rollback 0.5, adopt 0.1 = 38.6 (+ gap 1.4)
+#   16 requests: forward 39.7, acceptance 1.7, predraft 5.8, settle + row cycles 0.6, rollback 0.5, adopt 0.2 = 48.6 (+ gap 2.2)
+#   32 requests: forward 52.5, acceptance 3.5, predraft 9.0, settle + row cycles 1.0, rollback 0.6, adopt 0.4 = 67.1 (+ gap 4.4)
+#   (0.8.4 with bpredraft, E85/E89: 32 requests ~75 ms, forward ~58, drafting ~12, acceptance ~2.3 with batched acceptance)
+# 4 full stack vs stock, teacher-forced on stock's greedy output (check_logits.py, 256 steps): KL mean 1.80e-3, top-1 100.0%;
+#   stock's own prefill-vs-step floor 1.53e-3, 99.2% (the same stack on 0.8.4, E95: 1.80e-3, 100%)
+# 5 9 languages, human-written text (run_e55.sh, 400 steps): median KL 0.74-1.12x stock's floor per language, single
+#   positions over KL 0.1: 40 (floor 42); identical to E55 on 0.8.4
+# 6 batched path, each switch, 18 blocks x 3 rows, split~stock vs stock~single (mean KL): all PASS
+#   EXPERT_SPLITK 16: 1.94e-3 vs 2.13e-3, 32: 1.79e-3 vs 1.76e-3 (rerun after the test counted the fused path, E105)
+#   ROWMM_SPLITK  16: 2.07e-3 vs 2.85e-3, 32: 1.75e-3 vs 2.11e-3
+#   PROJ_FUSE     16: 1.53e-3 vs 1.78e-3, 32: 1.47e-3 vs 1.61e-3
+#   ROWMM_KERNEL  16: 1.54e-3 vs 1.76e-3, 32: 1.34e-3 vs 1.66e-3
+#   PROJ_WIDE=48  16: 1.72e-3 vs 1.98e-3, 32: 1.47e-3 vs 1.68e-3
+#   whole batched stack vs each request alone (split~single): 16 requests 1.91e-3, 32 1.62e-3
+# raw log:
+[gpulock] lead: GPU acquired after 0m00s
+##### 1 verify forward 06:48:18
+stock: 3-row blocks (oMLX verify wrapper): 14.30 ms/block (sync, median)
+hook:  3-row blocks (oMLX verify wrapper): 11.12 ms/block (sync, median)
+##### 2 single-request cycle 06:48:28
+e105-single            code       0     62   1024   0.164    379.1   181.9     38.1
+e105-single            code       1     62   1024   0.099    625.5   160.0     36.8
+e105-single            prose      0     49   1024   0.134    367.0   136.3     37.7
+e105-single            prose      1     49   1024   0.102    479.2   131.4     37.7
+e105-single            explain    0     54   1024   0.135    400.3   134.4     37.0
+e105-single            explain    1     54   1024   0.107    505.7   114.3     36.8
+2026-12-06 06:48:57,043 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[3] finish=length tokens=1024 cycles=504 tok/cycle=2.03 accept=513/948 (54.1%) depth[d1=306/500,d2=142/306,d3=65/142] copy=5/23 in 4 emits[init=2,draft=518,bonus=66,verify=438] timin
+2026-12-06 06:49:01,636 - inkling_kernels - WARNING - inkling-kernels probe: verify 11.67 ms (graph build 5.99), draft 2.52 ms per cycle over 1600
+2026-12-06 06:49:01,718 - inkling_kernels - WARNING - inkling-kernels probe: predraft 2.52 ms per cycle (host build 1.05)
+2026-12-06 06:49:04,933 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[4] finish=length tokens=1024 cycles=491 tok/cycle=2.09 accept=528/964 (54.8%) depth[d1=320/490,d2=154/320,d3=54/154] copy=3/7 in 1 emits[init=2,draft=531,bonus=54,verify=437] timing
+2026-12-06 06:49:07,700 - inkling_kernels - WARNING - inkling-kernels probe: verify 11.62 ms (graph build 5.97), draft 2.51 ms per cycle over 2000
+2026-12-06 06:49:07,791 - inkling_kernels - WARNING - inkling-kernels probe: predraft 2.51 ms per cycle (host build 1.04)
+2026-12-06 06:49:12,682 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[5] finish=length tokens=1024 cycles=495 tok/cycle=2.07 accept=527/957 (55.1%) depth[d1=304/495,d2=158/304,d3=65/158] emits[init=2,draft=527,bonus=65,verify=430] timing[backbone=7367
+2026-12-06 06:49:14,407 - inkling_kernels - WARNING - inkling-kernels probe: verify 11.80 ms (graph build 5.99), draft 2.55 ms per cycle over 2400
+2026-12-06 06:49:14,520 - inkling_kernels - WARNING - inkling-kernels probe: predraft 2.55 ms per cycle (host build 1.05)
+2026-12-06 06:49:20,782 - inkling_kernels - WARNING - inkling-kernels probe: verify 11.86 ms (graph build 5.98), draft 2.58 ms per cycle over 2800
+2026-12-06 06:49:20,886 - inkling_kernels - WARNING - inkling-kernels probe: predraft 2.58 ms per cycle (host build 1.05)
+2026-12-06 06:49:21,738 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[6] finish=length tokens=1024 cycles=555 tok/cycle=1.85 accept=467/986 (47.4%) depth[d1=311/555,d2=120/311,d3=36/120] emits[init=2,draft=467,bonus=36,verify=519] timing[backbone=8667
+##### 3 batched step 06:49:25
+e105-probe n=8 round 0: wall 21.7 s, aggregate 377.9 tok/s, per stream 51.2 tok/s, distinct-4 min 0.98
+e105-probe n=16 round 0: wall 30.0 s, aggregate 545.5 tok/s, per stream 38.2 tok/s, distinct-4 min 0.98
+e105-probe n=32 round 0: wall 48.9 s, aggregate 670.0 tok/s, per stream 24.5 tok/s, distinct-4 min 0.97
+e105-probe n=8 round 1: wall 22.1 s, aggregate 370.4 tok/s, per stream 49.7 tok/s, distinct-4 min 0.99
+e105-probe n=16 round 1: wall 29.4 s, aggregate 557.8 tok/s, per stream 38.3 tok/s, distinct-4 min 0.98
+e105-probe n=32 round 1: wall 47.6 s, aggregate 687.7 tok/s, per stream 24.7 tok/s, distinct-4 min 0.95
+batched step probe on (INKLING_PROBE=5, synced phases)
+batched step probe: 8 requests, 200 steps; ms per step (synced): forward 32.6, acceptance 0.9, predraft 4.2, settle + row cycles 0.3, rollback 0.5, adopt 0.1, gap to next step 0.9; step 38.6
+accept kernel misses 0 of 2000 (0.00%); accepted 1.234 of 2.12 drafts per cycle (2.234 tokens per cycle)
+batched step probe: 8 requests, 400 steps; ms per step (synced): forward 32.6, acceptance 0.9, predraft 4.2, settle + row cycles 0.4, rollback 0.5, adopt 0.1, gap to next step 0.9; step 38.7
+accept kernel misses 0 of 4000 (0.00%); accepted 1.160 of 2.06 drafts per cycle (2.160 tokens per cycle)
+accept kernel misses 0 of 6000 (0.00%); accepted 1.119 of 2.04 drafts per cycle (2.119 tokens per cycle)
+batched step probe: 16 requests, 200 steps; ms per step (synced): forward 38.2, acceptance 1.7, predraft 5.7, settle + row cycles 0.7, rollback 0.5, adopt 0.2, gap to next step 1.6; step 47.0
+accept kernel misses 0 of 8000 (0.00%); accepted 1.101 of 2.03 drafts per cycle (2.101 tokens per cycle)
+accept kernel misses 0 of 10000 (0.00%); accepted 1.096 of 2.02 drafts per cycle (2.096 tokens per cycle)
+batched step probe: 16 requests, 400 steps; ms per step (synced): forward 39.5, acceptance 1.7, predraft 5.7, settle + row cycles 0.6, rollback 0.5, adopt 0.2, gap to next step 1.7; step 48.2
+accept kernel misses 0 of 12000 (0.00%); accepted 1.081 of 2.02 drafts per cycle (2.081 tokens per cycle)
+accept kernel misses 0 of 14000 (0.00%); accepted 1.074 of 2.02 drafts per cycle (2.074 tokens per cycle)
+accept kernel misses 0 of 16000 (0.00%); accepted 1.068 of 2.01 drafts per cycle (2.068 tokens per cycle)
+accept kernel misses 0 of 18000 (0.00%); accepted 1.065 of 2.01 drafts per cycle (2.065 tokens per cycle)
+batched step probe: 32 requests, 200 steps; ms per step (synced): forward 50.4, acceptance 3.4, predraft 8.8, settle + row cycles 1.2, rollback 0.6, adopt 0.4, gap to next step 3.6; step 64.9
+accept kernel misses 0 of 20000 (0.00%); accepted 1.060 of 2.01 drafts per cycle (2.059 tokens per cycle)
+accept kernel misses 0 of 22000 (0.00%); accepted 1.063 of 2.01 drafts per cycle (2.063 tokens per cycle)
+accept kernel misses 0 of 24000 (0.00%); accepted 1.065 of 2.01 drafts per cycle (2.065 tokens per cycle)
+batched step probe: 32 requests, 400 steps; ms per step (synced): forward 52.4, acceptance 3.4, predraft 8.9, settle + row cycles 1.1, rollback 0.6, adopt 0.5, gap to next step 4.0; step 67.0
+accept kernel misses 0 of 26000 (0.00%); accepted 1.069 of 2.01 drafts per cycle (2.069 tokens per cycle)
+accept kernel misses 0 of 28000 (0.00%); accepted 1.062 of 2.01 drafts per cycle (2.062 tokens per cycle)
+batched step probe: 8 requests, 600 steps; ms per step (synced): forward 32.5, acceptance 1.0, predraft 4.2, settle + row cycles 0.4, rollback 0.5, adopt 0.1, gap to next step 1.5; step 38.7
+accept kernel misses 0 of 30000 (0.00%); accepted 1.058 of 2.01 drafts per cycle (2.058 tokens per cycle)
+batched step probe: 8 requests, 800 steps; ms per step (synced): forward 32.4, acceptance 1.0, predraft 4.2, settle + row cycles 0.4, rollback 0.5, adopt 0.1, gap to next step 1.4; step 38.6
+accept kernel misses 1 of 32000 (0.00%); accepted 1.054 of 2.01 drafts per cycle (2.054 tokens per cycle)
+accept kernel misses 1 of 34000 (0.00%); accepted 1.054 of 2.01 drafts per cycle (2.054 tokens per cycle)
+batched step probe: 16 requests, 600 steps; ms per step (synced): forward 39.4, acceptance 1.7, predraft 5.7, settle + row cycles 0.6, rollback 0.5, adopt 0.2, gap to next step 2.3; step 48.2
+accept kernel misses 1 of 36000 (0.00%); accepted 1.054 of 2.01 drafts per cycle (2.054 tokens per cycle)
+batched step probe: 16 requests, 800 steps; ms per step (synced): forward 39.7, acceptance 1.7, predraft 5.8, settle + row cycles 0.6, rollback 0.5, adopt 0.2, gap to next step 2.2; step 48.6
+accept kernel misses 1 of 38000 (0.00%); accepted 1.056 of 2.00 drafts per cycle (2.056 tokens per cycle)
+accept kernel misses 1 of 40000 (0.00%); accepted 1.056 of 2.00 drafts per cycle (2.056 tokens per cycle)
+accept kernel misses 1 of 42000 (0.00%); accepted 1.056 of 2.00 drafts per cycle (2.056 tokens per cycle)
+accept kernel misses 1 of 44000 (0.00%); accepted 1.055 of 2.00 drafts per cycle (2.055 tokens per cycle)
+batched step probe: 32 requests, 600 steps; ms per step (synced): forward 52.1, acceptance 3.4, predraft 8.9, settle + row cycles 1.0, rollback 0.6, adopt 0.4, gap to next step 4.3; step 66.6
+accept kernel misses 1 of 46000 (0.00%); accepted 1.054 of 2.00 drafts per cycle (2.054 tokens per cycle)
+accept kernel misses 1 of 48000 (0.00%); accepted 1.055 of 2.00 drafts per cycle (2.055 tokens per cycle)
+accept kernel misses 1 of 50000 (0.00%); accepted 1.056 of 2.00 drafts per cycle (2.056 tokens per cycle)
+batched step probe: 32 requests, 800 steps; ms per step (synced): forward 52.5, acceptance 3.5, predraft 9.0, settle + row cycles 1.0, rollback 0.6, adopt 0.4, gap to next step 4.4; step 67.1
+accept kernel misses 1 of 52000 (0.00%); accepted 1.056 of 2.00 drafts per cycle (2.056 tokens per cycle)
+accept kernel misses 1 of 54000 (0.00%); accepted 1.054 of 2.00 drafts per cycle (2.054 tokens per cycle)
+errors 0
+##### 4 fidelity, full stack 06:53:01
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 99.2%, KL mean 1.53e-03 max 6.33e-02, |dlogp(ref token)| mean 1.32e-02 max 1.59e-01, KL median 2.88e-05, positions over 0.1: 0
+patched  vs stock: top-1 agree 100.0%, KL mean 1.80e-03 max 7.03e-02, |dlogp(ref token)| mean 1.43e-02 max 3.52e-01, KL median 4.01e-05, positions over 0.1: 0
+##### 5 fidelity, 9 languages 06:53:18
+== zh
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 95.4%, KL mean 1.39e-02 max 4.71e-01, |dlogp(ref token)| mean 1.08e-01 max 1.60e+00, KL median 2.74e-03, positions over 0.1: 7
+patched  vs stock: top-1 agree 95.7%, KL mean 1.35e-02 max 5.29e-01, |dlogp(ref token)| mean 1.12e-01 max 1.82e+00, KL median 2.80e-03, positions over 0.1: 8
+== ja
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.3%, KL mean 3.21e-02 max 8.29e+00, |dlogp(ref token)| mean 7.23e-02 max 1.88e+00, KL median 1.04e-03, positions over 0.1: 4
+patched  vs stock: top-1 agree 96.6%, KL mean 2.99e-02 max 8.07e+00, |dlogp(ref token)| mean 6.77e-02 max 1.03e+00, KL median 1.09e-03, positions over 0.1: 1
+== ko
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.3%, KL mean 1.78e-02 max 4.74e+00, |dlogp(ref token)| mean 8.39e-02 max 7.48e+00, KL median 3.12e-04, positions over 0.1: 3
+patched  vs stock: top-1 agree 97.1%, KL mean 1.83e-02 max 4.69e+00, |dlogp(ref token)| mean 7.82e-02 max 7.33e+00, KL median 3.51e-04, positions over 0.1: 2
+== es
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 98.4%, KL mean 1.65e-02 max 3.15e+00, |dlogp(ref token)| mean 6.70e-02 max 1.95e+00, KL median 6.69e-04, positions over 0.1: 1
+patched  vs stock: top-1 agree 97.6%, KL mean 6.95e-03 max 5.77e-01, |dlogp(ref token)| mean 5.97e-02 max 1.42e+00, KL median 6.56e-04, positions over 0.1: 1
+== de
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 94.4%, KL mean 1.70e-02 max 2.15e+00, |dlogp(ref token)| mean 9.48e-02 max 2.15e+00, KL median 1.44e-03, positions over 0.1: 5
+patched  vs stock: top-1 agree 96.0%, KL mean 2.16e-02 max 1.77e+00, |dlogp(ref token)| mean 9.86e-02 max 1.47e+00, KL median 1.36e-03, positions over 0.1: 6
+== ru
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 98.9%, KL mean 4.75e-03 max 9.32e-02, |dlogp(ref token)| mean 5.14e-02 max 8.37e-01, KL median 6.47e-04, positions over 0.1: 0
+patched  vs stock: top-1 agree 97.1%, KL mean 6.21e-03 max 1.58e-01, |dlogp(ref token)| mean 5.99e-02 max 6.69e-01, KL median 5.97e-04, positions over 0.1: 3
+== ar
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.8%, KL mean 1.17e-02 max 6.80e-01, |dlogp(ref token)| mean 9.70e-02 max 1.22e+00, KL median 1.22e-03, positions over 0.1: 7
+patched  vs stock: top-1 agree 95.8%, KL mean 8.07e-03 max 2.14e-01, |dlogp(ref token)| mean 7.64e-02 max 8.68e-01, KL median 1.18e-03, positions over 0.1: 3
+== hi
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 97.8%, KL mean 7.92e-03 max 4.95e-01, |dlogp(ref token)| mean 7.05e-02 max 3.95e+00, KL median 5.80e-04, positions over 0.1: 4
+patched  vs stock: top-1 agree 97.4%, KL mean 2.03e-02 max 3.66e+00, |dlogp(ref token)| mean 6.82e-02 max 3.23e+00, KL median 6.51e-04, positions over 0.1: 4
+== en
+stock_b  vs stock: top-1 agree 100.0%, KL mean 0.00e+00 max 0.00e+00, |dlogp(ref token)| mean 0.00e+00 max 0.00e+00, KL median 0.00e+00, positions over 0.1: 0
+prefill  vs stock: top-1 agree 96.2%, KL mean 2.33e-02 max 1.09e+00, |dlogp(ref token)| mean 1.45e-01 max 2.35e+00, KL median 3.57e-03, positions over 0.1: 11
+patched  vs stock: top-1 agree 96.2%, KL mean 2.92e-02 max 1.19e+00, |dlogp(ref token)| mean 1.41e-01 max 2.22e+00, KL median 2.63e-03, positions over 0.1: 12
+##### 6 batched path 06:55:56
+== INKLING_EXPERT_SPLITK
+== INKLING_ROWMM_SPLITK
+16 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 98.96%, max |dlogit| 12.516, mean KL 2.85e-03
+  split~single  top-1 agree 98.96%, max |dlogit| 11.516, mean KL 1.91e-03
+  split~stock   top-1 agree 99.07%, max |dlogit| 11.891, mean KL 2.07e-03
+32 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.07%, max |dlogit| 13.250, mean KL 2.11e-03
+  split~single  top-1 agree 99.19%, max |dlogit| 11.213, mean KL 1.62e-03
+  split~stock   top-1 agree 99.02%, max |dlogit| 11.438, mean KL 1.75e-03
+PASS
+== INKLING_PROJ_FUSE
+16 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.07%, max |dlogit| 10.750, mean KL 1.78e-03
+  split~single  top-1 agree 98.96%, max |dlogit| 11.516, mean KL 1.91e-03
+  split~stock   top-1 agree 98.96%, max |dlogit| 11.094, mean KL 1.53e-03
+32 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.13%, max |dlogit| 13.344, mean KL 1.61e-03
+  split~single  top-1 agree 99.19%, max |dlogit| 11.213, mean KL 1.62e-03
+  split~stock   top-1 agree 98.96%, max |dlogit| 13.581, mean KL 1.47e-03
+PASS
+== INKLING_ROWMM_KERNEL
+16 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 98.73%, max |dlogit| 11.422, mean KL 1.76e-03
+  split~single  top-1 agree 98.96%, max |dlogit| 11.516, mean KL 1.91e-03
+  split~stock   top-1 agree 99.31%, max |dlogit| 12.812, mean KL 1.54e-03
+32 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.02%, max |dlogit| 11.207, mean KL 1.66e-03
+  split~single  top-1 agree 99.19%, max |dlogit| 11.213, mean KL 1.62e-03
+  split~stock   top-1 agree 98.96%, max |dlogit| 10.875, mean KL 1.34e-03
+PASS
+== INKLING_PROJ_WIDE=48
+16 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.19%, max |dlogit| 11.062, mean KL 1.98e-03
+  split~single  top-1 agree 98.96%, max |dlogit| 11.516, mean KL 1.91e-03
+  split~stock   top-1 agree 98.61%, max |dlogit| 11.387, mean KL 1.72e-03
+32 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.13%, max |dlogit| 13.656, mean KL 1.68e-03
+  split~single  top-1 agree 99.19%, max |dlogit| 11.213, mean KL 1.62e-03
+  split~stock   top-1 agree 99.25%, max |dlogit| 13.894, mean KL 1.47e-03
+PASS
+##### end 06:59:39 AGX 5772
+[gpulock] lead: GPU released after 11m21s
+# expsplit rerun:
+split: 16 requests saved; expsplit calls 32
+split: 32 requests saved; expsplit calls 32
+16 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 98.96%, max |dlogit| 13.484, mean KL 2.13e-03
+  split~single  top-1 agree 98.96%, max |dlogit| 11.516, mean KL 1.91e-03
+  split~stock   top-1 agree 98.50%, max |dlogit| 14.438, mean KL 1.94e-03
+32 requests x 18 blocks x 3 rows:
+  stock~single  top-1 agree 99.13%, max |dlogit| 10.820, mean KL 1.76e-03
+  split~single  top-1 agree 99.19%, max |dlogit| 11.213, mean KL 1.62e-03
+  split~stock   top-1 agree 99.02%, max |dlogit| 11.151, mean KL 1.79e-03
+PASS

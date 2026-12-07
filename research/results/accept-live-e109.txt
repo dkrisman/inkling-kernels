@@ -1,0 +1,135 @@
+# E109 part 2: live draft acceptance of three drafters on the held-out distillation prompts (6 Dec 2026, oMLX 0.8.5).
+# research/drafter-085/accept.sh lanes3 "intuit e51 bundled" (tools/accept_bench.py against a side server per arm, fresh
+# data folder each; production's kernels and switches plus INKLING_CONC_BATCH=99 INKLING_GATE_FORCE=3 INKLING_LOG_UIDS=1:
+# every request on the single-request lane path, 3 drafts every cycle). 532 requests per arm (475 prompts; prose and
+# long context repeated to 40+ requests), waves of 8 that start together, 1,024 new tokens less 20 per place in the wave,
+# temperature 1.0, top-p 0.95, each prompt's stored reasoning effort. Counts from oMLX's per-request finish line
+# (depth[d1=acc/att,...]); each line tied to its prompt by prompt length, then finish reason and token count.
+# Arms ran 13:09-13:44, 13:44-14:18, 14:18-14:55; 0 errors in each side log.
+#
+# Read-out (tokens per cycle = 1 + a1 + a1 a2 + a1 a2 a3 from the counts; ± jackknife over prompts, same prompts in both arms):
+#   E51 vs Intuit:      all 8 categories +1.43% ±0.39; short 6 categories +0.97% ±0.44; the 7 offline categories +1.40% ±0.44
+#                       (offline, eval_accept.py on the same held-out prompts: +1.20%)
+#   bundled vs Intuit:  all -5.87% ±0.43; short -7.63% ±0.48; the 7 offline categories -7.19% ±0.45
+#
+# Live against offline, per category (Intuit's level; E51's gain over Intuit):
+#   category     live t/cycle  offline t/cycle  live/offline   E51 gain live      E51 gain offline
+#   chat            2.108         2.270           -7.1%        -0.57% ±0.98        +1.32%
+#   code            2.303         2.492           -7.6%        -0.72% ±1.00        +0.61%
+#   explain         1.829         2.020           -9.5%        +3.85% ±0.91        +2.06%
+#   longctx         2.067         2.265           -8.7%        +3.93% ±1.50        +5.03%
+#   math            2.622         2.814           -6.8%        -0.56% ±1.48        +0.24%
+#   prose           1.878         2.076           -9.5%        +2.26% ±1.41        +1.47%
+#   structured      2.436         2.685           -9.3%        -0.54% ±0.78        +0.48%
+#   correlation over the 7 categories: levels r = 0.997, E51's gains r = 0.80
+#   first draft: live a1 is 6-9 points under offline a1 in every category (chat 56.9 vs 63.1, explain 47.0 vs 54.4,
+#   prose 49.1 vs 58.0, code 62.3 vs 69.4, structured 67.5 vs 75.8, math 71.5 vs 77.9, longctx 55.8 vs 62.3). Offline a2
+#   and a3 are teacher-forced marginals, live a2|1 and a3|2 are conditional on the draft before, so only a1 and the
+#   tokens per cycle compare directly.
+
+## research/drafter-085/accept_cmp.py accept.jsonl lanes3-intuit lanes3-e51 lanes3-bundled
+== lanes3-intuit   (5 finish lines without a sure prompt left out)
+category    prompts  cycles  a1 %          a2|1 %        a3|2 %        tokens/cycle (3 drafts)
+chat             48   12331   56.85 ±1.93   59.43 ±1.38   59.55 ±1.47   2.108 ±0.051
+explain          88   31950   46.99 ±1.19   49.91 ±0.83   53.30 ±0.94   1.829 ±0.026
+prose            10   12076   49.10 ±1.91   51.34 ±2.87   53.42 ±2.07   1.878 ±0.057
+code             70   26492   62.30 ±1.30   65.34 ±1.03   67.05 ±1.10   2.303 ±0.039
+structured       89   23100   67.53 ±1.45   67.15 ±1.07   67.73 ±0.89   2.436 ±0.045
+math             48   11308   71.46 ±1.94   73.00 ±1.02   73.93 ±1.01   2.622 ±0.057
+longctx          27   20049   55.81 ±2.60   56.92 ±1.62   60.18 ±1.74   2.067 ±0.066
+code_edit        90   25372   71.25 ±0.62   68.51 ±0.66   68.34 ±0.85   2.534 ±0.023
+short           353  117257   58.11 ±0.82   61.44 ±0.71   63.99 ±0.64   2.167 ±0.024
+all             470  162678   59.88 ±0.74   62.23 ±0.57   64.48 ±0.52   2.212 ±0.021
+== lanes3-e51   (6 finish lines without a sure prompt left out)
+category    prompts  cycles  a1 %          a2|1 %        a3|2 %        tokens/cycle (3 drafts)
+chat             48   12337   56.10 ±1.93   59.10 ±1.32   60.29 ±1.24   2.092 ±0.051
+explain          86   30006   49.20 ±1.13   52.62 ±0.86   55.19 ±1.10   1.894 ±0.027
+prose            10   11444   50.21 ±2.19   53.65 ±2.17   55.21 ±2.35   1.920 ±0.061
+code             70   26778   62.00 ±1.29   64.52 ±1.00   66.65 ±1.09   2.287 ±0.038
+structured       89   23529   67.27 ±1.33   66.80 ±0.94   66.56 ±1.00   2.421 ±0.040
+math             49   12085   71.32 ±1.70   72.93 ±1.05   73.61 ±1.20   2.616 ±0.054
+longctx          27   19401   59.02 ±2.37   58.37 ±1.73   61.97 ±1.56   2.148 ±0.065
+code_edit        90   23690   73.39 ±0.59   68.97 ±0.68   69.82 ±0.77   2.594 ±0.023
+short           352  116179   58.94 ±0.78   62.08 ±0.62   64.12 ±0.63   2.190 ±0.023
+all             469  159270   61.10 ±0.70   62.87 ±0.52   65.00 ±0.50   2.245 ±0.020
+== lanes3-bundled   (2 finish lines without a sure prompt left out)
+category    prompts  cycles  a1 %          a2|1 %        a3|2 %        tokens/cycle (3 drafts)
+chat             50   14713   47.52 ±2.24   53.80 ±1.76   53.48 ±1.37   1.868 ±0.055
+explain          88   35074   38.42 ±1.32   44.78 ±1.09   48.83 ±1.32   1.640 ±0.027
+prose            10   12054   45.35 ±2.52   47.33 ±2.66   50.37 ±1.99   1.776 ±0.064
+code             69   27568   57.98 ±1.66   62.78 ±1.15   65.83 ±1.13   2.183 ±0.044
+structured       90   25285   62.45 ±1.46   63.37 ±0.92   63.92 ±1.06   2.273 ±0.040
+math             49   12901   66.30 ±2.02   68.26 ±1.07   69.21 ±1.01   2.429 ±0.055
+longctx          27   20680   51.83 ±3.12   54.49 ±2.04   60.98 ±1.97   1.973 ±0.077
+code_edit        90   24492   72.54 ±0.55   69.35 ±0.71   71.75 ±0.82   2.589 ±0.023
+short           356  127595   51.93 ±0.92   57.75 ±0.73   60.90 ±0.67   2.002 ±0.024
+all             473  172767   54.84 ±0.86   59.55 ±0.62   63.28 ±0.57   2.082 ±0.023
+== lanes3-e51 vs lanes3-intuit, same prompts (points; tokens per cycle in %; ± jackknife over prompts)
+category    prompts  a1            a2|1          a3|2          tokens/cycle
+chat             46   -0.55 ±0.86   -0.42 ±0.90   +0.73 ±1.44   -0.57% ±0.98
+explain          85   +2.56 ±0.72   +2.64 ±0.72   +1.95 ±0.96   +3.85% ±0.91
+prose            10   +1.11 ±1.05   +2.31 ±1.32   +1.79 ±1.44   +2.26% ±1.41
+code             70   -0.30 ±0.83   -0.83 ±0.74   -0.40 ±0.86   -0.72% ±1.00
+structured       88   -0.22 ±0.58   -0.31 ±0.72   -1.09 ±0.74   -0.54% ±0.78
+math             48   -0.40 ±1.45   -0.19 ±0.88   -0.61 ±1.06   -0.56% ±1.48
+longctx          27   +3.21 ±1.25   +1.45 ±0.87   +1.79 ±0.96   +3.93% ±1.50
+code_edit        90   +2.14 ±0.54   +0.46 ±0.65   +1.49 ±0.80   +2.34% ±0.74
+short           347   +0.81 ±0.36   +0.49 ±0.35   +0.01 ±0.41   +0.97% ±0.44
+all             464   +1.21 ±0.32   +0.53 ±0.29   +0.44 ±0.34   +1.43% ±0.39
+== lanes3-bundled vs lanes3-intuit, same prompts (points; tokens per cycle in %; ± jackknife over prompts)
+category    prompts  a1            a2|1          a3|2          tokens/cycle
+chat             48   -9.26 ±1.43   -5.67 ±0.98   -6.00 ±1.20  -11.33% ±1.47
+explain          87   -8.44 ±0.81   -5.12 ±0.76   -4.42 ±1.12  -10.22% ±0.88
+prose            10   -3.75 ±1.27   -4.01 ±1.14   -3.05 ±1.88   -5.41% ±1.45
+code             69   -4.42 ±1.17   -2.56 ±0.81   -1.27 ±0.99   -5.29% ±1.24
+structured       89   -5.07 ±0.65   -3.75 ±0.74   -3.67 ±0.87   -6.63% ±0.74
+math             48   -5.48 ±1.09   -4.94 ±0.98   -4.82 ±0.79   -7.73% ±1.11
+longctx          27   -3.99 ±1.01   -2.43 ±1.07   +0.79 ±1.17   -4.55% ±1.19
+code_edit        90   +1.29 ±0.58   +0.83 ±0.68   +3.41 ±0.88   +2.17% ±0.80
+short           351   -6.19 ±0.45   -3.74 ±0.36   -3.08 ±0.45   -7.63% ±0.48
+all             468   -5.03 ±0.38   -2.70 ±0.32   -1.18 ±0.41   -5.87% ±0.43
+
+## tools/accept_bench.py, per arm (± clustered by request; tok/cyc here is emitted tokens per cycle, context-copy drafts included)
+# lanes3-intuit: pool 8, 1024 new tokens, 532 prompts; a = accepted / attempted drafts at that position (± clustered by request)
+category     req   tokens   cycles  a1 %           a2|1 %         a3|2 %         tok/cyc  d3 tried
+chat          50    27109    12615   56.82 ±1.88   59.47 ±1.35   59.60 ±1.43   2.149    33.5%     139 s   100% of tokens counted   2 lines without a sure prompt
+explain       89    61177    32626   47.10 ±1.18   50.06 ±0.83   53.20 ±0.93   1.875    23.4%     342 s   100% of tokens counted   1 lines without a sure prompt
+prose         40    24264    12331   49.10 ±1.48   51.34 ±1.89   53.42 ±1.37   1.968    24.7%     130 s    99% of tokens counted
+code          70    62723    26792   62.30 ±1.29   65.34 ±1.03   67.05 ±1.10   2.341    40.3%     286 s   100% of tokens counted
+structured    90    60509    23970   67.57 ±1.41   67.06 ±1.05   67.56 ±0.89   2.524    44.4%     270 s    99% of tokens counted   1 lines without a sure prompt
+math          49    31238    11725   71.76 ±1.90   73.19 ±1.00   74.06 ±0.98   2.664    52.1%     128 s    99% of tokens counted   1 lines without a sure prompt
+longctx       54    45872    20617   55.81 ±1.86   56.92 ±1.25   60.18 ±1.33   2.225    30.9%     327 s    92% of tokens counted
+code_edit     90    78933    26925   71.25 ±0.62   68.51 ±0.66   68.34 ±0.85   2.932    46.0%     448 s    92% of tokens counted
+all          532   391825   167601   59.92 ±0.65   62.27 ±0.50   64.46 ±0.47   2.338    36.5%    2071 s
+short        388   267020   120059   58.19 ±0.76   61.50 ±0.63   63.97 ±0.59   2.224    35.3%
+
+# lanes3-e51: pool 8, 1024 new tokens, 532 prompts; a = accepted / attempted drafts at that position (± clustered by request)
+category     req   tokens   cycles  a1 %           a2|1 %         a3|2 %         tok/cyc  d3 tried
+chat          50    27736    12961   56.45 ±1.86   59.31 ±1.28   60.52 ±1.19   2.140    33.2%     143 s   100% of tokens counted   2 lines without a sure prompt
+explain       89    60636    31346   49.25 ±1.10   52.50 ±0.83   54.99 ±1.08   1.934    25.7%     329 s   100% of tokens counted   3 lines without a sure prompt
+prose         40    23584    11686   50.21 ±1.37   53.65 ±1.43   55.21 ±1.66   2.018    26.4%     125 s    99% of tokens counted
+code          70    62754    27065   62.00 ±1.28   64.52 ±1.00   66.65 ±1.09   2.319    39.6%     289 s   100% of tokens counted
+structured    90    59982    24081   67.33 ±1.31   66.86 ±0.94   66.61 ±0.99   2.491    44.3%     269 s    99% of tokens counted   1 lines without a sure prompt
+math          49    32394    12202   71.32 ±1.68   72.93 ±1.05   73.61 ±1.19   2.655    51.5%     132 s   100% of tokens counted
+longctx       54    45928    19987   59.02 ±1.70   58.37 ±1.30   61.97 ±1.19   2.298    33.4%     317 s    92% of tokens counted
+code_edit     90    78553    25396   73.39 ±0.59   68.97 ±0.68   69.82 ±0.77   3.093    47.2%     439 s    92% of tokens counted
+all          532   391567   164724   61.05 ±0.61   62.81 ±0.46   64.94 ±0.46   2.377    37.5%    2044 s
+short        388   267086   119341   58.91 ±0.70   62.01 ±0.56   64.05 ±0.58   2.238    36.1%
+
+# lanes3-bundled: pool 8, 1024 new tokens, 532 prompts; a = accepted / attempted drafts at that position (± clustered by request)
+category     req   tokens   cycles  a1 %           a2|1 %         a3|2 %         tok/cyc  d3 tried
+chat          50    28459    14850   47.52 ±2.22   53.80 ±1.74   53.48 ±1.36   1.916    25.3%     164 s   100% of tokens counted
+explain       89    59544    35540   38.36 ±1.31   44.77 ±1.08   48.76 ±1.30   1.675    17.1%     375 s   100% of tokens counted   1 lines without a sure prompt
+prose         40    22798    12263   45.35 ±1.56   47.33 ±1.58   50.37 ±1.24   1.859    21.1%     132 s    99% of tokens counted
+code          70    62799    28276   58.08 ±1.64   62.71 ±1.14   65.80 ±1.11   2.221    36.1%     306 s    99% of tokens counted   1 lines without a sure prompt
+structured    90    60407    25721   62.45 ±1.45   63.37 ±0.92   63.92 ±1.05   2.349    38.9%     289 s    99% of tokens counted
+math          49    31968    13001   66.30 ±2.00   68.26 ±1.06   69.21 ±1.00   2.459    44.9%     140 s   100% of tokens counted
+longctx       54    45616    21273   51.83 ±2.22   54.49 ±1.52   60.98 ±1.52   2.144    27.5%     338 s    92% of tokens counted
+code_edit     90    79135    26206   72.54 ±0.55   69.35 ±0.71   71.75 ±0.82   3.020    47.0%     444 s    93% of tokens counted
+all          532   390726   177130   54.83 ±0.78   59.54 ±0.55   63.27 ±0.52   2.206    32.0%    2188 s
+short        388   265975   129651   51.93 ±0.87   57.73 ±0.66   60.90 ±0.63   2.051    29.7%
+
+## production after the launcher dropped INKLING_ACCEPT_BATCH (inert on 0.8.5 with native predraft; infra c6ff545)
+# chat_bench.py, 3 runs per prompt, 1,024 new tokens, decode tok/s: code 213.0 / 198.6 / 206.4, prose 163.8 / 170.5 /
+# 182.1, explain 180.7 / 173.2 / 167.6, long context 159.7 / 162.0 / 162.9; means 206.0 / 172.1 / 173.8 / 161.5.
+# Server log: E51's checkpoint, native predraft on, acceptance kernels active, 0 Traceback/ERROR lines.

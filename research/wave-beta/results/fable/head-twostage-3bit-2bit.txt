@@ -1,0 +1,24 @@
+=== screen bits 3
+screen: 3-bit copy of the head
+screen vs exact logits: rms error 0.718 nats, p99 |error| 1.910, max 4.159; exact logit sd per row 5.41; banned tokens 966
+exact nucleus size: median 19, p90 161, max 2299
+deepest screen rank of an exact-nucleus token: median 23, p99 1186, max 4608
+two-stage head: exact logits for the top M of the screen, screen logits for the rest
+     M    miss  cutoff  moved mass   TV mean    TV max  full KL mean       max  |dlogZ| max
+   256  11.00%  47.00%    2.33e-03  2.60e-03  6.64e-02      1.86e-03  3.29e-02     3.86e-02
+  1024   2.00%  43.00%    1.31e-03  1.05e-03  2.91e-02      5.69e-04  1.62e-02     1.87e-02
+  4096   1.00%  30.00%    8.27e-04  4.54e-04  9.08e-03      7.78e-05  4.08e-03     4.71e-03
+ 16384   0.00%  33.33%    1.02e-03  5.12e-04  9.08e-03      2.77e-06  2.22e-04     2.12e-04
+for scale, the screen alone as the head: full KL mean 1.50e-02, filtered TV mean 4.77e-02; the live kernel stack against stock is KL 1.4e-3 (check_logits.py)
+=== screen bits 2
+screen: 2-bit copy of the head
+screen vs exact logits: rms error 1.511 nats, p99 |error| 4.009, max 9.731; exact logit sd per row 5.41; banned tokens 966
+exact nucleus size: median 19, p90 161, max 2299
+deepest screen rank of an exact-nucleus token: median 32, p99 2637, max 14574
+two-stage head: exact logits for the top M of the screen, screen logits for the rest
+     M    miss  cutoff  moved mass   TV mean    TV max  full KL mean       max  |dlogZ| max
+   256  21.33%  60.00%    8.29e-03  9.69e-03  1.97e-01      1.31e-02  2.41e-01     2.16e-01
+  1024   6.00%  48.00%    3.27e-03  3.12e-03  9.27e-02      4.38e-03  1.26e-01     9.33e-02
+  4096   1.00%  34.67%    1.26e-03  8.22e-04  2.22e-02      6.92e-04  3.58e-02     2.25e-02
+ 16384   0.00%  31.33%    1.07e-03  5.39e-04  9.08e-03      3.06e-05  2.44e-03     1.23e-03
+for scale, the screen alone as the head: full KL mean 8.45e-02, filtered TV mean 1.10e-01; the live kernel stack against stock is KL 1.4e-3 (check_logits.py)

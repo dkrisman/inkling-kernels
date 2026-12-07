@@ -1,0 +1,19 @@
+# tools/ab_analyze.py ~/src/inkling-research/ab-short-all base
+arm       prompt    n          tok/s      tok/cycle       ms/cycle copy cyc
+base      code     12   187.4 ± 1.3    2.502 ±0.024    13.34 ±0.07      4.6
+base      prose    12   160.1 ± 1.4    1.991 ±0.020    12.43 ±0.03      0.9
+base      explain  12   160.4 ± 1.6    1.997 ±0.026    12.44 ±0.05      1.0
+base      longctx  12   145.2 ± 0.9    1.942 ±0.013    13.36 ±0.03      1.8
+sl32      code     12   190.4 ± 1.5    2.477 ±0.028    12.99 ±0.05      5.2
+sl32      prose    12   165.4 ± 1.3    1.996 ±0.018    12.06 ±0.03      1.3
+sl32      explain  12   164.9 ± 1.5    2.023 ±0.026    12.26 ±0.05      0.5
+sl32      longctx  12   148.7 ± 1.3    1.953 ±0.018    13.12 ±0.03      1.4
+
+vs base (mean of per-prompt ratios; ± is the propagated standard error):
+  sl32: tok/s +2.53% ±0.60  (code +1.6, prose +3.3, explain +2.8, longctx +2.5)
+            tok/cycle +0.28% ±0.74  (code -1.0, prose +0.3, explain +1.3, longctx +0.6)
+            ms/cycle -2.21% ±0.25  (code -2.6, prose -2.9, explain -1.5, longctx -1.8)
+
+depth gate, drafts kept 1 / 2 / 3 (share of gated cycles, last count of each server):
+  base: 30 / 44 / 25%  (14000 cycles)
+  sl32: 31 / 44 / 25%  (12000 cycles)

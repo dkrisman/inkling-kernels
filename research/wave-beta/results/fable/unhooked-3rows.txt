@@ -1,0 +1,11 @@
+calls per block: {'output': 48, 'epi2': 0, 'append': 40, 'norm': 2, 'conv': 2, 'unitrms': 5, 'mix': 25, 'qlin': 50}
+base 11.71 ms/block synced, 11.43 pipelined (median of rounds)
+output   calls  48  dep +0.27  dup-dep +0.45 ms/block  ->    9.3 us/call
+epi2     calls   0  dep +0.28  dup-dep +0.13 ms/block  ->    nan us/call
+append   calls  40  dep +0.16  dup-dep -0.12 ms/block  ->   -2.9 us/call
+norm     calls   2  dep +0.12  dup-dep +0.02 ms/block  ->   11.5 us/call
+conv     calls   2  dep +0.22  dup-dep -0.04 ms/block  ->  -18.4 us/call
+unitrms  calls   5  dep +0.16  dup-dep +0.02 ms/block  ->    3.1 us/call
+mix      calls  25  dep +0.13  dup-dep +0.22 ms/block  ->    8.8 us/call
+qlin     calls  50  dep +0.33  dup-dep +1.00 ms/block  ->   20.0 us/call
+DONE

@@ -1,0 +1,6 @@
+stockblock vs stockstep 360 rows top1 100.00% KL mean 0 p95 0 max 0
+live       vs stockstep 360 rows top1 98.33% KL mean 0.003102 p95 0.01246 max 0.09719
+neon       vs stockstep 360 rows top1 98.61% KL mean 0.002933 p95 0.01242 max 0.09463
+neon       vs live      360 rows top1 99.17% KL mean 0.0006691 p95 0.003069 max 0.0151
+both       vs stockstep 360 rows top1 98.61% KL mean 0.002933 p95 0.01242 max 0.09463
+both       vs live      360 rows top1 99.17% KL mean 0.0006692 p95 0.003069 max 0.0151

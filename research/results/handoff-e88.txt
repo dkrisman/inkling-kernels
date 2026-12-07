@@ -1,0 +1,98 @@
+# E88: the batched hand-off below 8 requests (2026-12-05), side servers on production settings incl. E87
+# INKLING_CONC_BATCH = N: from N requests oMLX's batched MTP with this repo's batched path, below it cycles with shared rounds
+
+## run 1: hand-off 8 (production) / 6 / 4 / 2 at 2, 4, 6, 8 requests, interleaved, 2 rounds per arm (4 runs each)
+b8-a n=2 round 0: wall 8.4 s, aggregate 244.9 tok/s, per stream 131.4 tok/s, distinct-4 min 0.98
+b8-a n=4 round 0: wall 17.3 s, aggregate 236.4 tok/s, per stream 65.2 tok/s, distinct-4 min 0.99
+b8-a n=6 round 0: wall 23.8 s, aggregate 258.5 tok/s, per stream 46.5 tok/s, distinct-4 min 0.95
+b8-a n=8 round 0: wall 21.7 s, aggregate 377.1 tok/s, per stream 50.1 tok/s, distinct-4 min 0.98
+b8-a n=2 round 1: wall 9.0 s, aggregate 228.6 tok/s, per stream 116.0 tok/s, distinct-4 min 0.99
+b8-a n=4 round 1: wall 17.6 s, aggregate 232.6 tok/s, per stream 62.3 tok/s, distinct-4 min 0.97
+b8-a n=6 round 1: wall 23.5 s, aggregate 261.4 tok/s, per stream 45.7 tok/s, distinct-4 min 0.98
+b8-a n=8 round 1: wall 22.1 s, aggregate 370.7 tok/s, per stream 49.3 tok/s, distinct-4 min 0.95
+b6-a n=2 round 0: wall 8.8 s, aggregate 232.4 tok/s, per stream 126.8 tok/s, distinct-4 min 0.99
+b6-a n=4 round 0: wall 17.1 s, aggregate 240.2 tok/s, per stream 63.9 tok/s, distinct-4 min 0.99
+b6-a n=6 round 0: wall 19.3 s, aggregate 319.0 tok/s, per stream 56.0 tok/s, distinct-4 min 0.99
+b6-a n=8 round 0: wall 21.6 s, aggregate 379.6 tok/s, per stream 50.9 tok/s, distinct-4 min 0.95
+b6-a n=2 round 1: wall 8.8 s, aggregate 231.5 tok/s, per stream 118.1 tok/s, distinct-4 min 0.98
+b6-a n=4 round 1: wall 17.3 s, aggregate 236.2 tok/s, per stream 62.5 tok/s, distinct-4 min 0.98
+b6-a n=6 round 1: wall 19.3 s, aggregate 318.5 tok/s, per stream 56.9 tok/s, distinct-4 min 0.98
+b6-a n=8 round 1: wall 21.3 s, aggregate 384.8 tok/s, per stream 51.4 tok/s, distinct-4 min 0.98
+b4-a n=2 round 0: wall 8.5 s, aggregate 239.8 tok/s, per stream 130.8 tok/s, distinct-4 min 0.93
+b4-a n=4 round 0: wall 17.7 s, aggregate 231.6 tok/s, per stream 61.3 tok/s, distinct-4 min 0.99
+b4-a n=6 round 0: wall 19.2 s, aggregate 320.2 tok/s, per stream 57.4 tok/s, distinct-4 min 0.99
+b4-a n=8 round 0: wall 21.2 s, aggregate 387.3 tok/s, per stream 51.9 tok/s, distinct-4 min 0.97
+b4-a n=2 round 1: wall 8.7 s, aggregate 235.2 tok/s, per stream 118.5 tok/s, distinct-4 min 0.99
+b4-a n=4 round 1: wall 17.2 s, aggregate 238.6 tok/s, per stream 63.3 tok/s, distinct-4 min 0.99
+b4-a n=6 round 1: wall 19.4 s, aggregate 317.4 tok/s, per stream 57.1 tok/s, distinct-4 min 0.98
+b4-a n=8 round 1: wall 21.6 s, aggregate 380.0 tok/s, per stream 51.1 tok/s, distinct-4 min 0.98
+b2-a n=2 round 0: wall 12.9 s, aggregate 158.6 tok/s, per stream 81.9 tok/s, distinct-4 min 0.97
+b2-a n=4 round 0: wall 18.3 s, aggregate 223.7 tok/s, per stream 60.4 tok/s, distinct-4 min 0.99
+b2-a n=6 round 0: wall 19.3 s, aggregate 317.8 tok/s, per stream 57.4 tok/s, distinct-4 min 0.99
+b2-a n=8 round 0: wall 22.1 s, aggregate 370.9 tok/s, per stream 50.4 tok/s, distinct-4 min 0.97
+b2-a n=2 round 1: wall 12.4 s, aggregate 165.7 tok/s, per stream 83.7 tok/s, distinct-4 min 0.99
+b2-a n=4 round 1: wall 17.8 s, aggregate 230.4 tok/s, per stream 61.1 tok/s, distinct-4 min 0.95
+b2-a n=6 round 1: wall 19.5 s, aggregate 315.4 tok/s, per stream 57.0 tok/s, distinct-4 min 0.98
+b2-a n=8 round 1: wall 21.3 s, aggregate 385.3 tok/s, per stream 51.6 tok/s, distinct-4 min 0.98
+b8-b n=2 round 0: wall 8.7 s, aggregate 235.0 tok/s, per stream 123.7 tok/s, distinct-4 min 0.98
+b8-b n=4 round 0: wall 17.3 s, aggregate 236.2 tok/s, per stream 62.8 tok/s, distinct-4 min 0.99
+b8-b n=6 round 0: wall 24.4 s, aggregate 252.1 tok/s, per stream 45.4 tok/s, distinct-4 min 0.98
+b8-b n=8 round 0: wall 22.0 s, aggregate 372.1 tok/s, per stream 50.5 tok/s, distinct-4 min 0.98
+b8-b n=2 round 1: wall 9.3 s, aggregate 219.7 tok/s, per stream 115.6 tok/s, distinct-4 min 0.99
+b8-b n=4 round 1: wall 17.4 s, aggregate 234.9 tok/s, per stream 62.3 tok/s, distinct-4 min 0.93
+b8-b n=6 round 1: wall 24.2 s, aggregate 253.7 tok/s, per stream 46.0 tok/s, distinct-4 min 0.97
+b8-b n=8 round 1: wall 21.8 s, aggregate 376.0 tok/s, per stream 51.1 tok/s, distinct-4 min 0.98
+b6-b n=2 round 0: wall 8.9 s, aggregate 230.5 tok/s, per stream 121.9 tok/s, distinct-4 min 0.98
+b6-b n=4 round 0: wall 16.5 s, aggregate 248.8 tok/s, per stream 67.4 tok/s, distinct-4 min 0.98
+b6-b n=6 round 0: wall 19.8 s, aggregate 310.2 tok/s, per stream 55.2 tok/s, distinct-4 min 0.99
+b6-b n=8 round 0: wall 21.5 s, aggregate 380.3 tok/s, per stream 51.1 tok/s, distinct-4 min 0.99
+b6-b n=2 round 1: wall 8.8 s, aggregate 232.5 tok/s, per stream 117.5 tok/s, distinct-4 min 0.99
+b6-b n=4 round 1: wall 17.5 s, aggregate 233.6 tok/s, per stream 62.1 tok/s, distinct-4 min 0.99
+b6-b n=6 round 1: wall 18.8 s, aggregate 326.2 tok/s, per stream 58.1 tok/s, distinct-4 min 0.98
+b6-b n=8 round 1: wall 21.6 s, aggregate 379.9 tok/s, per stream 50.7 tok/s, distinct-4 min 0.99
+b4-b n=2 round 0: wall 8.3 s, aggregate 248.2 tok/s, per stream 132.4 tok/s, distinct-4 min 0.97
+b4-b n=4 round 0: wall 17.4 s, aggregate 235.7 tok/s, per stream 62.7 tok/s, distinct-4 min 0.99
+b4-b n=6 round 0: wall 19.0 s, aggregate 323.5 tok/s, per stream 58.2 tok/s, distinct-4 min 0.99
+b4-b n=8 round 0: wall 21.5 s, aggregate 380.6 tok/s, per stream 51.4 tok/s, distinct-4 min 0.97
+b4-b n=2 round 1: wall 8.9 s, aggregate 231.2 tok/s, per stream 116.7 tok/s, distinct-4 min 0.99
+b4-b n=4 round 1: wall 17.0 s, aggregate 241.3 tok/s, per stream 62.3 tok/s, distinct-4 min 0.97
+b4-b n=6 round 1: wall 19.1 s, aggregate 322.4 tok/s, per stream 56.6 tok/s, distinct-4 min 0.93
+b4-b n=8 round 1: wall 22.0 s, aggregate 372.9 tok/s, per stream 51.2 tok/s, distinct-4 min 0.96
+b2-b n=2 round 0: wall 12.1 s, aggregate 169.0 tok/s, per stream 86.7 tok/s, distinct-4 min 0.99
+b2-b n=4 round 0: wall 18.4 s, aggregate 223.1 tok/s, per stream 60.0 tok/s, distinct-4 min 0.99
+b2-b n=6 round 0: wall 19.2 s, aggregate 319.4 tok/s, per stream 57.4 tok/s, distinct-4 min 0.99
+b2-b n=8 round 0: wall 21.6 s, aggregate 379.6 tok/s, per stream 51.6 tok/s, distinct-4 min 0.98
+b2-b n=2 round 1: wall 12.5 s, aggregate 164.0 tok/s, per stream 83.5 tok/s, distinct-4 min 0.98
+b2-b n=4 round 1: wall 18.6 s, aggregate 220.8 tok/s, per stream 58.9 tok/s, distinct-4 min 0.99
+b2-b n=6 round 1: wall 19.4 s, aggregate 317.2 tok/s, per stream 57.3 tok/s, distinct-4 min 0.99
+b2-b n=8 round 1: wall 21.9 s, aggregate 374.7 tok/s, per stream 50.7 tok/s, distinct-4 min 0.93
+means (tok/s): 2 requests 232.1 / 231.7 / 238.6 / 164.3; 4: 235.0 / 239.7 / 236.8 / 224.5; 6: 256.4 / 318.5 / 320.9 / 317.4;
+8: 374.0 / 381.1 / 380.2 / 377.6
+
+## run 2: hand-off 8 / 6 / 5 at 5 and 7 requests
+b8-a n=5 round 0: wall 20.3 s, aggregate 252.2 tok/s, per stream 54.1 tok/s, distinct-4 min 0.99
+b8-a n=7 round 0: wall 27.4 s, aggregate 261.7 tok/s, per stream 40.0 tok/s, distinct-4 min 0.99
+b8-a n=5 round 1: wall 20.7 s, aggregate 246.9 tok/s, per stream 52.2 tok/s, distinct-4 min 0.98
+b8-a n=7 round 1: wall 27.5 s, aggregate 260.2 tok/s, per stream 39.6 tok/s, distinct-4 min 0.99
+b6-a n=5 round 0: wall 20.6 s, aggregate 248.4 tok/s, per stream 53.5 tok/s, distinct-4 min 0.99
+b6-a n=7 round 0: wall 20.0 s, aggregate 356.9 tok/s, per stream 54.7 tok/s, distinct-4 min 0.99
+b6-a n=5 round 1: wall 20.8 s, aggregate 245.6 tok/s, per stream 52.3 tok/s, distinct-4 min 0.98
+b6-a n=7 round 1: wall 20.1 s, aggregate 357.5 tok/s, per stream 54.0 tok/s, distinct-4 min 0.97
+b5-a n=5 round 0: wall 20.5 s, aggregate 249.9 tok/s, per stream 53.1 tok/s, distinct-4 min 0.97
+b5-a n=7 round 0: wall 20.4 s, aggregate 350.8 tok/s, per stream 54.8 tok/s, distinct-4 min 0.98
+b5-a n=5 round 1: wall 20.4 s, aggregate 250.8 tok/s, per stream 51.9 tok/s, distinct-4 min 0.98
+b5-a n=7 round 1: wall 20.2 s, aggregate 354.8 tok/s, per stream 53.6 tok/s, distinct-4 min 0.97
+b8-b n=5 round 0: wall 20.9 s, aggregate 245.2 tok/s, per stream 52.3 tok/s, distinct-4 min 0.99
+b8-b n=7 round 0: wall 27.1 s, aggregate 264.8 tok/s, per stream 41.1 tok/s, distinct-4 min 0.99
+b8-b n=5 round 1: wall 21.0 s, aggregate 243.3 tok/s, per stream 52.0 tok/s, distinct-4 min 0.99
+b8-b n=7 round 1: wall 28.0 s, aggregate 255.7 tok/s, per stream 39.0 tok/s, distinct-4 min 0.99
+b6-b n=5 round 0: wall 20.4 s, aggregate 251.3 tok/s, per stream 55.2 tok/s, distinct-4 min 0.98
+b6-b n=7 round 0: wall 20.4 s, aggregate 350.8 tok/s, per stream 53.4 tok/s, distinct-4 min 0.98
+b6-b n=5 round 1: wall 20.6 s, aggregate 248.3 tok/s, per stream 51.9 tok/s, distinct-4 min 0.92
+b6-b n=7 round 1: wall 20.5 s, aggregate 350.3 tok/s, per stream 53.3 tok/s, distinct-4 min 0.99
+b5-b n=5 round 0: wall 19.6 s, aggregate 261.5 tok/s, per stream 55.2 tok/s, distinct-4 min 0.99
+b5-b n=7 round 0: wall 20.0 s, aggregate 358.6 tok/s, per stream 55.4 tok/s, distinct-4 min 0.98
+b5-b n=5 round 1: wall 20.1 s, aggregate 254.6 tok/s, per stream 53.1 tok/s, distinct-4 min 0.98
+b5-b n=7 round 1: wall 20.2 s, aggregate 354.3 tok/s, per stream 53.7 tok/s, distinct-4 min 0.95
+means: 5 requests 246.9 / 248.4 / 254.2; 7: 260.6 / 353.9 / 354.6
+no tracebacks in either run; distinct 4-grams 0.93-0.99

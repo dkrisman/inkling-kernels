@@ -1,0 +1,48 @@
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e43-t4                 code       0     62   1024   0.144    429.8   201.6     21.5
+e43-t4                 code       1     62   1024   0.135    460.0   200.3     21.2
+e43-t4                 code       2     62   1024   0.129    481.3   208.8     20.4
+e43-t4                 code       3     62   1024   0.133    467.5   207.5     20.2
+e43-t4                 prose      0     49   1024    0.27    181.3   182.7     20.0
+e43-t4                 prose      1     49   1024   0.135    362.1   182.3     20.2
+e43-t4                 prose      2     49   1024   0.128    383.1   181.0     20.2
+e43-t4                 prose      3     49   1024   0.129    379.8   176.8     20.1
+e43-t4                 explain    0     54   1024   0.141    382.6   183.2     20.4
+e43-t4                 explain    1     54   1024   0.133    405.7   183.3     20.2
+e43-t4                 explain    2     54   1024   0.134    402.2   179.2     20.2
+e43-t4                 explain    3     54   1024   0.127    425.9   182.5     20.8
+e43-t4                 longctx    0  11027   1024    0.17  64948.3   162.7     21.9
+e43-t4                 longctx    1  11027   1024   0.159  69335.6   160.3     21.2
+e43-t4                 longctx    2  11027   1024   0.157  70382.6   164.0     21.2
+e43-t4                 longctx    3  11027   1024    0.16  68755.6   162.9     21.4
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e43-edit               edit       0   1699   4096   0.754   2252.1   211.9     34.4
+e43-edit               edit       1   1699   4096   0.782   2171.9   210.8     44.2
+e43-edit               edit       2   1699   4096   0.786   2162.5   243.7     43.7
+e43-edit               edit       3   1699   4096   0.778   2183.8   222.0     42.3
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e43-codesuite          code       0     62   1024   0.139    446.6   214.5     19.8
+e43-codesuite          code       1     62   1024   0.135    460.7   198.2     19.9
+e43-codesuite          code_ts    0     54   1024   0.264    204.8   240.3     20.4
+e43-codesuite          code_ts    1     54   1024   0.139    389.4   236.4     20.6
+e43-codesuite          code_rust   0     58   1024   0.266    218.0   207.2     20.6
+e43-codesuite          code_rust   1     58   1024   0.135    430.9   203.1     20.8
+e43-codesuite          code_sql   0     77   1024   0.245    314.8   233.0     20.4
+e43-codesuite          code_sql   1     77   1024   0.137    563.1   202.5     20.4
+e43-codesuite          code_sh    0     78   1024    0.24    325.3   213.2     20.0
+e43-codesuite          code_sh    1     78   1024   0.135    577.7   210.6     20.3
+e43-codesuite          code_go    0     61   1024   0.271    225.1   205.9     19.9
+e43-codesuite          code_go    1     61   1024    0.14    436.8   233.4     20.5
+e43-codesuite          code_fix   0    170   1024   0.286    595.0   245.4     20.4
+e43-codesuite          code_fix   1    170   1024   0.139   1223.9   223.7     20.3
+e43-codesuite          code_refactor   0    285   1024   0.311    915.1   235.7     21.0
+e43-codesuite          code_refactor   1    285   1024   0.144   1974.6   195.7     20.9
+label                  prompt   run  p_tok  c_tok  TTFT s   PP t/s  TG t/s  VRAM GB
+e43-greedy             code       0     62   1024   0.139    447.0   197.5     20.7
+e43-greedy             code       1     62   1024   0.137    452.6   197.5     20.4
+e43-greedy             prose      0     49   1024   0.127    385.5   177.4     20.3
+e43-greedy             prose      1     49   1024   0.136    360.9   177.7     20.1
+e43-greedy             explain    0     54   1024   0.129    418.0   182.1     20.3
+e43-greedy             explain    1     54   1024   0.136    397.9   182.2     20.4
+e43-greedy             longctx    0  11027   1024    0.17  65035.4   180.4     21.3
+e43-greedy             longctx    1  11027   1024    0.17  65006.3   180.4     21.3
