@@ -18,6 +18,7 @@ export INKLING_SNAP_EVERY=8        # production since 10 Dec, owner's word: the 
 export INKLING_KV_CHUNK=auto       # production since 10 Dec, owner's word: packed decode with fewer keys per partial at shorter contexts and a tree fold
 export INKLING_KV_PACK_MIN=8192    # production since 11 Dec, owner's word: packed from 8,192 tokens (16,384; before: 32,768)
 export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600   # 600 (4000 before: same decode, slower long prefill, 8-12 GB more peak)
+export INKLING_PREFILL_BUF_MB=50     # production since 12 Dec, owner's word: prefill visit by visit under MLX's own 50 MB cap, the caps above for decoding only
 export INKLING_OVERLAP_EARLY=1,2
 export INKLING_ATTNFUSE_ATTN=omlx INKLING_VATTN_ATTN=omlx
 export INKLING_MOE_FAST=1 INKLING_MOE_DD_FAST=1 INKLING_MOE_DD=x

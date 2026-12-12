@@ -7,7 +7,7 @@ to list every colour with its code. Temperature 0, reasoning effort low. Score: 
 prompt. Used to compare a KV cache setting against the default on the same prompts.
 Above 300k tokens the text is the novel followed by the corpus's Python and mixed code (1.3M tokens in all).
 
-  python3 needle.py MODEL [--tokens 100000[,400000,...]] [--rounds 3[,2,...]] [--max-tokens 600]
+  python3 needle.py MODEL [--tokens 100000[,400000,...]] [--rounds 3[,2,...]] [--max-tokens 600] [--first-round 0]
 """
 import argparse
 import json
@@ -34,6 +34,8 @@ ap.add_argument("model")
 ap.add_argument("--tokens", default="100000", help="comma list of prompt sizes")
 ap.add_argument("--rounds", default="3", help="rounds per size (one number, or a comma list)")
 ap.add_argument("--max-tokens", type=int, default=600)
+ap.add_argument("--first-round", type=int, default=0, help="number of the first round (a round's number picks its text "
+                "and codes, so 6 continues a run of rounds 0-5 with new prompts)")
 ap.add_argument("--busy", type=int, default=0, help="this many short requests with long replies are decoding while each "
                 "round's prompt is prefilled and answered (the request then decodes in a batch)")
 a = ap.parse_args()
@@ -94,7 +96,7 @@ rounds = rounds * len(sizes) if len(rounds) == 1 else rounds
 grand = 0
 for tokens, n_rounds in zip(sizes, rounds):
   total = 0
-  for r in range(n_rounds):
+  for r in range(a.first_round, a.first_round + n_rounds):
     rng = random.Random(1000 + r)
     if tokens <= 300000:
         chars = int(tokens * 3.67)

@@ -1,0 +1,226 @@
+# Follow-ups on the public model (NOTES E141), 12 Dec 2026, 00:59-03:15.
+# mlx-community--Inkling-2-Mini-oQ4e-mtp, oMLX 0.8.6rc1, no ffmpeg, host load 1.4-2.5 (a line per step below).
+# 1. attention alone on random keys, no model (research/kvcore/bench_attn.py)
+# 2. one 76-token prompt on three servers in a row, oMLX's code unpatched (STOCK=1 research/kvcore/same_reply.sh)
+# 3. what a verify block's attention visits cost at 36k and 189k tokens (research/kvcore/visit_cost.py --ablate)
+# 4. 16 short requests alone and next to one decoding 60k-token request (research/kvcore/mixed_long.py)
+# 5. recall of codes planted in 400k tokens, 24 new prompts per arm (research/kvcore/needle.py --first-round)
+# Server arms: "plain" = this repository's kernels without kvpack, "live" = the same with kvpack from 8,192 rows.
+
+## 1. attention alone
+##### 1. attention alone (random keys): no MLX_* variable, then the repository's buffer limits 12 Dec 00:59:21; load 1.41 1.28 1.18; ffmpeg 0
+host load 1.41; tensor units True; vfa native True
+S= 211000 L=3: K+V  0.86 GB | flash   1.257 ms (min 1.218) | q8   1.013 ms (min 0.977) | pk:fit4   0.758 ms (min 0.722)
+S= 850000 L=3: K+V  3.48 GB | flash   4.150 ms (min 4.097) | q8   2.758 ms (min 2.730) | pk:fit4   2.009 ms (min 1.996)
+host load 1.41; tensor units True; vfa native True
+S= 211000 L=3: K+V  0.86 GB | flash   1.300 ms (min 1.268) | q8   1.078 ms (min 1.009) | pk:fit4   0.745 ms (min 0.688)
+S= 850000 L=3: K+V  3.48 GB | flash   4.157 ms (min 4.129) | q8   2.824 ms (min 2.797) | pk:fit4   1.731 ms (min 1.674)
+
+## 2. the same short prompt on three servers
+##### 2. the same 76-token prompt on three stock servers that share a prompt cache 12 Dec 00:59:24; load 1.41 1.28 1.18; ffmpeg 0
+server 1 alone 1: cached 0/76, 160.8 tok/s, text 1790c1ca
+server 1 alone 2: cached 75/76, 161.6 tok/s, text 1790c1ca
+server 1 alone 3: cached 75/76, 163.0 tok/s, text 1790c1ca
+server 1 after 3 other short requests, one at a time, 1: cached 75/76, 162.6 tok/s, text 1790c1ca
+server 1 after 3 other short requests, one at a time, 2: cached 75/76, 161.7 tok/s, text 1790c1ca
+server 1 after 4 requests at once 1: cached 75/76, 162.9 tok/s, text 1790c1ca
+server 1 after 4 requests at once 2: cached 75/76, 162.4 tok/s, text 1790c1ca
+server 1 after 4 requests at once 3: cached 75/76, 162.8 tok/s, text 1790c1ca
+server 2 alone 1: cached 75/76, 150.3 tok/s, text 1790c1ca
+server 2 alone 2: cached 75/76, 150.9 tok/s, text 1790c1ca
+server 2 alone 3: cached 75/76, 150.8 tok/s, text 1790c1ca
+server 2 after 3 other short requests, one at a time, 1: cached 75/76, 150.8 tok/s, text 1790c1ca
+server 2 after 3 other short requests, one at a time, 2: cached 75/76, 150.6 tok/s, text 1790c1ca
+server 2 after 4 requests at once 1: cached 75/76, 150.6 tok/s, text 1790c1ca
+server 2 after 4 requests at once 2: cached 75/76, 150.3 tok/s, text 1790c1ca
+server 2 after 4 requests at once 3: cached 75/76, 150.7 tok/s, text 1790c1ca
+server 3 alone 1: cached 75/76, 150.8 tok/s, text 1790c1ca
+server 3 alone 2: cached 75/76, 150.4 tok/s, text 1790c1ca
+server 3 alone 3: cached 75/76, 151.1 tok/s, text 1790c1ca
+server 3 after 3 other short requests, one at a time, 1: cached 75/76, 151.1 tok/s, text 1790c1ca
+server 3 after 3 other short requests, one at a time, 2: cached 75/76, 150.8 tok/s, text 1790c1ca
+server 3 after 4 requests at once 1: cached 75/76, 150.8 tok/s, text 1790c1ca
+server 3 after 4 requests at once 2: cached 75/76, 150.7 tok/s, text 1790c1ca
+server 3 after 4 requests at once 3: cached 75/76, 150.9 tok/s, text 1790c1ca
+load 1.89 1.69 1.39
+
+## 3. visit costs
+##### 3. a verify block's full-attention visits inside the model, packed: keys per partial 12 Dec 01:02:59; load 1.89 1.69 1.39; ffmpeg 0
+## 36k, default (1,024 keys per partial, serial fold)
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+host load 3.18; kernels loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap; 8 full-attention visits; buffer limits 1000 ops / 600 MB
+dense      context 36576: block 12.79 ms (again 12.88); with each visit timed apart 24.01 ms, 8 visits per block, median ms per visit: visit 0.500; the 8 visits together 4.00 ms
+dense      context 37728: block 12.79 / 12.96 ms; cache write only 10.90 / 10.87; nothing 10.97 / 10.78. So per block: the attention 1.99 ms, the cache write 0.01 ms, the rest of the model 10.87 ms
+packed     context 38304: block 13.10 ms (again 13.15); with each visit timed apart 21.79 ms, 8 visits per block, median ms per visit: visit 0.713, append 0.226, attention 0.486; the 8 visits together 5.70 ms
+packed     context 39456: block 13.19 / 13.24 ms; cache write only 10.87 / 11.00; nothing 10.90 / 10.95. So per block: the attention 2.28 ms, the cache write 0.01 ms, the rest of the model 10.93 ms
+    (P 38114, tail 1342, block 256)
+## 36k, INKLING_KV_CHUNK=auto
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+host load 2.62; kernels loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap; 8 full-attention visits; buffer limits 1000 ops / 600 MB
+packed     context 37152: block 11.91 / 11.87 ms; cache write only 10.90 / 10.85; nothing 10.78 / 10.91. So per block: the attention 1.01 ms, the cache write 0.03 ms, the rest of the model 10.84 ms
+    (P 35810, tail 1342, block 256)
+## 189k, 4 rows, INKLING_KV_CHUNK=auto
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+host load 2.26; kernels loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap; 8 full-attention visits; buffer limits 1000 ops / 600 MB
+packed     context 190536: block 15.32 / 15.55 ms; cache write only 12.04 / 12.15; nothing 12.09 / 12.08. So per block: the attention 3.34 ms, the cache write 0.01 ms, the rest of the model 12.08 ms
+    (P 189000, tail 1536, block 256)
+## 189k, 4 rows, auto with the tail at 128 keys per partial
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+installed loopmix: 12
+installed moe: 24
+installed preproj: 20
+installed vattn: 24
+installed attnres: 24
+installed postmix: 24
+installed fullproj: 4
+installed attnfuse: 20
+installed overlap: 24
+host load 1.54; kernels loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap; 8 full-attention visits; buffer limits 1000 ops / 600 MB
+packed     context 190536: block 15.75 / 15.93 ms; cache write only 12.07 / 12.15; nothing 12.09 / 12.10. So per block: the attention 3.73 ms, the cache write 0.02 ms, the rest of the model 12.09 ms
+    (P 189000, tail 1536, block 256)
+
+## 4. short requests next to a long one
+##### 4. 16 short requests alone and next to one decoding 60k-token request 12 Dec 01:05:30; load 1.52 1.65 1.42; ffmpeg 0
+##### plain (kernels plain; set nothing) 01:05:35; host load 1.48 1.64 1.42
+  16 short requests alone: 16 answered, aggregate 553.9 tok/s, per stream 41.7 tok/s, wall 17.3 s; errors []
+  16 short requests while 1 request(s) of ~60000 tokens decode: 16 answered, aggregate 225.5 tok/s, per stream 18.3 tok/s, wall 42.6 s; errors []
+    long request 0: 59527 prompt tokens, first token after 12.5 s, 2189 new tokens in 53.0 s (41.3 tok/s); roughly 18.6 tok/s while the short ones ran, 133.8 after them
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set nothing) 01:07:09; host load 2.90 2.04 1.59
+  16 short requests alone: 16 answered, aggregate 547.4 tok/s, per stream 41.6 tok/s, wall 17.5 s; errors []
+  16 short requests while 1 request(s) of ~60000 tokens decode: 16 answered, aggregate 508.7 tok/s, per stream 38.3 tok/s, wall 18.9 s; errors []
+    long request 0: 59527 prompt tokens, first token after 12.9 s, 4000 new tokens in 42.9 s (93.2 tok/s); roughly 37.5 tok/s while the short ones ran, 136.8 after them
+  errors 0; kvpack: 1 requests packed (8192 rows)
+##### end 01:08:29
+
+## 5. recall at 400k tokens, rounds 6-29 (rounds 0-5 are in kvpack-base-e139.txt)
+##### rounds 6-11 12 Dec 01:08:30; load 2.26 2.03 1.62; ffmpeg 0
+##### plain (kernels plain; set nothing) 01:08:35; host load 2.08 1.99 1.61
+  round 6: 376159 prompt tokens, 8/8 codes recalled in 148 s
+  round 7: 370515 prompt tokens, 8/8 codes recalled in 148 s
+  round 8: 367736 prompt tokens, 8/8 codes recalled in 142 s
+  round 9: 398031 prompt tokens, 8/8 codes recalled in 163 s
+  round 10: 404129 prompt tokens, 0/8 codes recalled in 158 s; missed ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'white', 'black']; answer: 
+  round 11: 409787 prompt tokens, 8/8 codes recalled in 174 s
+  recall at 400000: 40/48
+  recall 40/48
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set nothing) 01:24:17; host load 1.77 1.84 1.80
+  round 6: 376159 prompt tokens, 8/8 codes recalled in 147 s
+  round 7: 370515 prompt tokens, 8/8 codes recalled in 145 s
+  round 8: 367736 prompt tokens, 8/8 codes recalled in 142 s
+  round 9: 398031 prompt tokens, 8/8 codes recalled in 160 s
+  round 10: 404129 prompt tokens, 0/8 codes recalled in 161 s; missed ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'white', 'black']; answer: 
+  round 11: 409787 prompt tokens, 8/8 codes recalled in 169 s
+  recall at 400000: 40/48
+  recall 40/48
+  errors 0; kvpack: 6 requests packed (8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows)
+##### end 01:39:46
+##### rounds 12-17 12 Dec 01:39:46; load 1.77 1.54 1.55; ffmpeg 0
+##### plain (kernels plain; set nothing) 01:39:51; host load 1.70 1.54 1.54
+  round 12: 404811 prompt tokens, 8/8 codes recalled in 164 s
+  round 13: 398910 prompt tokens, 8/8 codes recalled in 162 s
+  round 14: 382034 prompt tokens, 8/8 codes recalled in 151 s
+  round 15: 370816 prompt tokens, 8/8 codes recalled in 144 s
+  round 16: 361220 prompt tokens, 8/8 codes recalled in 141 s
+  round 17: 396565 prompt tokens, 8/8 codes recalled in 160 s
+  recall at 400000: 48/48
+  recall 48/48
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set nothing) 01:55:22; host load 2.53 2.19 1.93
+  round 12: 404811 prompt tokens, 8/8 codes recalled in 163 s
+  round 13: 398910 prompt tokens, 8/8 codes recalled in 162 s
+  round 14: 382034 prompt tokens, 8/8 codes recalled in 150 s
+  round 15: 370816 prompt tokens, 8/8 codes recalled in 144 s
+  round 16: 361220 prompt tokens, 8/8 codes recalled in 138 s
+  round 17: 396565 prompt tokens, 8/8 codes recalled in 159 s
+  recall at 400000: 48/48
+  recall 48/48
+  errors 0; kvpack: 6 requests packed (8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows)
+##### end 02:10:43
+##### rounds 18-23 12 Dec 02:10:43; load 1.47 1.48 1.62; ffmpeg 0
+##### plain (kernels plain; set nothing) 02:10:48; host load 1.44 1.47 1.61
+  round 18: 400722 prompt tokens, 8/8 codes recalled in 164 s
+  round 19: 408190 prompt tokens, 7/8 codes recalled in 171 s; missed ['orange']; answer: red: 14490 blue: 53526 purple: 41491 green: 38073 black: 80703 yellow: 23268 white: 89943
+  round 20: 409175 prompt tokens, 8/8 codes recalled in 169 s
+  round 21: 407060 prompt tokens, 8/8 codes recalled in 171 s
+  round 22: 390454 prompt tokens, 8/8 codes recalled in 155 s
+  round 23: 374855 prompt tokens, 8/8 codes recalled in 146 s
+  recall at 400000: 47/48
+  recall 47/48
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set nothing) 02:27:14; host load 1.91 2.00 1.94
+  round 18: 400722 prompt tokens, 7/8 codes recalled in 160 s; missed ['red']; answer: white: 87329 green: 61723 purple: 98694 blue: 94151 orange: 38915 black: 51537 yellow: 23150
+  round 19: 408190 prompt tokens, 8/8 codes recalled in 173 s
+  round 20: 409175 prompt tokens, 8/8 codes recalled in 169 s
+  round 21: 407060 prompt tokens, 8/8 codes recalled in 168 s
+  round 22: 390454 prompt tokens, 8/8 codes recalled in 156 s
+  round 23: 374855 prompt tokens, 8/8 codes recalled in 146 s
+  recall at 400000: 47/48
+  recall 47/48
+  errors 0; kvpack: 6 requests packed (8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows)
+##### end 02:43:31
+##### rounds 24-29 12 Dec 02:43:31; load 1.40 1.49 1.67; ffmpeg 0
+##### plain (kernels plain; set nothing) 02:43:36; host load 1.37 1.48 1.67
+  round 24: 369827 prompt tokens, 8/8 codes recalled in 142 s
+  round 25: 369808 prompt tokens, 8/8 codes recalled in 143 s
+  round 26: 398131 prompt tokens, 8/8 codes recalled in 160 s
+  round 27: 405004 prompt tokens, 8/8 codes recalled in 166 s
+  round 28: 409663 prompt tokens, 8/8 codes recalled in 169 s
+  round 29: 404478 prompt tokens, 8/8 codes recalled in 165 s
+  recall at 400000: 48/48
+  recall 48/48
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set nothing) 02:59:31; host load 2.52 2.13 1.90
+  round 24: 369827 prompt tokens, 8/8 codes recalled in 143 s
+  round 25: 369808 prompt tokens, 8/8 codes recalled in 143 s
+  round 26: 398131 prompt tokens, 0/8 codes recalled in 173 s; missed ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'white', 'black']; answer: 
+  round 27: 405004 prompt tokens, 8/8 codes recalled in 165 s
+  round 28: 409663 prompt tokens, 8/8 codes recalled in 168 s
+  round 29: 404478 prompt tokens, 7/8 codes recalled in 164 s; missed ['purple']; answer: orange: 80045 blue: 50431 red: 89224 black: 76353 yellow: 78800 green: 90772 white: 83377
+  recall at 400000: 39/48
+  recall 39/48
+  errors 0; kvpack: 6 requests packed (8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows)
+##### end 03:15:34
+##### end 12 Dec 03:15:34; load 1.64 1.61 1.66; ffmpeg 0
+
+## 5b. every reply's end in the servers' logs (finish reason / new tokens; a reply of 0 tokens has no line)
+rounds 6-11 plain: stop/496 stop/669 stop/416 stop/525 stop/819 
+rounds 6-11 live: stop/581 stop/633 stop/456 stop/514 stop/596 
+rounds 12-17 plain: stop/516 stop/425 stop/433 stop/423 stop/559 stop/432 
+rounds 12-17 live: stop/434 stop/588 stop/423 stop/423 stop/404 stop/441 
+rounds 18-23 plain: stop/680 stop/678 stop/554 stop/755 stop/421 stop/423 
+rounds 18-23 live: stop/403 stop/1044 stop/519 stop/650 stop/421 stop/423 
+rounds 24-29 plain: stop/421 stop/403 stop/383 stop/508 stop/551 stop/487 
+rounds 24-29 live: stop/622 stop/404 length/4000 stop/508 stop/556 stop/456 
+the two replies without an answer:
+  round 10 (plain, then live): Chat completion: model=mlx-community--Inkling-2-Mini-oQ4e-mtp, 0 tokens in 157.94s (0.0 tok/s), prompt: 404129, finish_reason=stop
+  round 10 (plain, then live): Chat completion: model=mlx-community--Inkling-2-Mini-oQ4e-mtp, 0 tokens in 160.31s (0.0 tok/s), prompt: 404129, finish_reason=stop
+  round 26 (live): MTP[2] finish=length tokens=4000 cycles=453 tok/cycle=8.83 accept=315/409 (77.0%) depth[d1=183/226,d2=132/183] copy=3229/3263 in 227 emits[init=2,draft=3544,bonus=352,verify=102] timing[backbone=14710.8ms mtp=743.2ms sample=17.5ms cache=37.6ms]

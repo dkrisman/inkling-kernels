@@ -48,7 +48,7 @@ takes 11.1 ms (stock: 14.3 ms), drafting the next block takes 2.5 ms, and each c
 batched steps at 8, 16, or 32 requests, the costs are 39, 49, and 67 ms, respectively. At 32 requests, the [32, 3] verify
 forward takes 52.5 ms, acceptance takes 3.5 ms, drafting the next blocks takes 9.0 ms, and the per-request cycle
 code, rollback, and adoption take 2.0 ms. Each request commits about 2.06 tokens per step. `NOTES.md` contains the full
-record, with 117 numbered entries for every A/B test, including unsuccessful attempts.
+record, with 119 numbered entries for every A/B test, including unsuccessful attempts.
 
 ## Fidelity
 
@@ -122,9 +122,10 @@ and values. The example launcher leaves it off and has one commented block that 
   0.025 in total variation. On the same sequences oMLX's own 8-bit KV setting reads 97.5% and 0.019, and this
   repository's other kernels with nothing packed read 97.4% and 0.021 (a different rounding order alone moves
   this measure that far). Draft acceptance on 50k-token contexts is unchanged (-0.25% +- 0.97). Codes planted in
-  long text were recalled 16 of 16 times at 100k tokens, 62 of 72 at 400k and 13 of 16 at 880k, against 16 of 16,
-  67 of 72 and 14 of 16 unpacked. Eight of the misses at 400k are one reply that used its whole token limit
-  reasoning and never answered; the same prompt answered 8 of 8 when run again, and no unpacked reply did this.
+  long text were recalled 16 of 16 times at 100k tokens, 236 of 264 at 400k and 13 of 16 at 880k, against 16 of
+  16, 250 of 264 and 14 of 16 unpacked. The difference at 400k is two replies of 33 that used their
+  whole token limit reasoning and never answered, which no unpacked reply did; in replies that answer, packed
+  and unpacked miss alike (4 of 240 codes against 6 of 256).
 - **Limits.** It needs an M5 (it runs oMLX's tensor-unit kernels). One model family is tested. A short request
   that shares a prefix first stored by a long one would restore those rows quantized; `INKLING_KV_SHORT=exact`
   makes it prefill them instead.
@@ -223,6 +224,7 @@ ends in NOTES seemed promising in isolation but didn't hold up.
 | Drafter checkpoints | `draftw.py` | Load another DSpark checkpoint under the same model id |
 | Packed KV cache (optional) | `kvcore.py`, `kvcore_ref.py`, `kvattn.py`, `kvprefill.py`, `kvpack.py`, `kvdisk.py` | Full-attention keys and values of long requests as 4-bit records with an exact 1,024-row tail, read in place in decode, verify and prefill; packed prompt-cache blocks |
 | Prompt cache (optional) | `storetail.py`, `snapthin.py` | A stored conversation that ends at the prompt; fewer sliding-window snapshots on disk |
+| Prefill (optional) | `prefillbuf.py` | `INKLING_PREFILL_BUF_MB=50`: a prompt's prefill evaluated visit by visit under MLX's own command-buffer cap, so the raised caps apply to decoding only |
 
 The other top-level modules are optional pieces the hook can load (off by default) and helpers of the live ones.
 Parked experiments are in `experiments/`; NOTES' "Tried, no gain" table says which, and why.

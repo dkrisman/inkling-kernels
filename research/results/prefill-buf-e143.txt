@@ -1,0 +1,317 @@
+# Prefill under MLX's own command-buffer cap, decode under the raised one (NOTES E143), 12 Dec 2026, 11:30-13:15.
+# mlx-community--Inkling-2-Mini-oQ4e-mtp alone, oMLX 0.8.6rc1, MLX 0.32.5; research/upstream-prs/prcmp.sh, one fresh side server per arm.
+# Arms: "stock" = the release as installed, nothing of this repository loaded; "stock-b600" = the same with MLX_MAX_OPS_PER_BUFFER=1000
+# and MLX_MAX_MB_PER_BUFFER=600 (this repository's two MLX settings); "ours" = this repository's kernels and switches (tools/live_env.sh);
+# "ours-b50" = the same under MLX's own caps (50 operations, 50 MB) for everything; "ours-pbuf", "pbuf" = ours with INKLING_PREFILL_BUF_MB=50;
+# "min512" = the switch limited to forwards of 512+ tokens (an option tried and dropped: no difference).
+# Lines "Prefix cache restore" of the server logs and the paths of the author's machine are left out.
+# 1. first token and peak memory, five arms   2. decode speed   3. 16 and 32 requests again, alternating arms
+# 4. the mixed case and 4 x 475 with 8 rounds   5. single requests again, alternating arms   6. one process: what each half does
+
+## 1. prefill1
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 11:30:36; load 1.55 1.41 1.39; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### stock (tree -, stock) 11:30:41; load 1.46 1.40 1.38; ffmpeg 0
+  4x500: 472 prompt tokens each on average; first token mean 0.68 s (0.67 0.71 0.67), slowest 0.93 s (0.88 1.01 0.90); decode 54 tok/s per request; failed 0
+  8x500: 520 prompt tokens each on average; first token mean 1.39 s (1.36 1.45 1.35), slowest 1.89 s (1.84 1.96 1.86); decode 32 tok/s per request; failed 0
+  4x4000: 3499 prompt tokens each on average; first token mean 2.30 s (2.30 2.24 2.35), slowest 3.10 s (3.04 3.06 3.21); decode 34 tok/s per request; failed 0
+  8x4000: 3887 prompt tokens each on average; first token mean 4.95 s (4.21 4.83 5.82), slowest 7.66 s (6.73 7.95 8.30); decode 21 tok/s per request; failed 0
+  1+3x4000+500: 1429 prompt tokens each on average; first token mean 0.93 s (0.89 0.94 0.96), slowest 1.81 s (1.70 1.85 1.88); decode 43 tok/s per request; failed 0
+  server pid 84813; idle footprint 17.1 GB; novel 1218726 chars, code 3101479 chars
+  cold  ~23000: 23058 prompt tokens; first token after 4.2 s (5548 tok/s); decode 107.6 tok/s (200 new); footprint before 17.4, peak 19.9, after 17.1 GB
+  again ~23000: 23058 prompt tokens; first token after 0.2 s (119659 tok/s); decode 106.5 tok/s (200 new); footprint before 17.1, peak 18.7, after 17.1 GB
+  cold  ~59000: 59490 prompt tokens; first token after 11.7 s (5085 tok/s); decode 106.8 tok/s (200 new); footprint before 17.1, peak 23.4, after 17.1 GB
+  again ~59000: 59490 prompt tokens; first token after 0.3 s (217463 tok/s); decode 94.4 tok/s (200 new); footprint before 17.1, peak 20.1, after 17.1 GB
+  per prompt token, 23058 -> 59490: peak +100.9 KB, held after +0.3 KB (chars per token: novel 3.49, code 2.69)
+  4 workers x 3 requests of ~20000 tokens: 12 answered, 206029 prompt tokens and 8700 new tokens in all, wall 87.0 s; decode per request 28.0-77.0 tok/s; footprint before 17.07, peak 29.05, after 17.10 GB; failed 0
+  8 workers x 2 requests of ~12000 tokens: 16 answered, 165578 prompt tokens and 15600 new tokens in all, wall 106.0 s; decode per request 17.8-58.2 tok/s; footprint before 17.10, peak 32.09, after 17.13 GB; failed 0
+  host at the arm's end: load 2.01 1.95 1.68; ffmpeg 0
+  server log: 28 requests of 100+ tokens; tokens per cycle 1.997, accepted 59.9%, backbone 11.02 ms per cycle, drafting 0.08
+  server log: errors 0; hook: 0 lines
+  disk: prompt cache 81.57 GB in 822 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### stock-b600 (tree -, stock, MLX_MAX_OPS_PER_BUFFER=1000;MLX_MAX_MB_PER_BUFFER=600) 11:37:57; load 2.08 1.96 1.68; ffmpeg 0
+  4x500: 472 prompt tokens each on average; first token mean 0.71 s (0.64 0.74 0.74), slowest 0.95 s (0.84 1.05 0.95); decode 59 tok/s per request; failed 0
+  8x500: 520 prompt tokens each on average; first token mean 1.38 s (1.43 1.41 1.30), slowest 2.08 s (1.94 2.17 2.13); decode 30 tok/s per request; failed 0
+  4x4000: 3499 prompt tokens each on average; first token mean 2.40 s (2.41 2.35 2.45), slowest 3.32 s (3.34 3.25 3.37); decode 35 tok/s per request; failed 0
+  8x4000: 3887 prompt tokens each on average; first token mean 5.29 s (4.53 5.24 6.11), slowest 8.24 s (7.36 8.48 8.87); decode 21 tok/s per request; failed 0
+  1+3x4000+500: 1429 prompt tokens each on average; first token mean 0.96 s (0.96 0.96 0.97), slowest 1.85 s (1.84 1.86 1.85); decode 41 tok/s per request; failed 0
+  server pid 88616; idle footprint 17.1 GB; novel 1218726 chars, code 3101479 chars
+  cold  ~23000: 23058 prompt tokens; first token after 4.5 s (5133 tok/s); decode 110.5 tok/s (200 new); footprint before 17.4, peak 31.2, after 17.1 GB
+  again ~23000: 23058 prompt tokens; first token after 0.2 s (146502 tok/s); decode 113.7 tok/s (200 new); footprint before 17.1, peak 18.8, after 17.1 GB
+  cold  ~59000: 59490 prompt tokens; first token after 12.7 s (4692 tok/s); decode 100.3 tok/s (200 new); footprint before 17.1, peak 33.1, after 17.1 GB
+  again ~59000: 59490 prompt tokens; first token after 0.3 s (210963 tok/s); decode 108.0 tok/s (200 new); footprint before 17.1, peak 20.7, after 17.1 GB
+  per prompt token, 23058 -> 59490: peak +54.7 KB, held after +0.3 KB (chars per token: novel 3.49, code 2.69)
+  4 workers x 3 requests of ~20000 tokens: 12 answered, 206029 prompt tokens and 8700 new tokens in all, wall 88.9 s; decode per request 24.4-74.2 tok/s; footprint before 17.09, peak 44.59, after 17.10 GB; failed 0
+  8 workers x 2 requests of ~12000 tokens: 16 answered, 165578 prompt tokens and 15600 new tokens in all, wall 103.6 s; decode per request 17.6-65.6 tok/s; footprint before 17.10, peak 42.09, after 17.15 GB; failed 0
+  host at the arm's end: load 2.53 2.25 1.95; ffmpeg 0
+  server log: 27 requests of 100+ tokens; tokens per cycle 2.038, accepted 61.4%, backbone 11.07 ms per cycle, drafting 0.08
+  server log: errors 0; hook: 0 lines
+  disk: prompt cache 81.57 GB in 822 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours (tree -, ours) 11:45:16; load 2.30 2.21 1.94; ffmpeg 0
+  4x500: 472 prompt tokens each on average; first token mean 0.74 s (0.70 0.78 0.74), slowest 1.10 s (0.97 1.26 1.08); decode 70 tok/s per request; failed 0
+  8x500: 520 prompt tokens each on average; first token mean 1.47 s (1.42 1.48 1.51), slowest 1.96 s (1.89 1.98 2.01); decode 45 tok/s per request; failed 0
+  4x4000: 3499 prompt tokens each on average; first token mean 2.52 s (2.51 2.47 2.57), slowest 3.39 s (3.38 3.32 3.48); decode 52 tok/s per request; failed 0
+  8x4000: 3887 prompt tokens each on average; first token mean 5.35 s (4.76 5.32 5.97), slowest 8.24 s (7.44 8.40 8.87); decode 29 tok/s per request; failed 0
+  1+3x4000+500: 1429 prompt tokens each on average; first token mean 1.03 s (1.02 1.03 1.04), slowest 2.01 s (1.97 2.01 2.04); decode 51 tok/s per request; failed 0
+  server pid 92411; idle footprint 17.8 GB; novel 1218726 chars, code 3101479 chars
+  cold  ~23000: 23058 prompt tokens; first token after 4.4 s (5198 tok/s); decode 183.3 tok/s (200 new); footprint before 18.2, peak 31.9, after 17.8 GB
+  again ~23000: 23058 prompt tokens; first token after 0.1 s (257252 tok/s); decode 178.2 tok/s (200 new); footprint before 17.8, peak 19.3, after 17.8 GB
+  cold  ~59000: 59490 prompt tokens; first token after 12.6 s (4737 tok/s); decode 157.0 tok/s (200 new); footprint before 17.8, peak 32.5, after 17.9 GB
+  again ~59000: 59490 prompt tokens; first token after 0.2 s (326663 tok/s); decode 169.8 tok/s (200 new); footprint before 17.9, peak 19.9, after 17.9 GB
+  per prompt token, 23058 -> 59490: peak +18.7 KB, held after +0.3 KB (chars per token: novel 3.49, code 2.69)
+  4 workers x 3 requests of ~20000 tokens: 12 answered, 206029 prompt tokens and 8700 new tokens in all, wall 81.0 s; decode per request 29.6-93.6 tok/s; footprint before 17.85, peak 38.65, after 17.88 GB; failed 0
+  8 workers x 2 requests of ~12000 tokens: 16 answered, 165578 prompt tokens and 15600 new tokens in all, wall 80.9 s; decode per request 26.8-69.7 tok/s; footprint before 17.88, peak 48.33, after 17.92 GB; failed 0
+  host at the arm's end: load 2.60 2.40 2.10; ffmpeg 0
+  server log: 29 requests of 100+ tokens; tokens per cycle 2.148, accepted 62.2%, backbone 11.59 ms per cycle, drafting 0.08
+  server log: errors 0; hook: 412 lines
+  disk: prompt cache 59.26 GB in 739 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-b50 (tree -, ours, MLX_MAX_OPS_PER_BUFFER=50;MLX_MAX_MB_PER_BUFFER=50) 11:51:56; load 2.35 2.36 2.09; ffmpeg 0
+  4x500: 472 prompt tokens each on average; first token mean 0.70 s (0.66 0.73 0.70), slowest 1.04 s (0.92 1.20 0.99); decode 68 tok/s per request; failed 0
+  8x500: 520 prompt tokens each on average; first token mean 1.34 s (1.35 1.35 1.32), slowest 1.85 s (1.79 1.97 1.79); decode 42 tok/s per request; failed 0
+  4x4000: 3499 prompt tokens each on average; first token mean 2.38 s (2.38 2.33 2.44), slowest 3.20 s (3.16 3.13 3.29); decode 50 tok/s per request; failed 0
+  8x4000: 3887 prompt tokens each on average; first token mean 5.03 s (4.49 5.05 5.56), slowest 8.02 s (7.13 7.97 8.98); decode 29 tok/s per request; failed 0
+  1+3x4000+500: 1429 prompt tokens each on average; first token mean 0.98 s (0.96 0.98 1.01), slowest 1.91 s (1.87 1.90 1.96); decode 54 tok/s per request; failed 0
+  server pid 95869; idle footprint 17.9 GB; novel 1218726 chars, code 3101479 chars
+  cold  ~23000: 23058 prompt tokens; first token after 4.1 s (5566 tok/s); decode 187.0 tok/s (200 new); footprint before 18.2, peak 21.7, after 17.9 GB
+  again ~23000: 23058 prompt tokens; first token after 0.1 s (260457 tok/s); decode 186.0 tok/s (200 new); footprint before 17.9, peak 19.2, after 17.9 GB
+  cold  ~59000: 59490 prompt tokens; first token after 11.8 s (5031 tok/s); decode 162.1 tok/s (200 new); footprint before 17.9, peak 23.0, after 17.9 GB
+  again ~59000: 59490 prompt tokens; first token after 0.2 s (338029 tok/s); decode 164.7 tok/s (200 new); footprint before 17.9, peak 19.9, after 17.9 GB
+  per prompt token, 23058 -> 59490: peak +38.3 KB, held after +0.3 KB (chars per token: novel 3.49, code 2.69)
+  4 workers x 3 requests of ~20000 tokens: 12 answered, 206029 prompt tokens and 8700 new tokens in all, wall 78.5 s; decode per request 28.1-121.2 tok/s; footprint before 17.91, peak 31.73, after 17.90 GB; failed 0
+  8 workers x 2 requests of ~12000 tokens: 16 answered, 165578 prompt tokens and 15600 new tokens in all, wall 81.7 s; decode per request 26.0-80.8 tok/s; footprint before 17.90, peak 34.25, after 17.94 GB; failed 0
+  host at the arm's end: load 2.51 2.49 2.25; ffmpeg 0
+  server log: 28 requests of 100+ tokens; tokens per cycle 2.211, accepted 62.8%, backbone 13.21 ms per cycle, drafting 0.11
+  server log: errors 0; hook: 414 lines
+  disk: prompt cache 59.26 GB in 739 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-pbuf (tree -, ours, INKLING_PREFILL_BUF_MB=50) 11:58:29; load 2.28 2.44 2.23; ffmpeg 0
+  4x500: 472 prompt tokens each on average; first token mean 0.68 s (0.62 0.75 0.67), slowest 0.93 s (0.86 0.97 0.95); decode 72 tok/s per request; failed 0
+  8x500: 520 prompt tokens each on average; first token mean 1.28 s (1.24 1.35 1.25), slowest 1.77 s (1.67 1.96 1.69); decode 45 tok/s per request; failed 0
+  4x4000: 3499 prompt tokens each on average; first token mean 2.28 s (2.31 2.21 2.31), slowest 3.07 s (3.09 2.98 3.14); decode 54 tok/s per request; failed 0
+  8x4000: 3887 prompt tokens each on average; first token mean 4.89 s (4.27 4.91 5.49), slowest 7.44 s (6.70 7.53 8.07); decode 28 tok/s per request; failed 0
+  1+3x4000+500: 1429 prompt tokens each on average; first token mean 1.07 s (0.91 0.91 1.38), slowest 1.79 s (1.77 1.81 1.78); decode 59 tok/s per request; failed 0
+  server pid 99291; idle footprint 17.9 GB; novel 1218726 chars, code 3101479 chars
+  cold  ~23000: 23058 prompt tokens; first token after 3.9 s (5882 tok/s); decode 184.8 tok/s (200 new); footprint before 18.2, peak 23.4, after 17.9 GB
+  again ~23000: 23058 prompt tokens; first token after 0.1 s (250900 tok/s); decode 171.5 tok/s (200 new); footprint before 17.9, peak 19.3, after 17.9 GB
+  cold  ~59000: 59490 prompt tokens; first token after 11.2 s (5298 tok/s); decode 157.2 tok/s (200 new); footprint before 17.9, peak 23.7, after 17.9 GB
+  again ~59000: 59490 prompt tokens; first token after 0.2 s (326606 tok/s); decode 160.9 tok/s (200 new); footprint before 17.9, peak 20.0, after 17.9 GB
+  per prompt token, 23058 -> 59490: peak +9.0 KB, held after +0.3 KB (chars per token: novel 3.49, code 2.69)
+  4 workers x 3 requests of ~20000 tokens: 12 answered, 206029 prompt tokens and 8700 new tokens in all, wall 78.8 s; decode per request 28.4-109.6 tok/s; footprint before 17.87, peak 30.70, after 17.89 GB; failed 0
+  8 workers x 2 requests of ~12000 tokens: 16 answered, 165578 prompt tokens and 15600 new tokens in all, wall 77.6 s; decode per request 26.4-68.0 tok/s; footprint before 17.89, peak 34.07, after 17.94 GB; failed 0
+  host at the arm's end: load 2.14 2.14 2.14; ffmpeg 0
+  server log: 28 requests of 100+ tokens; tokens per cycle 2.156, accepted 61.7%, backbone 10.88 ms per cycle, drafting 0.09
+  server log: errors 0; hook: 417 lines
+  disk: prompt cache 59.26 GB in 739 files
+##### end 12:04:49; load 2.14 2.14 2.14
+
+## 2. decode1
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 12:04:50; load 2.05 2.12 2.13; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours (tree -, ours) 12:04:55; load 2.12 2.14 2.14; ffmpeg 0
+  chat code: 209.4 tok/s ( 205.8 213.8 208.7 )
+  chat explain: 170.4 tok/s ( 171.6 179.1 160.4 )
+  chat longctx: 166.7 tok/s ( 177.3 160.9 161.8 )
+  chat prose: 176.2 tok/s ( 176.3 181.2 171.2 )
+  concurrent n=4 round 0: wall 16.6 s, aggregate 246.6 tok/s, per stream 65.7 tok/s
+  concurrent n=8 round 0: wall 19.1 s, aggregate 429.7 tok/s, per stream 57.5 tok/s
+  concurrent n=16 round 0: wall 25.8 s, aggregate 634.0 tok/s, per stream 44.2 tok/s
+  concurrent n=32 round 0: wall 43.2 s, aggregate 759.0 tok/s, per stream 27.5 tok/s
+  concurrent n=4 round 1: wall 17.4 s, aggregate 236.1 tok/s, per stream 61.9 tok/s
+  concurrent n=8 round 1: wall 19.4 s, aggregate 422.8 tok/s, per stream 57.3 tok/s
+  concurrent n=16 round 1: wall 25.8 s, aggregate 634.3 tok/s, per stream 43.5 tok/s
+  concurrent n=32 round 1: wall 43.0 s, aggregate 762.9 tok/s, per stream 27.7 tok/s
+  host at the arm's end: load 1.97 2.16 2.15; ffmpeg 0
+  server log: 133 requests of 100+ tokens; tokens per cycle 2.072, accepted 63.0%, backbone 3.97 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 358 lines
+  disk: prompt cache 0.98 GB in 19 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-pbuf (tree -, ours, INKLING_PREFILL_BUF_MB=50) 12:09:54; load 1.89 2.14 2.15; ffmpeg 0
+  chat code: 200.4 tok/s ( 199.9 199.8 201.6 )
+  chat explain: 174.0 tok/s ( 174.3 171.8 175.9 )
+  chat longctx: 165.5 tok/s ( 166.5 165.2 164.7 )
+  chat prose: 175.6 tok/s ( 171.6 180.3 174.8 )
+  concurrent n=4 round 0: wall 16.9 s, aggregate 242.8 tok/s, per stream 64.3 tok/s
+  concurrent n=8 round 0: wall 19.6 s, aggregate 417.3 tok/s, per stream 57.2 tok/s
+  concurrent n=16 round 0: wall 26.7 s, aggregate 613.7 tok/s, per stream 43.3 tok/s
+  concurrent n=32 round 0: wall 44.0 s, aggregate 744.5 tok/s, per stream 27.5 tok/s
+  concurrent n=4 round 1: wall 17.4 s, aggregate 235.3 tok/s, per stream 63.1 tok/s
+  concurrent n=8 round 1: wall 19.4 s, aggregate 421.2 tok/s, per stream 57.2 tok/s
+  concurrent n=16 round 1: wall 26.7 s, aggregate 613.9 tok/s, per stream 43.5 tok/s
+  concurrent n=32 round 1: wall 44.5 s, aggregate 736.7 tok/s, per stream 27.2 tok/s
+  host at the arm's end: load 2.37 2.30 2.23; ffmpeg 0
+  server log: 133 requests of 100+ tokens; tokens per cycle 2.070, accepted 62.9%, backbone 4.00 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 359 lines
+  disk: prompt cache 0.98 GB in 19 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-b50 (tree -, ours, MLX_MAX_OPS_PER_BUFFER=50;MLX_MAX_MB_PER_BUFFER=50) 12:14:57; load 2.24 2.27 2.22; ffmpeg 0
+  chat code: 206.4 tok/s ( 198.5 213.1 207.7 )
+  chat explain: 175.8 tok/s ( 171.7 181.2 174.4 )
+  chat longctx: 165.8 tok/s ( 166.5 167.3 163.7 )
+  chat prose: 174.6 tok/s ( 170.2 170.5 183.2 )
+  concurrent n=4 round 0: wall 17.8 s, aggregate 230.4 tok/s, per stream 64.2 tok/s
+  concurrent n=8 round 0: wall 20.2 s, aggregate 406.5 tok/s, per stream 55.4 tok/s
+  concurrent n=16 round 0: wall 25.8 s, aggregate 635.8 tok/s, per stream 43.8 tok/s
+  concurrent n=32 round 0: wall 42.7 s, aggregate 766.2 tok/s, per stream 28.0 tok/s
+  concurrent n=4 round 1: wall 17.7 s, aggregate 231.4 tok/s, per stream 62.6 tok/s
+  concurrent n=8 round 1: wall 20.1 s, aggregate 408.0 tok/s, per stream 55.8 tok/s
+  concurrent n=16 round 1: wall 25.9 s, aggregate 632.7 tok/s, per stream 43.9 tok/s
+  concurrent n=32 round 1: wall 42.1 s, aggregate 778.4 tok/s, per stream 28.1 tok/s
+  host at the arm's end: load 2.44 2.73 2.48; ffmpeg 0
+  server log: 133 requests of 100+ tokens; tokens per cycle 2.075, accepted 62.9%, backbone 4.21 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 358 lines
+  disk: prompt cache 0.98 GB in 19 files
+##### end 12:19:53; load 2.40 2.72 2.48
+
+## 3. decode2
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 12:27:19; load 1.42 1.83 2.09; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### pbuf-a (tree -, ours, INKLING_PREFILL_BUF_MB=50) 12:27:24; load 1.39 1.81 2.08; ffmpeg 0
+  concurrent n=16 round 0: wall 26.6 s, aggregate 615.1 tok/s, per stream 43.3 tok/s
+  concurrent n=32 round 0: wall 43.5 s, aggregate 753.2 tok/s, per stream 27.5 tok/s
+  concurrent n=16 round 1: wall 26.5 s, aggregate 617.9 tok/s, per stream 43.4 tok/s
+  concurrent n=32 round 1: wall 42.8 s, aggregate 761.6 tok/s, per stream 27.8 tok/s
+  host at the arm's end: load 2.86 2.19 2.18; ffmpeg 0
+  server log: 97 requests of 100+ tokens; tokens per cycle 2.060, accepted 63.5%, backbone 2.38 ms per cycle, drafting 0.01
+  server log: errors 0; hook: 270 lines
+  disk: prompt cache 0.04 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-a (tree -, ours) 12:30:00; load 2.73 2.18 2.18; ffmpeg 0
+  concurrent n=16 round 0: wall 27.6 s, aggregate 594.2 tok/s, per stream 42.3 tok/s
+  concurrent n=32 round 0: wall 44.2 s, aggregate 742.2 tok/s, per stream 27.1 tok/s
+  concurrent n=16 round 1: wall 26.5 s, aggregate 618.0 tok/s, per stream 43.6 tok/s
+  concurrent n=32 round 1: wall 45.0 s, aggregate 727.5 tok/s, per stream 26.9 tok/s
+  host at the arm's end: load 2.10 2.15 2.16; ffmpeg 0
+  server log: 97 requests of 100+ tokens; tokens per cycle 2.052, accepted 63.2%, backbone 2.42 ms per cycle, drafting 0.01
+  server log: errors 0; hook: 269 lines
+  disk: prompt cache 0.04 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### min512-a (tree -, ours, INKLING_PREFILL_BUF_MB=50;INKLING_PREFILL_BUF_MIN=512) 12:32:40; load 2.09 2.14 2.16; ffmpeg 0
+  concurrent n=16 round 0: wall 26.8 s, aggregate 611.0 tok/s, per stream 43.1 tok/s
+  concurrent n=32 round 0: wall 43.0 s, aggregate 762.9 tok/s, per stream 28.0 tok/s
+  concurrent n=16 round 1: wall 26.9 s, aggregate 609.6 tok/s, per stream 43.3 tok/s
+  concurrent n=32 round 1: wall 43.6 s, aggregate 751.4 tok/s, per stream 27.6 tok/s
+  host at the arm's end: load 2.10 2.14 2.15; ffmpeg 0
+  server log: 97 requests of 100+ tokens; tokens per cycle 2.054, accepted 63.3%, backbone 2.38 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 270 lines
+  disk: prompt cache 0.04 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-b (tree -, ours) 12:35:16; load 2.01 2.11 2.14; ffmpeg 0
+  concurrent n=16 round 0: wall 27.6 s, aggregate 594.3 tok/s, per stream 42.2 tok/s
+  concurrent n=32 round 0: wall 43.9 s, aggregate 747.2 tok/s, per stream 27.3 tok/s
+  concurrent n=16 round 1: wall 26.5 s, aggregate 617.7 tok/s, per stream 42.9 tok/s
+  concurrent n=32 round 1: wall 44.2 s, aggregate 742.1 tok/s, per stream 27.3 tok/s
+  host at the arm's end: load 1.60 1.90 2.05; ffmpeg 0
+  server log: 97 requests of 100+ tokens; tokens per cycle 2.059, accepted 63.5%, backbone 2.39 ms per cycle, drafting 0.01
+  server log: errors 0; hook: 269 lines
+  disk: prompt cache 0.04 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### pbuf-b (tree -, ours, INKLING_PREFILL_BUF_MB=50) 12:37:55; load 1.74 1.92 2.05; ffmpeg 0
+  concurrent n=16 round 0: wall 26.7 s, aggregate 614.7 tok/s, per stream 43.1 tok/s
+  concurrent n=32 round 0: wall 43.9 s, aggregate 744.8 tok/s, per stream 27.3 tok/s
+  concurrent n=16 round 1: wall 26.3 s, aggregate 622.4 tok/s, per stream 43.2 tok/s
+  concurrent n=32 round 1: wall 43.3 s, aggregate 757.2 tok/s, per stream 27.6 tok/s
+  host at the arm's end: load 1.69 1.90 2.03; ffmpeg 0
+  server log: 97 requests of 100+ tokens; tokens per cycle 2.059, accepted 63.4%, backbone 2.38 ms per cycle, drafting 0.01
+  server log: errors 0; hook: 270 lines
+  disk: prompt cache 0.04 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### min512-b (tree -, ours, INKLING_PREFILL_BUF_MB=50;INKLING_PREFILL_BUF_MIN=512) 12:40:31; load 1.58 1.87 2.01; ffmpeg 0
+  concurrent n=16 round 0: wall 27.0 s, aggregate 607.8 tok/s, per stream 43.1 tok/s
+  concurrent n=32 round 0: wall 45.1 s, aggregate 726.7 tok/s, per stream 26.9 tok/s
+  concurrent n=16 round 1: wall 27.2 s, aggregate 603.2 tok/s, per stream 42.8 tok/s
+  concurrent n=32 round 1: wall 44.1 s, aggregate 743.7 tok/s, per stream 27.3 tok/s
+  host at the arm's end: load 2.54 2.07 2.06; ffmpeg 0
+  server log: 97 requests of 100+ tokens; tokens per cycle 2.049, accepted 63.0%, backbone 2.40 ms per cycle, drafting 0.01
+  server log: errors 0; hook: 270 lines
+  disk: prompt cache 0.04 GB in 6 files
+##### end 12:43:06; load 2.89 2.15 2.09
+
+## 4. prefill2
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 12:43:43; load 2.61 2.16 2.10; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### pbuf (tree -, ours, INKLING_PREFILL_BUF_MB=50) 12:43:48; load 2.40 2.13 2.08; ffmpeg 0
+  1+3x4000+500: 1311 prompt tokens each on average; first token mean 0.90 s (0.86 0.93 0.92 0.91 0.97 0.87 0.85 0.88), slowest 1.68 s (1.59 1.83 1.79 1.77 1.73 1.62 1.52 1.56); decode 53 tok/s per request; failed 0
+  4x500: 475 prompt tokens each on average; first token mean 0.66 s (0.65 0.68 0.64 0.71 0.67 0.63 0.63 0.71), slowest 0.92 s (0.90 0.94 0.90 0.99 0.94 0.87 0.88 0.98); decode 70 tok/s per request; failed 0
+  host at the arm's end: load 1.57 1.93 2.01; ffmpeg 0
+  server log: errors 0; hook: 196 lines
+  disk: prompt cache 10.04 GB in 172 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours (tree -, ours) 12:45:49; load 1.64 1.94 2.01; ffmpeg 0
+  1+3x4000+500: 1311 prompt tokens each on average; first token mean 1.01 s (0.98 1.09 1.04 1.02 1.03 0.97 1.02 0.97), slowest 1.90 s (1.78 2.17 1.97 1.95 2.00 1.78 1.85 1.71); decode 52 tok/s per request; failed 0
+  4x500: 475 prompt tokens each on average; first token mean 0.74 s (0.70 0.78 0.72 0.72 0.77 0.69 0.71 0.81), slowest 1.01 s (0.97 1.06 1.00 0.99 1.04 0.96 0.98 1.10); decode 69 tok/s per request; failed 0
+  host at the arm's end: load 1.43 1.77 1.93; ffmpeg 0
+  server log: errors 0; hook: 195 lines
+  disk: prompt cache 10.04 GB in 172 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### stock (tree -, stock) 12:47:53; load 1.59 1.79 1.94; ffmpeg 0
+  1+3x4000+500: 1311 prompt tokens each on average; first token mean 0.89 s (0.85 0.93 0.93 0.93 0.91 0.87 0.85 0.88), slowest 1.64 s (1.49 1.79 1.76 1.78 1.74 1.57 1.48 1.51); decode 42 tok/s per request; failed 0
+  4x500: 475 prompt tokens each on average; first token mean 0.67 s (0.65 0.69 0.67 0.65 0.69 0.63 0.65 0.71), slowest 0.87 s (0.85 0.90 0.87 0.85 0.89 0.82 0.84 0.93); decode 57 tok/s per request; failed 0
+  host at the arm's end: load 1.61 1.75 1.90; ffmpeg 0
+  server log: errors 0; hook: 0 lines
+  disk: prompt cache 10.04 GB in 172 files
+##### end 12:49:55; load 1.48 1.72 1.89
+
+## 5. decode3
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 13:06:27; load 2.14 2.14 2.05; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### pbuf-a (tree -, ours, INKLING_PREFILL_BUF_MB=50) 13:06:32; load 2.13 2.14 2.05; ffmpeg 0
+  chat code: 203.5 tok/s ( 201.3 197.5 208.2 206.9 )
+  chat explain: 171.1 tok/s ( 181.9 166.4 164.4 171.7 )
+  host at the arm's end: load 2.80 2.31 2.12; ffmpeg 0
+  server log: 8 requests of 100+ tokens; tokens per cycle 2.196, accepted 58.4%, backbone 11.13 ms per cycle, drafting 0.05
+  server log: errors 0; hook: 59 lines
+  disk: prompt cache 0.03 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-a (tree -, ours) 13:07:28; load 2.60 2.28 2.11; ffmpeg 0
+  chat code: 203.7 tok/s ( 203.0 205.5 210.9 195.4 )
+  chat explain: 174.5 tok/s ( 171.2 170.7 176.5 179.7 )
+  host at the arm's end: load 2.35 2.27 2.11; ffmpeg 0
+  server log: 8 requests of 100+ tokens; tokens per cycle 2.205, accepted 58.8%, backbone 11.11 ms per cycle, drafting 0.05
+  server log: errors 0; hook: 58 lines
+  disk: prompt cache 0.03 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### pbuf-b (tree -, ours, INKLING_PREFILL_BUF_MB=50) 13:08:25; load 2.21 2.24 2.11; ffmpeg 0
+  chat code: 206.3 tok/s ( 205.9 201.3 199.2 218.8 )
+  chat explain: 171.6 tok/s ( 169.2 173.4 177.7 166.0 )
+  host at the arm's end: load 2.53 2.31 2.14; ffmpeg 0
+  server log: 8 requests of 100+ tokens; tokens per cycle 2.204, accepted 58.5%, backbone 11.10 ms per cycle, drafting 0.05
+  server log: errors 0; hook: 59 lines
+  disk: prompt cache 0.03 GB in 6 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours-b (tree -, ours) 13:09:22; load 2.41 2.29 2.13; ffmpeg 0
+  chat code: 199.9 tok/s ( 208.3 207.0 191.4 193.0 )
+  chat explain: 177.6 tok/s ( 180.0 186.7 176.6 167.2 )
+  host at the arm's end: load 2.86 2.49 2.22; ffmpeg 0
+  server log: 8 requests of 100+ tokens; tokens per cycle 2.211, accepted 59.2%, backbone 11.17 ms per cycle, drafting 0.04
+  server log: errors 0; hook: 58 lines
+  disk: prompt cache 0.03 GB in 6 files
+##### end 13:10:13; load 2.71 2.46 2.21
+
+## 6. standalone (research/kvcore/prefill_arms.py; the first version of the script)
+# One process, the public model with the live kernels, MLX caps 600 MB / 1,000 operations; one uncached prompt of T tokens on a
+# fresh cache (2,048-token chunks, the cache state evaluated after each, then the last position's logits). Median of 12 runs
+# (T <= 600) or 5, arms alternating. Arms: off = as this repository runs today; whole = one evaluation per chunk under a
+# 50 MB cap for this thread; visit = every visit evaluated as built, under the 50 MB cap (the switch); visit600 = every visit
+# evaluated as built, caps unchanged; every4 = every 4th visit, under the 50 MB cap.
+## time per prompt
+T=   24: off 51.8 ms; whole 51.6 ms; visit 43.6 ms; visit600 43.2 ms; every4 44.0 ms
+T=   48: off 79.8 ms; whole 79.7 ms; visit 68.5 ms; visit600 67.9 ms; every4 69.0 ms
+T=   96: off 62.9 ms; whole 63.4 ms; visit 53.3 ms; visit600 52.7 ms; every4 53.8 ms
+T=  192: off 80.2 ms; whole 80.1 ms; visit 68.3 ms; visit600 67.9 ms; every4 68.9 ms
+T=  384: off 107.3 ms; whole 103.6 ms; visit 92.2 ms; visit600 92.0 ms; every4 93.0 ms
+T=  768: off 148.6 ms; whole 147.5 ms; visit 141.2 ms; visit600 141.5 ms; every4 141.1 ms
+T= 1536: off 249.5 ms; whole 249.2 ms; visit 241.4 ms; visit600 241.7 ms; every4 241.5 ms
+T= 4096: off 608.6 ms; whole 610.6 ms; visit 593.5 ms; visit600 593.5 ms; every4 591.7 ms
+T=12000: off 1836.2 ms; whole 1836.0 ms; visit 1796.8 ms; visit600 1794.5 ms; every4 1791.3 ms
+## the same with MLX's buffer pool cleared before every run, and MLX's peak memory
+T= 2048: off 427.5 ms; whole 379.4 ms; visit 369.3 ms; visit600 628.8 ms; every4 373.3 ms | MLX peak GB: off 27.4, whole 19.0, visit 19.1, visit600 48.9, every4 19.1
+T=12000: off 1964.8 ms; whole 1876.8 ms; visit 1831.2 ms; visit600 2128.1 ms; every4 1830.1 ms | MLX peak GB: off 28.1, whole 19.3, visit 19.5, visit600 50.2, every4 19.5
+T=23000: off 3685.6 ms; whole 3621.6 ms; visit 3510.7 ms; visit600 3811.4 ms; every4 3533.1 ms | MLX peak GB: off 28.4, whole 19.4, visit 19.5, visit600 50.2, every4 19.5
+## tests/test_prefillbuf.py (first version of the switch, same evaluation as the final one)
+9000 tokens in 5 chunks: logits identical True; forwards under the cap 5, visits evaluated 240
+  for information: prefill 1.35 s off, 1.32 s on; MLX peak 27.9 GB off, 20.0 GB on
+20000 tokens in 10 chunks, kernels loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap,kvpack: logits identical True (max |difference| 0); forwards under the cap 10, visits evaluated 480
+  for information: prefill 3.08 s off, 3.04 s on; MLX peak 28.3 GB off, 20.7 GB on

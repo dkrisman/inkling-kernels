@@ -65,6 +65,9 @@ export INKLING_NATIVE_PREDRAFT=1
 # MLX command-buffer sizes: fewer GPU idle gaps between buffers. 600 MB holds one layer visit's expert
 # weights; a larger cap decodes no faster and slows the prefill of long prompts.
 export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
+# Optional, off here: every prompt's prefill under MLX's own 50 MB cap, so the raised cap applies to decoding
+# only. Uncached prompts: first token 5-13% sooner, 9-16 GB less at the peak of long ones. Needs MLX 0.32.
+# export INKLING_PREFILL_BUF_MB=50
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
 # (oMLX's default is 8; the flag is saved to oMLX's settings).

@@ -41,7 +41,7 @@ How it fits oMLX without teaching every cache site a new class:
   cache. It implements oMLX's per-row trim protocol (`_omlx_ragged_trim`, `trim_rows`), so the batch stays on
   oMLX's batched MTP forward with its per-row rollback. Short requests next to a long packed one then do not pay
   for its length: a plain batch cache pads every row to the longest (16 short requests next to one of 60k tokens:
-  223 tok/s dense, 469 here). When the last packed row leaves, the layer goes back to a BatchKVCache.
+  226 tok/s dense, 509 here). When the last packed row leaves, the layer goes back to a BatchKVCache.
   INKLING_KV_BATCH=cycles is the behavior: no batched MTP while a packed row is in the batch.
 - oMLX's up-front prefill reserve (dense buffers for the whole prompt) is skipped for prompts that will be packed.
 

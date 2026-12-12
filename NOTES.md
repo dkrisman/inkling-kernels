@@ -4418,6 +4418,7 @@ memory and disk on the same model are in E126. Raw: `research/results/kvpack-bas
   seen once in 9 packed replies at 400k and in none of 9 unpacked; that does not separate the arms, and it does
   not clear the packed cache either. At 100k the unpacked arm had one reply of 1,251 tokens where the others took
   450-630; packed, that reply reached the 1,500-token limit with all 8 codes in it.
+  (E141 ran 24 more prompts per arm at 400k: it happened once more packed and never unpacked.)
   Prefill dominates these requests in both arms: 28-34 s at 100k, 157-171 s at 400k, 566-596 s at 880k.
 - **Speed** with everything loaded, same model: chat_bench on oMLX 0.8.5 / 0.8.6rc1 (the release check,
   `research/release/verify.sh`; for 0.8.6rc1 the range of two checks on 11 Dec, two runs per prompt each): code
@@ -4474,6 +4475,147 @@ idle; no ffmpeg, load 2.1-2.5. Raw: `research/results/gpu-use-e140.txt`.
   shutting down after its run ("Emergency reclaim failed", the model's memory not yet released); nothing during
   the measurement.
 
+**E141: recall at 400k tokens on 24 more prompts per arm, and the remaining quoted figures measured again on the
+public model. Over 33 prompts per arm the packed cache recalls 236 of 264 codes against 250 of 264 unpacked; the
+whole difference is two packed replies that reasoned to their token limit and never answered, which no unpacked
+reply did. On replies that do answer, the two miss alike (4 of 240 packed, 6 of 256 unpacked).** (12 Dec,
+00:59-03:15; measurements, nothing in the kernels changed; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp`
+alone, no ffmpeg, load 1.4-2.5.) Raw: `research/results/followups-base-e141.txt`.
+
+- **Recall, the open question of E139.** There, one packed reply of nine at 400k spent its whole token limit
+  reasoning and gave no answer, and nine prompts could not say whether that belongs to the packed cache.
+  `research/kvcore/needle.py --first-round N` gives new prompts (a round's number picks its text and codes); rounds
+  6-29 ran six at a time, each block on a fresh server per arm, 4,000 new tokens allowed, both arms with this
+  repository's kernels and the packed arm from 8,192 rows.
+
+  | 400k tokens, codes recalled | unpacked | packed |
+  |---|---|---|
+  | E139, run 1 (3 prompts, limit 1,500 tokens) | 22/24 | 15/24 |
+  | E139, run 2 (6 prompts, limit 4,000) | 45/48 | 47/48 |
+  | rounds 6-11 | 40/48 | 40/48 |
+  | rounds 12-17 | 48/48 | 48/48 |
+  | rounds 18-23 | 47/48 | 47/48 |
+  | rounds 24-29 | 48/48 | 39/48 |
+  | all 33 prompts | 250/264 | 236/264 |
+  | replies that reasoned to the token limit and never answered | 0 of 33 | 2 of 33 |
+  | replies of no tokens at all | 1 of 33 | 1 of 33 (the same prompt) |
+  | single codes missed in replies that answered | 6 of 256 | 4 of 240 |
+
+  Three things come out. (1) One prompt (round 10) got an empty reply in both arms: the server logged 0 new tokens
+  and `finish_reason=stop`, so the model ended its turn at once, packed or not. That is the model on that prompt,
+  not the cache. (2) A reply that reasons until the limit happened again, packed, in round 26 (4,000 tokens,
+  `finish=length`, 3,229 of 3,263 copied drafts accepted: it was copying the document), and never in 33 unpacked
+  replies. Two of 33 against none of 33 is not a significant difference by itself (Fisher's exact test, p = 0.49),
+  and E139's rerun showed that the same prompt can go either way on a rounding-level change; but both cases are in
+  the packed arm, so the fair reading is a small real tendency, somewhere between none and a few percent of
+  replies at this length, that this many prompts cannot size. (3) Where a reply answers, packing costs nothing
+  measurable: 1.7% of codes missed packed, 2.3% unpacked. In these 24 rounds one unpacked reply and two packed
+  replies each lost one code, on three different prompts.
+  Every other reply ended by itself after 383-1,044 tokens. At this length the unpacked arm decodes at 61-73 tok/s
+  and the packed arm at 133-138, with the same time to the first token (136-164 s).
+- **Figures quoted in code comments and in the upstream draft, on the public model.** Most kernel timings in the
+  comments were taken on random keys with no model loaded; the ones below came from a loaded model or a server and
+  are now from this model. None moved by more than a few percent.
+
+  | | value |
+  |---|---|
+  | Attention alone, a 3-row block over 211k keys: oMLX's bf16 flash kernel / its 8-bit kernel / 4-bit packed (`bench_attn.py`, random keys) | 1.26 / 1.01 / 0.76 ms |
+  | The same over 850k keys | 4.15 / 2.76 / 2.01 ms |
+  | A verify block's full-attention visits at 36k tokens: unpacked / packed with 1,024 keys per partial / packed with `INKLING_KV_CHUNK=auto` (`visit_cost.py --ablate`) | 1.99 / 2.28 / 1.01 ms |
+  | A 4-row block at 189k tokens, auto / with the tail at 128 keys per partial | 3.34 / 3.73 ms |
+  | 16 short requests alone, unpacked / packed server (`mixed_long.py`) | 554 / 547 tok/s |
+  | 16 short requests next to one decoding 60k-token request, unpacked / packed | 226 / 509 tok/s |
+
+- **The drafter after a restart, on oMLX as released.** `STOCK=1 research/kvcore/same_reply.sh` asks one 76-token
+  prompt on three servers in a row that share a prompt cache, with oMLX's code unpatched (the servers still ran
+  with this repository's MLX buffer limits, so read the speeds as ratios). The server that prefilled the prompt
+  needs 124-125 cycles for 300 tokens (79.1% of drafts accepted, 161-163 tok/s); the two that restore it need 134
+  (72.2%, 150-151 tok/s), with the same text on all three. So a restored prompt drafts 7% slower than a prefilled
+  one on stock oMLX too; it is not something this repository adds.
+
+
+**E143: prefill under MLX's own command-buffer cap, decode under the raised one (`INKLING_PREFILL_BUF_MB=50`,
+`prefillbuf.py`; default off; in production since 12 Dec). The caps this repository raises for decoding (600 MB,
+1,000 operations) also applied to every prompt's prefill, and that was the whole of two gaps against oMLX as
+released: the first token of uncached prompts 5-13% later, and 9-16 GB more at the peak while prompts of 10k-60k
+tokens prefill. With the switch the first token comes as soon as the release's or sooner (four prompts of 3,500
+tokens together: 2.28 s against 2.30 s for the release and 2.52 s before; one prompt of 59k tokens: 11.2 s against
+11.7 and 12.6) and the peak is back within 0.3-3.5 GB of the release's (four workers sending 17k-token prompts: 30.7
+GB against 29.1 and 38.7; eight sending 10k: 34.1 against 32.1 and 48.3). Logits are bit-identical and decode speed
+is unchanged.** (12 Dec, 11:30-13:15; oMLX 0.8.6rc1, MLX 0.32.5, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, no
+ffmpeg, load 1.4-2.9.)
+Raw: `research/results/prefill-buf-e143.txt`.
+
+- **Cause.** Five arms, one fresh side server each (`research/upstream-prs/prcmp.sh`): the release; the release
+  with nothing of this repository but its two MLX settings; this repository; this repository with MLX's own caps
+  (50 MB, 50 operations on this chip) for everything; this repository with the switch. The release under the
+  raised caps shows both gaps without a line of this repository's code, and this repository under MLX's own caps
+  loses both. E112 had found the same setting behind a larger gap (4,000 MB then) and settled on 600 as the value
+  that keeps decode speed; this entry removes the trade instead. Why the raised cap hurts a prefill: a forward
+  over hundreds or thousands of tokens is encoded into a few large command buffers, so the GPU starts later and
+  every temporary a buffer touched lives until that buffer completes.
+- **The switch.** MLX 0.32 reads the caps at every check (`CommandEncoder::needs_commit`) from `mx.config`, which
+  can be set for the current thread (`mx.config.scoped_update`). `prefillbuf.py` wraps the text model's forward and
+  the layer call: in a forward wider than oMLX's compiled verify width (16 tokens: a prefill chunk, or a short
+  prompt's only forward) each visit is evaluated as soon as it is built (`mx.async_eval`), with the 50 MB cap in
+  force for that evaluation only. Operations and their order are oMLX's; only the command-buffer boundaries move.
+  Decode and verify forwards (16 tokens or fewer, and the shared forward of concurrent requests) never enter it.
+  `INKLING_PREFILL_BUF_MB=MB` or `MB,OPS`.
+- **What each half does** (`research/kvcore/prefill_arms.py`, one process, the live kernels, one uncached prompt
+  per run). The cap gives the memory: MLX's peak for a 23,000-token prompt 28.4 GB as today, 19.4 with the cap
+  around one evaluation per chunk, 19.5 with the switch. Evaluating each visit as it is built gives the time on
+  short prompts, where building the graph is a visible part of the forward: 24 tokens 51.8 -> 43.6 ms, 96 tokens
+  62.9 -> 53.3, 384 tokens 107.3 -> 92.2, 1,536 tokens 249.5 -> 241.4, 12,000 tokens 1,836 -> 1,797. Each visit
+  evaluated early *without* the cap is the worst of all (50.2 GB, and 3-47% slower with the buffer pool cleared):
+  nothing waits, so the whole chunk is queued at once.
+- **First token, uncached prompts started together** (`conc_prefill.py`; mean / slowest in seconds, 3 rounds; the
+  last two rows 8 rounds, a second run):
+
+  | Prompts x tokens | Release | Release, raised caps | This repository | This repository, MLX's caps | With the switch |
+  |---|---|---|---|---|---|
+  | 4 x 470 | 0.68 / 0.93 | 0.71 / 0.95 | 0.74 / 1.10 | 0.70 / 1.04 | 0.68 / 0.93 |
+  | 8 x 520 | 1.39 / 1.89 | 1.38 / 2.08 | 1.47 / 1.96 | 1.34 / 1.85 | 1.28 / 1.77 |
+  | 4 x 3,500 | 2.30 / 3.10 | 2.40 / 3.32 | 2.52 / 3.39 | 2.38 / 3.20 | 2.28 / 3.07 |
+  | 8 x 3,900 | 4.95 / 7.66 | 5.29 / 8.24 | 5.35 / 8.24 | 5.03 / 8.02 | 4.89 / 7.44 |
+  | 1 x 4,000 + 3 x 500 | 0.93 / 1.81 | 0.96 / 1.85 | 1.03 / 2.01 | 0.98 / 1.91 | 1.07 / 1.79 |
+  | the same, 8 rounds | 0.89 / 1.64 | | 1.01 / 1.90 | | 0.90 / 1.68 |
+  | 4 x 475, 8 rounds | 0.67 / 0.87 | | 0.74 / 1.01 | | 0.66 / 0.92 |
+
+  The mixed case's 1.07 in the first run is one round of three (0.91, 0.91, 1.38); eight further rounds read
+  0.85-0.97.
+- **One uncached prompt, and prompts joining and leaving** (`long_ctx.py`, `conc_churn.py`; first token in seconds,
+  peak footprint in GB, wall in seconds; one run each; idle footprint 17.1 GB for the release, 17.8-17.9 for this
+  repository):
+
+  | | Release | Release, raised caps | This repository | This repository, MLX's caps | With the switch |
+  |---|---|---|---|---|---|
+  | 23,058 tokens: first token, peak | 4.2, 19.9 | 4.5, 31.2 | 4.4, 31.9 | 4.1, 21.7 | 3.9, 23.4 |
+  | 59,490 tokens: first token, peak | 11.7, 23.4 | 12.7, 33.1 | 12.6, 32.5 | 11.8, 23.0 | 11.2, 23.7 |
+  | 4 workers x 3 prompts of 17k: peak (wall) | 29.1 (87) | 44.6 (89) | 38.7 (81) | 31.7 (79) | 30.7 (79) |
+  | 8 workers x 2 prompts of 10k: peak (wall) | 32.1 (106) | 42.1 (104) | 48.3 (81) | 34.3 (82) | 34.1 (78) |
+
+  Decode after the long prompts is this repository's in every arm of it (23k: 172-187 tok/s against 107-114 for
+  the release; 59k: 157-170 against 94-108).
+- **Decode is not touched.** Single requests (chat bench, tok/s without / with the switch; 3 runs per prompt,
+  then 4 runs twice more with the arms alternating, 11 per prompt and arm for the first two): code 203.9 / 203.7,
+  explain 174.5 / 172.1 (single runs spread 164-187), prose 176.2 / 175.6, an ~11k-token context 166.7 / 165.5. Concurrent short requests,
+  aggregate tok/s: 4 at once 241 / 239, 8 at once 426 / 419 (two rounds, one server each), 16 at once 615 / 616 and
+  32 at once 747 / 750 (six rounds over three servers per arm). The first pair of servers read 634 / 614 and
+  761 / 741 at 16 and 32, the two alternating pairs 606 / 617 and 740 / 754: servers differ by more than the
+  switch does. A variant that leaves forwards under 512 tokens alone read the same and was dropped.
+- **Dropping the raised caps instead is not the fix**: this repository under MLX's own caps for everything reads
+  4-5% lower at 4 and 8 requests (231 and 407 tok/s against 241 and 426), level at 16 and 32 and on single
+  requests in this run. The switch keeps the raised caps where they pay.
+- **Checks.** `tests/test_prefillbuf.py`: a 9,000-token prompt (20,000 in a second run) prefilled in chunks, then
+  eight greedy steps, switch off and on in one process: every logit bit-identical, with the live kernels and with
+  oMLX alone; every visit of every chunk evaluated under the cap. All tests: 62 pass, 0 fail. 0 errors in every
+  server arm; the prompt cache restores a prompt stored with the switch on (the same prompt again: first token
+  after 0.1-0.2 s).
+- **In production since 12 Dec 13:22** (owner's word; one line in the launcher, a restart; back: drop the line).
+  The server's log shows the switch loaded and 0 errors.
+- **Open.** The first token of a second question about a stored document and the cost of a prompt cut before the
+  first kept snapshot are separate from this and unchanged.
+
 ## Next candidates
 
 State on 5 Dec 2026 (after E88). Production check (prefill included): 1 request ~200 tok/s, 6 ~320, 8 ~400, 16
@@ -4494,7 +4636,6 @@ Open (after E87; each well under 2%):
   offline model (E110), so the whole gain has to come from training. E111: a run with the loss weighted to count
   cycles gave +0.5%; the drafter is at its capacity on this data (no gap between training and held-out text). Closed
   unless the drafter itself changes.
-
 Closed (measured, no gain or no headroom): a second candidate in the verify block for single requests (E138: at most +2% with a perfect gate), compiling or trimming the batched forward's graph build (E91: GPU-bound,
 host has slack), the draft's remaining GPU work (E89: count trim and a shorter block, noise), a real third draft in batched steps (E87: -2% at 32 requests),
 deferred ring writes (E87, noise), sliding-attention chunk and stager knobs (E82), a concurrency cap above

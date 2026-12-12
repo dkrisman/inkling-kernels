@@ -20,6 +20,19 @@ if os.environ.get("INKLING_KERNELS"):
 
         print(f"[inkling-kernels] hook disabled: {exc!r}", file=sys.stderr)
 
+if os.environ.get("INKLING_PREFILL_BUF_MB"):   # prefill under MLX's own command-buffer cap (prefillbuf.py); innermost: before the kernels' first forward
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import prefillbuf
+
+        prefillbuf.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] prefill buffer cap disabled: {exc!r}", file=sys.stderr)
+
 if os.environ.get("INKLING_PROBE"):
     try:
         import cycle_probe

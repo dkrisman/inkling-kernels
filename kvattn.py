@@ -25,7 +25,7 @@ that row's partials one after the other, each read waiting ~0.4 us for memory: 0
 INKLING_KV_PACK_MIN under its default), 256 up to 48k, 512 up to 96k and 1,024 beyond (about 128 partials or more), the tail 128 up to 96k records (beyond, the GPU is busy with the records
 and more tail threadgroups only compete with them), and the fold shares a row's partials out among up to 32
 simdgroups and joins their results (`_FOLD_TREE`). The sums are the same; their order, and so the float rounding, is
-not. Inside the model a verify block's 8 full-attention visits go from 2.26 to 0.97 ms at 36k tokens.
+not. Inside the model a verify block's 8 full-attention visits go from 2.28 to 1.01 ms at 36k tokens.
 
 Requires the M5 tensor units (Metal Performance Primitives); `supported()` says whether a call can run here.
 """
@@ -60,7 +60,7 @@ def rec_chunk(P: int) -> int:
 def tail_chunk(P: int = 0) -> int:
     """Keys per partial of the tail kernel next to P records. Small chunks only where the records finish sooner
     than a 1,024-key chunk takes: from ~100k records the GPU is busy with them, and more tail threadgroups cost
-    more than they save (187k tokens: +0.3 ms per block with 128)."""
+    more than they save (189k tokens: +0.4 ms per block with 128)."""
     return TAIL_CHUNK or (128 if AUTO and P <= 96 * 1024 else KN._DECODE_CHUNK)
 
 _HEADER = KN._MPP_HEADER + """
