@@ -20,6 +20,7 @@ def main():
     from omlx.patches.inkling2 import model as M
 
     model, _ = db.load()
+    db.prime(model)
     loopmix.install(model)
     moe.install(model)
     stock = M.Inkling2Layer._post

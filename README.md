@@ -48,7 +48,7 @@ takes 11.1 ms (stock: 14.3 ms), drafting the next block takes 2.5 ms, and each c
 batched steps at 8, 16, or 32 requests, the costs are 39, 49, and 67 ms, respectively. At 32 requests, the [32, 3] verify
 forward takes 52.5 ms, acceptance takes 3.5 ms, drafting the next blocks takes 9.0 ms, and the per-request cycle
 code, rollback, and adoption take 2.0 ms. Each request commits about 2.06 tokens per step. `NOTES.md` contains the full
-record, with 111 numbered entries for every A/B test, including unsuccessful attempts.
+record, with 117 numbered entries for every A/B test, including unsuccessful attempts.
 
 ## Fidelity
 
@@ -81,7 +81,8 @@ record, with 111 numbered entries for every A/B test, including unsuccessful att
 ## Requirements and caveats
 
 - **oMLX 0.8.5** (MLX 0.32.5), the version the numbers above are measured on. 0.8.4 also works: the
-  same speed for single requests, 5-12% slower at 8-32 concurrent requests. The hook monkeypatches oMLX internals;
+  same speed for single requests, 5-12% slower at 8-32 concurrent requests. 0.8.6rc1 runs level
+  with 0.8.5. The hook monkeypatches oMLX internals;
   `tools/patch_sites.py` lists the 73 attributes it touches. Another oMLX version needs a port; `NOTES.md` describes the
   last one.
 - **Inkling 2 Mini only**, BF16 activations, MTP fixed depth 2. Inkling 2 Small needs a port.
@@ -94,6 +95,42 @@ record, with 111 numbered entries for every A/B test, including unsuccessful att
 - From 5 concurrent requests the hook uses oMLX's own batched MTP (`INKLING_CONC_BATCH=5`) with the batched-path
   switches in the launcher. There, the depth gate, two-stage head, and shared forwards are idle, and each
   step verifies two drafts per request.
+
+## Long contexts (optional, off by default)
+
+Inkling 2 Mini's full-attention layers keep about 33 KB of keys and values per context token: a 738k-token prompt
+holds 24.5 GB of cache beside the 16.5 GB model. `kvpack` stores that cache as 4-bit records and reads them in
+place, in decode, verify and prefill. It is **not exact**: the attention of a long request reads quantized keys
+and values. The example launcher leaves it off and has one commented block that turns it on.
+
+- **What is packed.** A request whose prompt reaches `INKLING_KV_PACK_MIN` tokens (32,768 by default; the author
+  runs 8,192). Shorter requests keep oMLX's cache and paths bit for bit, and the newest 1,024 rows of a packed
+  request stay exact.
+- **What it gives.** Single requests on oMLX 0.8.6rc1 as released, with this path alone and nothing else of the
+  hook, one run per cell, dense -> packed:
+
+  | Prompt tokens | 67k | 187k | 738k |
+  |---|---:|---:|---:|
+  | Backbone time per MTP cycle (ms) | 20.1 -> 18.2 | 24.2 -> 19.6 | 47.4 -> 28.9 |
+  | Footprint in decode (GB) | 19.1 -> 17.6 | 23.2 -> 19.7 | 41.0 -> 24.8 |
+  | Restore from the prompt cache, footprint peak (GB) | 21.6 -> 18.0 | 35.3 -> 18.8 | 65.7 -> 25.0 |
+
+  On disk the KV blocks of the three prompts take 6.6 GB against 22.7 GB. Prefill speed and short requests are
+  unchanged.
+- **What it costs.** Measured on the public model's own held-out text, against the unquantized cache.
+  On prompts of 8,192+ tokens the next token agrees 97.1% of the time and the next-token distribution differs by
+  0.025 in total variation. On the same sequences oMLX's own 8-bit KV setting reads 97.5% and 0.019, and this
+  repository's other kernels with nothing packed read 97.4% and 0.021 (a different rounding order alone moves
+  this measure that far). Draft acceptance on 50k-token contexts is unchanged (-0.25% +- 0.97). Codes planted in
+  long text were recalled 16 of 16 times at 100k tokens, 62 of 72 at 400k and 13 of 16 at 880k, against 16 of 16,
+  67 of 72 and 14 of 16 unpacked. Eight of the misses at 400k are one reply that used its whole token limit
+  reasoning and never answered; the same prompt answered 8 of 8 when run again, and no unpacked reply did this.
+- **Limits.** It needs an M5 (it runs oMLX's tensor-unit kernels). One model family is tested. A short request
+  that shares a prefix first stored by a long one would restore those rows quantized; `INKLING_KV_SHORT=exact`
+  makes it prefill them instead.
+- **Two prompt-cache changes** go with it and also work without it. They change what is stored, not how anything
+  is computed: `INKLING_STORE_TAIL=1` ends a stored conversation at the prompt, so the next turn reuses all of
+  it, and `INKLING_SNAP_EVERY=8` keeps fewer sliding-window snapshots on disk.
 
 ## Install
 
@@ -184,6 +221,8 @@ ends in NOTES seemed promising in isolation but didn't hold up.
 | Batched drafting and acceptance | `nativepre.py` (0.8.5), `bpredraft.py` (0.8.4), `draftbatch.py`, `draftvec.py`, `draftattn.py`, `accept.py` | The batch's next blocks drafted before acceptance is read (oMLX 0.8.5's own predraft with its gate for the DSpark drafter lifted; the hook's on 0.8.4); the drafter's fused tail with a sparse q for all requests; ring writes as one scatter per layer; the drafter's attention as one kernel; acceptance for all requests in one launch per kernel (inside bpredraft on 0.8.4; on 0.8.5 `INKLING_NATIVE_ACCEPT`, off: level there) |
 | Shared forward | `sharedfwd.py` | Several requests' verify blocks in one forward, each on its own cache: experts and projections read once for all, attention and convs per request |
 | Drafter checkpoints | `draftw.py` | Load another DSpark checkpoint under the same model id |
+| Packed KV cache (optional) | `kvcore.py`, `kvcore_ref.py`, `kvattn.py`, `kvprefill.py`, `kvpack.py`, `kvdisk.py` | Full-attention keys and values of long requests as 4-bit records with an exact 1,024-row tail, read in place in decode, verify and prefill; packed prompt-cache blocks |
+| Prompt cache (optional) | `storetail.py`, `snapthin.py` | A stored conversation that ends at the prompt; fewer sliding-window snapshots on disk |
 
 The other top-level modules are optional pieces the hook can load (off by default) and helpers of the live ones.
 Parked experiments are in `experiments/`; NOTES' "Tried, no gain" table says which, and why.
@@ -200,6 +239,7 @@ Parked experiments are in `experiments/`; NOTES' "Tried, no gain" table says whi
   standalone tools.
 - `tests/`: unit and fidelity tests, each a script. Run them from the repository root with oMLX's Python, e.g.
   `source tools/live_env.sh; $OMLX_PY -I tests/test_depthgate.py`. Most load the model; they need the GPU.
+  `tests/run_all.sh` runs all of them with production's switches and prints one line per test.
 - `experiments/`: kernels and paths that were measured and parked (off, not installed by the hook).
 - `omlx_hook/`: the `sitecustomize` entry point oMLX loads through `PYTHONPATH`, and the concurrency scheduler.
 - `data/`: drafter shortlists and gate cost tables the live path reads, and a pinned test text.

@@ -35,7 +35,7 @@ def unit():
         mx.eval(st.cache[0], st.cache[1])
         buf = windows._buffer(st)
         if buf.n + L > buf.capacity:   # force room, as the server's buffers usually have
-            windows.append(st, k0[:, :, :1], v0[:, :, :1]); windows.trim(st, 1)
+            windows.append(st, k0[:, :, :1], v0[:, :, :1]); windows.trim(st, [1])
             buf = windows._buffer(st)
         q = mx.random.normal((1, L, 24, 128)).astype(mx.bfloat16)
         kn = mx.random.normal((1, L, 8, 128)).astype(mx.bfloat16)

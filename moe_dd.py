@@ -16,6 +16,9 @@ are bit-identical to K1 / K2C:
 - K2W: w2 per routed (row, slot), writing T(z) to a [S, H] buffer.
 - KS:  the slot-order weighted sum, the MLP short conv and the residual (K2C's tail).
 
+With ``INKLING_MOE_FAST`` the live kernels add each word's eight products in pairs (j, j+4); these kernels add them
+0..7 unless ``INKLING_MOE_DD_PAIR=1``, so under FAST the bit-identity above holds only with that switch.
+
 ``INKLING_MOE_DD``: "0" off, "k1" K1W + live K2C, "all" K1W + K2W + KS; used for rows >=
 ``INKLING_MOE_DD_MIN`` (default 5; the live K2E covers 1-4 rows).
 """
@@ -41,6 +44,40 @@ K2_G = int(os.environ.get("INKLING_MOE_DD_K2G", "2"))         # of them interlea
 XV = int(os.environ.get("INKLING_MOE_DD_XV", "0"))         # 16-byte activation loads (slower)
 KS_OB = int(os.environ.get("INKLING_MOE_DD_KSOB", "32"))
 STATS = {"dd": 0}
+# The eight products of a dot in the fast decode's order (INKLING_MOE_FAST: pairs (j, j+4), see moe.dot8_fp4 /
+# dot8_int4) instead of 0..7, so that these kernels match the kernels of narrower blocks bit for bit under FAST as
+# well. Off, or without FAST: 0..7, which matches the table decode.
+PAIR = os.environ.get("INKLING_MOE_DD_PAIR", "0") == "1"
+
+_PAIR_REPS = [
+    # K1W (nvfp4, affine)
+    ("for (int j = 0; j < 8; ++j) { ag += xv[j] * fg[j]; au += xv[j] * fu[j]; }",
+     "for (int j = 0; j < 4; ++j) { ag += xv[j] * fg[j] + xv[j + 4] * fg[j + 4]; au += xv[j] * fu[j] + xv[j + 4] * fu[j + 4]; }"),
+    ("for (int j = 0; j < 8; ++j) { ag += xv[j] * fg[j]; au += xv[j] * fu[j]; sx += xv[j]; }",
+     "for (int j = 0; j < 4; ++j) { ag += xv[j] * fg[j] + xv[j + 4] * fg[j + 4]; au += xv[j] * fu[j] + xv[j + 4] * fu[j + 4]; sx += xv[j] + xv[j + 4]; }"),
+    # K1X
+    ("for (int j = 0; j < 8; ++j) { ag += xv[c][j] * fg[j]; au += xv[c][j] * fu[j]; }",
+     "for (int j = 0; j < 4; ++j) { ag += xv[c][j] * fg[j] + xv[c][j + 4] * fg[j + 4]; au += xv[c][j] * fu[j] + xv[c][j + 4] * fu[j + 4]; }"),
+    ("for (int j = 0; j < 8; ++j) { ag += xv[c][j] * fg[j]; au += xv[c][j] * fu[j]; sx += xv[c][j]; }",
+     "for (int j = 0; j < 4; ++j) { ag += xv[c][j] * fg[j] + xv[c][j + 4] * fg[j + 4]; au += xv[c][j] * fu[j] + xv[c][j + 4] * fu[j + 4]; sx += xv[c][j] + xv[c][j + 4]; }"),
+    # K2W, K2X (and K2X's shared-forward variants, which are built from its source)
+    ("for (int j = 0; j < 8; ++j) a += xv[j] * f[g][j];",
+     "for (int j = 0; j < 4; ++j) a += xv[j] * f[g][j] + xv[j + 4] * f[g][j + 4];"),
+    ("for (int j = 0; j < 8; ++j) s += xv[j];", "for (int j = 0; j < 4; ++j) s += xv[j] + xv[j + 4];"),
+    ("for (int j = 0; j < 8; ++j) sx += xv[j];", "for (int j = 0; j < 4; ++j) sx += xv[j] + xv[j + 4];"),
+]
+
+
+def _order(src: str, sums: int) -> str:
+    """A kernel source with its `sums` accumulation loops in the pair order (PAIR and FAST), else unchanged."""
+    if not (PAIR and moe.FP4_FAST):
+        return src
+    n = 0
+    for a, b in _PAIR_REPS:
+        n += src.count(a)
+        src = src.replace(a, b)
+    assert n == sums, (n, sums)
+    return src
 
 # ud-th present expert (ascending id) and its routed slots; TG >= S threads; all threads of a
 # threadgroup leave together when ud is past the distinct count.
@@ -381,9 +418,9 @@ def _k1x_source() -> str:
 _k1x = None
 
 _k1w = mx.fast.metal_kernel(name="inkling_moe_w13_dd", input_names=["x", "inds", "w", "s8", "sb", "bb", "gscale", "caps"],
-                            output_names=["act"], source=_k1w_source(), header=_DD_HEADER)
+                            output_names=["act"], source=_order(_k1w_source(), 2), header=_DD_HEADER)
 _k2w = mx.fast.metal_kernel(name="inkling_moe_w2_dd", input_names=["act", "inds", "w", "s8", "sb", "bb", "gscale"],
-                            output_names=["zb"], source=_k2w_source(), header=_DD_HEADER)
+                            output_names=["zb"], source=_order(_k2w_source(), 3), header=_DD_HEADER)
 _ks = mx.fast.metal_kernel(name="inkling_moe_sum_conv", input_names=["zb", "inds", "gscale", "rw", "cw", "state", "residual", "cscale"],
                            output_names=["out", "xp"], source=_KS_SOURCE)
 
@@ -419,7 +456,7 @@ def k1(experts, x, inds, nd=None):
     if K1_UX > 1 and i % (K1_TG // 32 * K1_UX) == 0:
         if _k1x is None:
             _k1x = mx.fast.metal_kernel(name="inkling_moe_w13_dd_x", input_names=["x", "inds", "w", "s8", "sb", "bb", "gscale", "caps"],
-                                        output_names=["act"], source=_k1x_source(), header=_DD_HEADER)
+                                        output_names=["act"], source=_order(_k1x_source(), 2), header=_DD_HEADER)
         nb = i // (K1_TG // 32 * K1_UX)
         return _k1x(inputs=[x, inds, experts.w13.weight, s8, sb, bb, gs, caps],
                     template=[("T", dtype), ("MODE", mode1), ("H", h), ("I", i), ("K", k), ("S", s), ("E", e_count),
@@ -621,6 +658,9 @@ _K2X_SOURCE = """
     out[(size_t)t * H + ch] = T(vv);
     #undef PADDED
 """
+_K2X_SOURCE = _order(_K2X_SOURCE, 3)
+
+
 def _k2x_seq_source() -> str:
     """K2X for a shared forward (sharedfwd.py): the conv epilogue over SEQ sequences of SL rows (rows
     q*SL .. q*SL+SL-1 are sequence q), each with its own state [P, H] and window [P + SL, H]. The expert

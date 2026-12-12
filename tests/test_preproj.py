@@ -35,6 +35,7 @@ def main():
     from omlx.patches.inkling2 import model as M
 
     model, _ = db.load()
+    db.prime(model)
     loopmix.install(model)  # the fused path calls M._mix_messages; compare like with like
     for l in model.model.layers:
         if preproj.supported(l, 1, mx.bfloat16):

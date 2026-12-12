@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import threading
+import weakref
 
 import mlx.core as mx
 
@@ -25,6 +26,39 @@ HOST_DIET = os.environ.get("INKLING_HOST_DIET", "0") == "1"
 _ORIG_LAYER = None
 _ORIG_MODEL = None
 _DIET_INSTALLED = False
+_MEMO_MODELS = []   # weak references to text models that hold a visit-cache memo (nn.Module is a dict: not hashable)
+
+
+def forget_caches():
+    """Drop every model's memo of its last visited cache. The memo holds each cache entry of that request, so
+    without this the last request's whole KV stays referenced from the model until another request replaces it
+    (33 KB per context token)."""
+    for ref in _MEMO_MODELS:
+        m = ref()
+        if m is not None:
+            m.__dict__.pop("_ik_vc_last", None)
+
+
+def _hook_remove():
+    """oMLX releases a finished request's cache references in BatchGenerator.remove: forget the memo there too.
+    Checked each time a memo is stored, because oMLX assigns BatchGenerator.remove when it applies its MTP patch,
+    which can be after this module is installed."""
+    try:
+        from mlx_lm.generate import BatchGenerator
+    except Exception:
+        return
+    cur = BatchGenerator.remove
+    if getattr(cur, "_ik_forget", False):
+        return
+
+    def remove(self, *args, **kwargs):
+        try:
+            return cur(self, *args, **kwargs)
+        finally:
+            forget_caches()
+
+    remove._ik_forget = True
+    BatchGenerator.remove = remove
 class _Visit(threading.local):
     """Layer visits into the short forward in progress, per thread (INKLING_CONC=lanes runs verify
     forwards on worker threads); -1: not inside a short forward."""
@@ -68,6 +102,9 @@ def _install_host_diet(text_model):
         res = orig_vc(self, cache)
         if n > 0:
             object.__setattr__(self, "_ik_vc_last", (id(cache), n, cache[0], cache[-1], cache[n >> 1], res))
+            if not any(r() is self for r in _MEMO_MODELS):
+                _MEMO_MODELS.append(weakref.ref(self))
+            _hook_remove()
         return res
     M.Inkling2TextModel.visit_caches = fast_visit_caches
 

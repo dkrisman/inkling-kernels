@@ -71,6 +71,32 @@ if os.environ.get("INKLING_DSPARK_WEIGHTS") or os.environ.get("INKLING_DSPARK_LO
 
         print(f"[inkling-kernels] drafter weights override disabled: {exc!r}", file=sys.stderr)
 
+if os.environ.get("INKLING_STORE_TAIL"):   # a stored conversation ends at the prompt, not inside the reply (storetail.py)
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import storetail
+
+        storetail.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] prompt-end store disabled: {exc!r}", file=sys.stderr)
+
+if os.environ.get("INKLING_SNAP_EVERY"):   # fewer sliding-window snapshots in the prompt cache (snapthin.py)
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import snapthin
+
+        snapthin.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] snapshot thinning disabled: {exc!r}", file=sys.stderr)
+
 if os.environ.get("INKLING_LOG_UIDS"):   # research: log each request's uid and prompt length (draftw.log_uids)
     try:
         import sys
@@ -83,6 +109,23 @@ if os.environ.get("INKLING_LOG_UIDS"):   # research: log each request's uid and 
         import sys
 
         print(f"[inkling-kernels] request uid logging disabled: {exc!r}", file=sys.stderr)
+
+if os.environ.get("INKLING_KV_SIM"):   # research: a simulated quantized KV cache (research/kvcore/kvsim.py)
+    try:
+        import sys
+
+        sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "research", "kvcore"))
+        import kvsim
+        from omlx.patches.inkling2 import model as _ik_M
+
+        _ik_make = _ik_M.Model.make_cache
+        _ik_mode = os.environ["INKLING_KV_SIM"]
+        _ik_M.Model.make_cache = lambda self: kvsim.wrap(_ik_make(self), _ik_mode)
+        print(f"[inkling-kernels] simulated KV quantization: {_ik_mode} (research; outputs are not the model's)", file=sys.stderr)
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] simulated KV quantization disabled: {exc!r}", file=sys.stderr)
 
 if os.environ.get("INKLING_DSPARK_CTX"):   # long context for the drafter's global layer (dsparkctx.py, experiment)
     try:

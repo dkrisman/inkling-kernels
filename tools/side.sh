@@ -7,7 +7,7 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 export PYTHONPATH="${SIDE_PYPATH:+$SIDE_PYPATH:}${SIDE_REPO:-$(cd "$(dirname "$0")/.." && pwd)}/omlx_hook"
 export INKLING_KERNELS="$1"
 export MLX_MAX_OPS_PER_BUFFER=${MLX_MAX_OPS_PER_BUFFER:-1000}
-export MLX_MAX_MB_PER_BUFFER=${MLX_MAX_MB_PER_BUFFER:-4000}
+export MLX_MAX_MB_PER_BUFFER=${MLX_MAX_MB_PER_BUFFER:-600}
 # OMLX_BASE=dir: a separate oMLX data folder (settings, model settings, cache), so settings changes
 # for a test (MTP off, a depth) never reach ~/.omlx, which production reads
 # OMLX_BIN: another oMLX install (e.g. ~/.local/share/omlx-0.8.4/bin/omlx)

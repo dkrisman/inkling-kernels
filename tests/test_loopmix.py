@@ -32,7 +32,7 @@ def main():
     layer = next(l for l in model.model.layers if "loop_down" in l)
     down, gf = layer.loop_down, layer.loop_gain_forget
     assert loopmix.convert_layer(layer), "controller weights are not exactly bf16"
-    dt, g16 = layer.loop_down, layer.loop_gain_forget
+    dt, g16 = layer.__dict__["_ik_loop"]    # the kernel layouts live beside oMLX's weights (convert_layer)
     mx.random.seed(0)
     worst = 0.0
     for n, sl in ((3, slice(0, 3)), (1, slice(3, 4))):

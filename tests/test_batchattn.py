@@ -19,6 +19,12 @@ sys.path[:0] = [(_root := str(Path(__file__).resolve().parents[1])), _root + "/e
 import batchattn  # noqa: E402
 from omlx.patches.inkling2 import kernels as KN  # noqa: E402
 
+try:                    # the kernel is oMLX 0.8.4's decode kernel with substitutions, each asserted to match
+    batchattn._source(KN._DECODE_PART_SOURCE)
+except AssertionError:
+    print("SKIP: this oMLX's decode kernel is not 0.8.4's; batchkern leaves batchattn off here (oMLX 0.8.5 on has its "
+          "own shared-tile verify kernel)")
+    sys.exit(0)
 HQ, HKV, D = int(os.environ.get("TEST_HQ", "24")), 8, 128
 mx.random.seed(7)
 

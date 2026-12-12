@@ -5,6 +5,9 @@ DSpark drafter of a model whose path contains <substring>, it reads the weights 
 instead of ``<model>/mtp.safetensors``. The model id, its config (block size, tapped layers) and
 everything else stay as they are, so the checkpoint must have the bundled drafter's architecture
 (checked: same tensor names, shapes and dtypes, else the bundled weights are used).
+Several models: a comma list, ``"<substring>=<path>,<substring>=<path>"``; the first entry whose
+substring is in the model's path is used, so name the more specific model first (a drafter
+fine-tuned to one build, then the general one).
 
 Used for intuit/Inkling-2-Mini-dspark (Apache-2.0): same architecture as the drafter bundled with
 mlx-community/Inkling-2-Mini-oQ4e-mtp, higher acceptance (NOTES, "DSpark drafter checkpoints").
@@ -34,10 +37,10 @@ def _same_layout(a: Path, b: Path) -> bool:
 def activate(spec: str | None = None) -> None:
     global _DONE
     spec = spec or os.environ.get("INKLING_DSPARK_WEIGHTS", "")
-    pattern, _, wpath = spec.partition("=")
-    if _DONE or not pattern or not wpath:
+    specs = [(pat, Path(os.path.expanduser(wp))) for pat, _, wp in (x.strip().partition("=") for x in spec.split(","))
+             if pat and wp]
+    if _DONE or not specs:
         return
-    weights = Path(os.path.expanduser(wpath))
     from omlx.patches.inkling2 import dspark as ds
 
     orig = ds.load_inkling2_dspark_model
@@ -45,7 +48,8 @@ def activate(spec: str | None = None) -> None:
     def load(model_path):
         path = Path(model_path)
         bundled = path / ds.DRAFT_FILENAME
-        if pattern in str(path) and weights.is_file() and bundled.is_file() and _same_layout(bundled, weights):
+        weights = next((w for pat, w in specs if pat in str(path)), None)   # first match: specific models first
+        if weights is not None and weights.is_file() and bundled.is_file() and _same_layout(bundled, weights):
             old = ds.DRAFT_FILENAME
             ds.DRAFT_FILENAME = str(weights)   # path / absolute -> absolute
             try:

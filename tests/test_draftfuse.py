@@ -19,6 +19,7 @@ import mlx.core as mx
 import numpy as np
 
 sys.path[:0] = [(_root := str(Path(__file__).resolve().parents[1])), _root + "/experiments", _root + "/tools", _root + "/tests"]
+import compat  # noqa: E402
 import draftfuse  # noqa: E402
 
 V = 201024
@@ -125,7 +126,7 @@ def acceptance(trials=20000, chunk=250, vocab=8192, nucleus=False, flat=False):
                 toks.append(t), ids.append(i), lqs.append(lq)
             drafts = mx.concatenate(toks).astype(mx.uint32)
             q = sparse(ids, lqs, vocab)
-            packets.append((bg._verify_stochastic(sampler, t_lp, drafts, q, allow_nucleus=nucleus),
+            packets.append((compat.verify_caller(bg._verify_stochastic)(sampler, t_lp, drafts, q, allow_nucleus=nucleus),
                             drafts, q))
         mx.eval([pk for pk, _, _ in packets])
         for pk, drafts, q in packets:

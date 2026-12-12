@@ -6,7 +6,7 @@ RMS difference of the taps per tapped layer (the drafter's context rows, bf16), 
 and for the teacher's top-64 next-token log-probabilities: top-1 agreement and the total variation between the two
 distributions over the union of their top-64 sets (mass outside a set counted as missing).
 
-  python compare_caps.py NEW_DIR [--max-seqs N]
+  python compare_caps.py NEW_DIR [--max-seqs N] [--min-prompt N]
 """
 import argparse
 import collections
@@ -24,14 +24,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("new")
     ap.add_argument("--max-seqs", type=int, default=0)
+    ap.add_argument("--min-prompt", type=int, default=0, help="only sequences whose prompt has at least this many tokens "
+                    "(a packed KV cache: the sequences whose prompt is packed)")
     a = ap.parse_args()
     files = sorted(glob.glob(a.new + "/*.npz"))
     if a.max_seqs:
         files = files[:: max(1, len(files) // a.max_seqs)][: a.max_seqs]
-    acc = collections.defaultdict(lambda: collections.defaultdict(list))
+    acc, used = collections.defaultdict(lambda: collections.defaultdict(list)), 0
     for f in files:
         with np.load(f) as z:
             meta = json.loads(str(z["meta"]))
+            if int(z["n_prompt"]) < a.min_prompt:
+                continue
+            used += 1
             with np.load(meta["recaptured_from"]) as o:
                 assert np.array_equal(z["tokens"], o["tokens"]), f
                 n = int(z["n_prompt"])
@@ -58,7 +63,7 @@ def main():
             for k, v in d.items():
                 acc[cat][k].append(v)
     keys = list(next(iter(acc.values())).keys())
-    print(f"{a.new}: {len(files)} sequences; relative RMS tap difference (mean over positions, then sequences), teacher drift")
+    print(f"{a.new}: {used} sequences{f' with prompts of {a.min_prompt}+ tokens' if a.min_prompt else ''}; relative RMS tap difference (mean over positions, then sequences), teacher drift")
     print(f"{'category':11s} {'n':>4s} " + " ".join(f"{k.replace(' prompt', ' P').replace(' compl', ' C'):>9s}" for k in keys[:8]) + "   top-1 agree   teacher TV")
     for cat in sorted(acc, key=lambda c: (c == "all", c)):
         r = acc[cat]

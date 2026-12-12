@@ -37,7 +37,7 @@ Changes are judged there; wins that only show with MTP off are parked.
 | MTP fixed depth 2 | 81.7 tok/s | **~180** (code ~200, prose ~178, 11k context ~158) |
 | MTP off | 62.7 | 87.6 (before overlap) |
 
-Live: `MLX_MAX_OPS_PER_BUFFER=1000` + `MLX_MAX_MB_PER_BUFFER=4000` (E10) + `INKLING_ATTNFUSE_ATTN=omlx` + `INKLING_VATTN_ATTN=omlx` (E11) + `INKLING_MOE_FAST=1` + `INKLING_MOE_DD_FAST=1` (E12) + `INKLING_GATE=full` (E13) + `INKLING_DRAFT_SHORTLIST=data/draft-shortlist-32768.npy` (E16) + `INKLING_PREPROJ_A2=1` + `INKLING_MOE_K1N=1` (E18) + `INKLING_MOE_K1G=2` (E19) + `INKLING_FULLPROJ_A2=3` (E20) + `INKLING_POSTMIX_OPROJ=1` + `INKLING_POSTMIX_PR_BF16=1` + `INKLING_MOE_K2E_HALF=4` + `INKLING_HOST_DIET=1` + `INKLING_LAYER0_FUSE=1` + `INKLING_HEAD2=4096` (E25) + `INKLING_GATE_SCORE=lpq INKLING_GATE_HMAX=2.78 INKLING_GATE_H3MAX=2.23` (E26) + `INKLING_KERNELS=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap` +
+Live: `MLX_MAX_OPS_PER_BUFFER=1000` + `MLX_MAX_MB_PER_BUFFER=600` (E10; 4000 until E112) + `INKLING_ATTNFUSE_ATTN=omlx` + `INKLING_VATTN_ATTN=omlx` (E11) + `INKLING_MOE_FAST=1` + `INKLING_MOE_DD_FAST=1` (E12) + `INKLING_GATE=full` (E13) + `INKLING_DRAFT_SHORTLIST=data/draft-shortlist-32768.npy` (E16) + `INKLING_PREPROJ_A2=1` + `INKLING_MOE_K1N=1` (E18) + `INKLING_MOE_K1G=2` (E19) + `INKLING_FULLPROJ_A2=3` (E20) + `INKLING_POSTMIX_OPROJ=1` + `INKLING_POSTMIX_PR_BF16=1` + `INKLING_MOE_K2E_HALF=4` + `INKLING_HOST_DIET=1` + `INKLING_LAYER0_FUSE=1` + `INKLING_HEAD2=4096` (E25) + `INKLING_GATE_SCORE=lpq INKLING_GATE_HMAX=2.78 INKLING_GATE_H3MAX=2.23` (E26) + `INKLING_KERNELS=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap` +
 `INKLING_DRAFT=fuse,head4,fold8,layers4,accept` (set in the service script, now `examples/omlx-inkling.sh`), Mini pinned, MTP at fixed depth 2.
 
 Fidelity of the live stack (`check_logits.py`, teacher-forced 256 steps vs stock): KL
@@ -4147,6 +4147,333 @@ less often. Script `research/drafter-085/cyclesim.py`; results `research/results
   settle every 10 steps. `train_long.py` now settles right after any step that peaked over 40 GB and logs the peak;
   the second start ran 10,000 steps with no compressor growth and 68% or more of memory free.
 
+*Entries E112-E125 of the lab's log are not in this repository; a few references elsewhere point at them.*
+
+**E126: the upstream note's server numbers on oMLX as released (0.8.6rc1) with the public model: stock, oMLX's
+affine8, and kvpack alone. Backbone time per cycle at 738k tokens 47.4 / 36.3 / 28.9 ms, footprint in decode 41.0 /
+31.1 / 24.8 GB, restore peak 65.7 / 38.0 / 25.0 GB; short and concurrent requests unchanged.**
+(`research/kvcore/upstream.sh`, `research/results/upstream-e126.txt`; the draft in `release/upstream/` is updated)
+- **Setup.** oMLX 0.8.6rc1 from its release wheel (checksum as published; kept in `~/.local/share/omlx-wheels/`)
+  in its own environment `~/.local/share/omlx-0.8.6rc1`, which takes its dependencies from 0.8.5's through a
+  `.pth` file (the two wheels declare the same requirements; MLX 0.32.5). Model:
+  `mlx-community--Inkling-2-Mini-oQ4e-mtp` from the Hugging Face cache, MTP on, fixed depth 2 (its entry in
+  `model_settings.json`). Stock and affine8 arms: no hook on the path, no `INKLING_*` or `MLX_*` variable (so
+  oMLX's default buffer limits, not production's). Packed arm: the hook with `INKLING_KERNELS=kvpack
+  INKLING_KV_FORMAT=fit4` and nothing else. One fresh server and cache folder per arm, the model folder empty so
+  only this model loads. Quiet machine throughout (no ffmpeg, load about 2). One run per cell.
+- **kvpack alone works**: on 0.8.5 first (a 67k prompt: backbone 19.8 -> 18.5 ms per cycle), then on 0.8.6rc1; the
+  six kvcore tests, storetail, snapthin and omlxcheck pass on 0.8.6rc1.
+- **Long prompts** (dense / affine8 / packed; `trace_long.py`, each size cold and again from the prompt cache):
+
+  | Prompt tokens | 66,773 | 186,959 | 738,293 |
+  |---|---:|---:|---:|
+  | Backbone ms per MTP cycle, cold | 20.1 / 19.3 / 18.2 | 24.2 / 22.4 / 19.6 | 47.4 / 36.3 / 28.9 |
+  | ... restored | 19.9 / 19.1 / 18.3 | 24.8 / 22.4 / 19.6 | 46.3 / 36.6 / 28.9 |
+  | Decode tok/s, cold (sampled text) | 96.8 / 95.3 / 113.9 | 79.5 / 79.1 / 93.9 | 46.2 / 55.0 / 68.5 |
+  | Tokens prefilled cold | 66,773 | 121,423 | 551,925 |
+  | Prefill tok/s (those over the first-token time) | 4,804 / 5,097 / 5,021 | 3,309 / 3,282 / 3,345 | 1,518 / 1,429 / 1,477 |
+  | Footprint peak in prefill, GB | 23.2 / 22.7 / 22.1 | 27.3 / 25.5 / 24.5 | 44.5 / 37.7 / 35.2 |
+  | Footprint peak in decode, GB | 19.1 / 18.2 / 17.6 | 23.2 / 20.7 / 19.7 | 41.0 / 31.1 / 24.8 |
+  | Restore: first token, s | 0.4 / 0.3 / 0.2 | 0.8 / 0.5 / 0.3 | 2.6 / 1.7 / 1.0 |
+  | Restore: footprint peak, GB | 21.6 / 19.4 / 18.0 | 35.3 / 22.5 / 18.8 | 65.7 / 38.0 / 25.0 |
+
+  The packed cycle is 9%, 19% and 39% shorter than dense and 6%, 13% and 20% shorter than affine8.
+  The prompts share their beginning, so the two longer ones restore the shorter one's blocks first.
+- **affine8 does lower the prefill peak on stock** (44.5 -> 37.7 GB at 738k), which the draft denied; that
+  sentence is gone. After the cold 738k reply the affine8 server's footprint settled at 28.2 GB instead of 16.7
+  (18.1 at the next request's start); not looked into.
+- **Prompt cache on disk** (the three prompts): KV blocks 22.65 / 13.05 / 6.64 GB (32.2 / 18.5 / 9.4 KB per
+  token), sliding-window snapshots 58.36 GB in every arm (no thinning here), folder 81.0 / 71.4 / 65.0 GB.
+- **Short requests are unchanged** (stock against packed): chat_bench code 129.9 / 134.8, prose 112.9 / 112.8,
+  explain 118.2 / 121.7, long context 109.8 / 110.9 tok/s (3 runs each; backbone 15.8-16.0 ms per cycle in both);
+  4, 8, 16 concurrent 200.5-204.0 / 205.1-214.5, 242.4-243.9 / 245.2-251.5, 287.6 / 290.7-293.4 tok/s (2 rounds).
+- **Not main itself.** oMLX asks for numbers on main; main at a0d4cc78 (10 Dec) is 73 commits and 215 files past
+  0.8.6rc1 with nothing under `omlx/cache/`, in `turboquant_kv.py`, in Inkling 2's model or kernels; of the files
+  kvpack patches, `models/vlm.py` and `scheduler.py` changed in three unrelated functions. A source build of main
+  needs oMLX's kernel build (cmake, the Metal toolchain); not set up. The draft says so to the owner.
+- **Not re-measured on stock:** the attention-alone table. The quality replay, recall and acceptance are in E139
+  (the public model, with this path alone and with the other kernels loaded).
+
+*Entries E127-E134 of the lab's log are not in this repository; a few references elsewhere point at them.*
+
+**E135: the dedup test's rounding difference is the order of the eight terms in each dot. The dedup kernels (K1W,
+K2X) add them 0..7; the fast decode of the other expert kernels adds the pairs (0,4), (1,5), (2,6), (3,7). Both
+stages differ, in about 1.5% of expert calls by one bf16 step in one element; `INKLING_LAYER0_FUSE` has no part in
+it. Nothing changed. 11 Dec 2026.**
+Raw output: `research/results/dd-order-e135.txt`. Tool: `tools/dd_stage_diff.py` (new).
+
+- **The question** (E131): `test_dd` under production's full switch set has 3 of 160 rows of 8-row blocks differ
+  from the path without dedup, and it looked as if `INKLING_MOE_FAST` and `INKLING_LAYER0_FUSE` were both needed.
+- **Method.** The tool wraps `moe.fused_experts_conv` during verify blocks on real text (3,000 tokens of context)
+  and computes every expert call on both paths from the same inputs: K1 alone (the live K1N against `moe_dd.k1`,
+  K1W), both K2 kernels on the same K1 output through `moe.K1_HOOK` (K2C against K2X), and the whole call.
+- **Both stages differ.** 200 blocks of 8 rows, 9,600 expert calls, production's switches: K1 differs in 141 calls,
+  K2 on the same K1 output in 40 (always the conv window, the output in 24 of them), the whole call in 80. NVFP4
+  layers (seen in 1-17) and the affine ones (20-23) alike. 100 blocks of 16 rows: 127 / 30 / 70 of 4,800. A call that
+  differs has one differing element (of 73,728 activations in K1); an event shows in up to eight consecutive blocks
+  here because the blocks advance by one token and the same token passes through rows 7 to 0.
+- **`INKLING_LAYER0_FUSE` is incidental.** Without it: 133 / 59 / 109 of 9,600, the same rate. E131's "bit-identical
+  without `LAYER0_FUSE`" was 20 blocks of luck: the switch moves the inputs by rounding steps, and 20 blocks hold
+  only about four events (here 6 and 8 calls from four).
+- **The cause is the fast decode's sum order.** Without `INKLING_MOE_FAST` (and `INKLING_MOE_DD_FAST`): 0 of 9,600.
+  `dot8_fp4` / `dot8_int4` under FAST take two 4-bit codes per `half2`, the nibble pairs (j, j+4), and add
+  `x[j] * v.x + x[j+4] * v.y` for j = 0..3; the dedup kernels decode through the table and add `xv[j] * f[j]` for
+  j = 0..7. The same eight products, associated differently, so the float sum can differ in its last bit. With the
+  dedup kernels rebuilt in memory with the pair order (`DD_PAIR=1`; the repo's kernels untouched): 0 of 9,600 at 8
+  rows and 0 of 4,800 at 16 rows, in all three comparisons. E12 said as much when it lifted the dedup guard for
+  FAST ("the 8-term sum order changes"); E131 did not connect the two.
+- **Why a last-bit difference is visible at all.** The kernels round each dot to the activation type as stock's
+  `gather_qmm` does (`float(T(g))`, again after the post-scale, and `T(z)` per slot in K2), and that type is bf16:
+  8 significant bits. A float32 last-bit difference that straddles a bf16 rounding boundary becomes a whole bf16
+  step, 0.4-0.8% of that value. Seen: an activation 183 -> 184 x 2^-25 (layer 4), 131 -> 130 x 2^-13 (layer 21), a
+  conv-window value -239 -> -241 x 2^-10 (layer 23, two steps: the sum of eight rounded slot terms).
+- **What it means in production.** Blocks of 5 or more rows run the dedup kernels, narrower ones the fast-decode
+  kernels, so the same token in a wide and in a narrow block can differ by such a step: E60's note on shared
+  forwards and `test_dd`'s KL of 4.2e-5 at most with top-1 equal, three orders below the stack's distance to stock.
+  No request computes a token on both paths, so nothing depends on it.
+- **A fix exists and is not built.** Two statements per kernel (K1W, K1X, K2W, K2X and its two variants) under
+  `#if FP4_FAST` would make wide and narrow blocks agree bit for bit and let `test_dd` hold under production's
+  switches (the runner gives it FAST off today, and says why). It would need timing on 8- and 16-row blocks (the
+  loop the compiler builds changes) and the whole test set, and it moves production's numbers by rounding steps,
+  so it is the owner's call.
+
+**E136: `INKLING_MOE_DD_PAIR=1` (new, off) makes the dedup expert kernels bit-identical to the kernels of narrower
+blocks under production's switches, and with it a request in a shared forward gets the numbers it gets alone. It
+costs 0.9-1.7% of a wide block, so it is not enabled. Beside it: below about 11 rows the dedup path is now slower
+than the kernels it replaces. 11 Dec 2026.**
+Raw output: `research/results/dd-pair-e136.txt`.
+
+- **The switch** (E135's fix, built on the owner's word). `moe_dd._order` rewrites the accumulation loops of K1W, K1X,
+  K2W and K2X (its two shared-forward variants are built from K2X's source) to the fast decode's order,
+  `a += xv[j] * f[j] + xv[j + 4] * f[j + 4]` for j = 0..3, when the switch and `INKLING_MOE_FAST` are both set.
+  Otherwise the sources are unchanged byte for byte.
+- **It does what it should.** `tools/dd_stage_diff.py` under production's switches plus the switch: 0 differing calls
+  of 9,600 at 8 rows, of 4,800 at 16 and of 4,800 at 5 (K1, K2 and the whole call). `test_dd` under production's full
+  switch set: PASS in modes `all` and `x` (without the switch FAIL, as known); with FAST off the switch changes
+  nothing (PASS). `test_sharedfwd` under production's full switch set, without the settings the runner gives it:
+  288 of 288 arrays bit-identical to each request's own verify and 16 of 16 decode steps after (without the switch
+  285 of 288 and 12 of 16). So E60's rare flips in shared forwards were this sum order too.
+- **The cost.** Ms per verify block in the model (`tools/inmodel_ab.sh`, four interleaved rounds, spread 0.02-0.05):
+  5 rows 15.57 -> 15.71 (+0.9%), 8 rows 20.21 -> 20.43 (+1.1%), 16 rows 36.52 -> 37.15 (+1.7%). Presumably because
+  0..7 compiles to eight fused multiply-adds per dot and the pair order needs four multiplies, four fused
+  multiply-adds and four adds (read off the statements, not off the compiled code). Blocks of 5 or more rows are
+  copy cycles (up to 8 rows) and the shared forwards of four or more requests, so that is where the cost would
+  land; single requests' ordinary cycles (up to 4 rows) never run these kernels.
+- **Dedup against no dedup by width** (`INKLING_MOE_DD=0` as an arm, two rounds, same tool; production -> no dedup):
+  5 rows 15.56 -> 15.09 (-3.0%), 6: 17.29 -> 16.96 (-2.0%), 7: 18.74 -> 18.32 (-2.2%), 8: 20.27 -> 20.03 (-1.2%),
+  9: 22.85 -> 22.38 (-2.1%), 10: 24.92 -> 24.75 (-0.7%), 12: 29.74 -> 29.80 (+0.2%), 16: 36.58 -> 37.63 (+2.9%). At 8
+  rows the live K1 in front of the dedup K2 (`INKLING_MOE_DD_K1=0`) reads 20.11, so most of the gap is K1W. When
+  dedup went in it was ahead at 8 rows (21.55 against 21.82, E12); the kernels of narrow blocks have gained since.
+  This is one request's text, where rows share experts most; a shared forward of several requests has more
+  distinct experts.
+- **Not a setting as it stands.** `INKLING_MOE_DD=0` or a higher `INKLING_MOE_DD_ROWS` also switches off the shared
+  forward below that width (`moe.conv_seq_ok`: K2X is the only kernel with a conv state per sequence). A threshold
+  for single-sequence blocks only would be a new switch; it would give copy cycles 0.25-0.5 ms (dedup's own 0.6 ms per
+  copy cycle was about +0.3% on edit tasks when it went in, so +0.1-0.25% there) and make those blocks bit-identical to narrow ones for free. Not built.
+- **Reading it.** The switch buys exactness (a wide block equals the same rows in narrow blocks; a request in a
+  shared forward equals itself alone; both tests hold on production's switch set) for about 1-1.7% of copy cycles
+  and of shared forwards. Nothing visible depends on that exactness today (E135), so it stays off; the owner's call.
+- **Tests, and two that production's batch rule had broken in the runner.** `tests/run_all.sh` with the switch
+  exported: 60 pass, 2 fail, 3 skipped or tools. The two fail without the switch as well, since `tools/live_env.sh`
+  mirrors `INKLING_KV_SPLIT=all` (E132; the runner had not been rerun since): `test_kvpack` 30/35, its five checks
+  of the outlier rule, which `all` replaces by design; `test_rollfast` with "'PackedBatch' object has no attribute
+  '_idx'", because it merges eight rows (a `PackedBatch` under `all`) and calls the model's rollback directly.
+  Serving does not do that: oMLX's `fused_batch._ragged_trim_rows` trims a `PackedBatch` row by row and marks it
+  speculating, so the model's rollback leaves it alone (kvpack's `_omlx_ragged_trim`); production's batches and
+  the side servers' ran with 0 errors. The runner now gives both tests `INKLING_KV_SPLIT=4096`, the setting their
+  claims are for (35/35; 344 arrays bit-identical). `test_rollfast` also printed FAIL with exit status 0 on
+  0.8.6rc1, where the rollback memo (an off switch) is not installed; it now prints SKIP. The whole set again with
+  production's switches after that: 61 pass, 0 fail, 4 skipped or tools.
+
+*Entry E137 of the lab's log is not in this repository; a few references elsewhere point at it.*
+
+**E138: a second guess in the same verify block does not pay for one request: at most +1.2-2.1% with a perfect
+gate at today's row costs, +3.1-4.4% if rows past the fourth cost nothing. Not built.** (11 Dec, 18:11-18:19; offline,
+nothing changed.) E137 left the question whether a single request can use the GPU width it leaves idle. The only
+use is a second candidate: x1, another token for the first draft's position, tried when d1 is rejected (the current
+token's row already holds the target distribution there; x1's own row lets the cycle go on after it), a draft
+after it (x1c), or y2 for the second position when d1 is accepted and d2 is not. `research/drafter-085/branchsim.py`
+scores this on E110's ground: the 385 held-out sequences (gen-085h, base Mini, E51's drafter), every completion
+position an anchor (288,221), teacher-forced; then it walks each sequence with a cost per cycle by rows and picks the
+block's shape per anchor with its true acceptances, so both sides are ceilings of any gate. Results:
+`research/results/branch-e138.txt`.
+- **How often a second candidate is accepted.** After a rejected first draft, a second one drawn from the drafter's
+  remaining candidates (recursive rejection sampling, the output stays exact; formulas checked against a simulation)
+  is accepted 22.3% of the time, the likeliest remaining one 19.9%; at the second and third positions 18.6 / 17.3%
+  and 16.9 / 16.2%. The rejections sit where the drafter knows nothing: anchors whose first draft is accepted under
+  10% of the time are 11% of anchors and 34% of all rejections, and there a second candidate is accepted 4.1%; under
+  30%, 56% of rejections and about 10%. Where a second candidate would be good (over 50% of the time, first draft
+  accepted over 90%) there is almost nothing left to reject (1.5% of rejections).
+- **Row costs** (`tools/inmodel_ab.sh`, 2 rounds, ms per verify block): 2 rows 9.70, 3 rows 11.08, 4 rows 12.42, 5 rows
+  15.44, 6 rows 17.18. A third and fourth row cost 1.34-1.38 ms each; the fifth costs 3.0 (the wide-row path starts
+  there), the sixth 1.74. A cycle is priced at the block + 0.7 ms.
+- **Priced**, throughput against the best chain depth per cycle (2.152 tokens and 11.42 ms per cycle; three drafts
+  always is 10.9% behind it), all 385 sequences; the categories are within 0.6 points of these:
+
+  | Second candidate | Measured costs, up to 4 / 5 / 6 rows | Rows 5 and 6 at the narrow rows' 1.36 ms | Rows past 4 free, up to 5 / 6 rows |
+  |---|---|---|---|
+  | drawn | +1.19 / +1.19 / +1.19% | +1.25% | +2.42 / +3.12% |
+  | the likeliest remaining | +1.98 / +1.99 / +1.99% | +2.11% | +3.25 / +3.87% |
+  | the better of the two per anchor | +2.13 / +2.13 / +2.13% | +2.26% | +3.60 / +4.39% |
+
+  With the measured costs nothing wider than four rows is ever chosen: the gain is a second candidate in place of a
+  later draft (d1+x1 in 7-9% of cycles, d1+d2+y2 in 4-5%). Even with free rows past the fourth the ceiling is 4.4%.
+- **Reading it.** These are ceilings twice over: the shape is chosen knowing each anchor's acceptance, where a real
+  gate reads only the drafter's own distribution, and a draft after x1 is given the anchor's ordinary a2. A real
+  gate would keep a part of +2%, and the build is large: a verify block whose rows branch needs a tree mask in
+  every attention kernel, the sliding-window and conv state per branch, and a KV write that keeps only the accepted
+  path. The idle width E137 measured is not reachable this way; what limits a single request is how often the
+  drafter is right, as E111 concluded.
+
+**E139: the packed KV cache on the public model: its design in brief and what it costs there. On prompts of 8,192+
+tokens the next token agrees with the unquantized cache 97.1% of the time (oMLX's own 8-bit cache 97.5%; this
+repository's other kernels with nothing packed 97.4%), draft acceptance on 50k-token contexts is unchanged
+(-0.25% +- 0.97), and codes planted in 100k-880k tokens are recalled 91 of 104 times against 97 of 104 unpacked,
+8 of the difference being one reply at 400k that used its whole token limit reasoning and never answered (it
+answered 8 of 8 when the same prompt was run again).** (11 Dec, 20:15-22:52; measurements, nothing changed.)
+The entries that built this cache step by step are not in this repository; this one describes what was built and
+holds every quality measurement of it on `mlx-community--Inkling-2-Mini-oQ4e-mtp` with oMLX 0.8.6rc1. Speed,
+memory and disk on the same model are in E126. Raw: `research/results/kvpack-base-e139.txt`.
+
+- **What is packed.** Inkling 2 Mini has 8 full-attention visits per forward; each keeps keys and values of 8
+  heads x 128 values in bf16, 32,768 bytes per context token in all, and nothing else in the model's cache grows
+  with the context. `kvcore.py` holds those rows as records instead: one 128-value vector becomes 74 bytes
+  (`kvcore_ref.py`, the definition the Metal encoders match byte for byte): 128 nibbles, each a sign and an index
+  into 8 magnitudes; one E4M3 scale per block of 16 values; one power-of-two exponent for the vector. That is
+  9,472 bytes per token (the prompt cache on disk: E126). The 8 magnitudes (`fit4`) are a least-error grid for the
+  model's keys and values (`research/kvcore/kvfit.py`); NVFP4's grid, 8-bit MXFP8 and block-scaled int8 records
+  are selectable (`INKLING_KV_FORMAT`).
+- **What stays exact.** A request under `INKLING_KV_PACK_MIN` tokens (32,768 by default) keeps mlx-lm's `KVCache`
+  and oMLX's paths, bit for bit (checked below). In a packed request the newest 1,024 rows stay bf16
+  (`INKLING_KV_TAIL`): that is the extent of the model's relative-position bias, so the bias band and a block's own
+  rows never reach a record, and rows are encoded in blocks as they leave the tail.
+- **Reading it in place.** Nothing is decoded back to bf16. `kvattn.py` (decode and verify blocks of 1-16 rows) is
+  oMLX's 8-bit tensor-unit decode kernel with its staging replaced by the record decode, plus oMLX's bf16 kernel
+  on the tail and a fold over both; `kvprefill.py` does the same for prefill blocks. `INKLING_KV_CHUNK=auto` picks
+  the keys per partial by context length and folds a row's partials in parallel (same sums, another order).
+- **On the server** (`kvpack.py`, `INKLING_KERNELS=...,kvpack` and `INKLING_KV_FORMAT=fit4`). A request's cache is
+  turned into the packed class in place when a visit reaches `PACK_MIN` rows, so no other cache site in oMLX learns
+  a new type. A batch that holds a packed request keeps every row on its own cache (nothing padded to the longest
+  row) and stays on oMLX's batched MTP forward; `INKLING_KV_SPLIT=all` holds dense rows apart the same way. oMLX's
+  own KV quantization must be off for the model (it converts the same caches).
+- **The prompt cache** (`kvdisk.py`). Records go to disk as they are, in oMLX's block layout, and a restore
+  rebuilds the packed cache without the history ever being dense; the block a stored prompt ends with also carries
+  its exact tail, so a restored cache equals the one that was stored, byte for byte. Blocks with records carry the
+  format in their signature: a server without kvpack does not index them (`omlxcheck.py` says so at start-up).
+  `INKLING_KV_SHORT=exact`: a request under `PACK_MIN` whose prefix was first stored by a packed one stops its
+  restore at the first block of records and prefills the rest, so short requests never read quantized rows. Two
+  changes to what is stored, usable without kvpack: `INKLING_STORE_TAIL=1` ends a stored conversation at the
+  prompt (the next turn reuses all of it), `INKLING_SNAP_EVERY=8` keeps every eighth sliding-window snapshot.
+- **The table fits the public model.** `kvfit.py` on key and value samples of 16 held-out sequences (|x| over
+  its block's maximum; 24.6 million each, 6 million drawn for the fit): a table fitted to them has a relative RMS
+  error of 0.0739 for keys and 0.0734 for values, against 0.0945 / 0.0948 for NVFP4's grid and 0.0859 / 0.0850
+  for a uniform one. The table in `kvcore_ref.py` reads 0.0739 / 0.0734 on all the samples, and its levels are
+  within 0.003 of that fit's.
+- **Agreement of the next token** (`research/kvcore/kvsim.sh`, `m1_replay.sh`). 69 held-out sequences of the
+  model's own text (27 with prompts of 1.8k-29k tokens, 42 short ones), teacher-forced; the reference is the
+  unquantized cache on oMLX's own path with no kernel of this repository. Per arm, over the completion positions:
+  how often the likeliest next token is the same, and the total variation between the two next-token
+  distributions (top 64 of each). 0 errors in every replay.
+
+  | Against the unquantized cache on oMLX's path | all 27 long | prompts of 4,096+ (21) | 8,192+ (10) |
+  |---|---|---|---|
+  | oMLX's 8-bit cache (`Affine8KVCache`, last visit exact) | 97.66% / 0.0195 | 97.67% / 0.0194 | 97.51% / 0.0194 |
+  | kvpack alone, packed from 4,096 rows | 97.89% / 0.0187 | 97.35% / 0.0235 | 97.13% / 0.0240 |
+  | the other kernels, nothing packed | 97.65% / 0.0207 | 97.64% / 0.0208 | 97.41% / 0.0208 |
+  | the other kernels and kvpack from 8,192 rows (the author's setting) | 97.50% / 0.0224 | 97.45% / 0.0229 | 97.07% / 0.0251 |
+
+  Only the rows of a column that are packed in an arm are comparable: with kvpack alone that is the 4,096+ and
+  8,192+ columns, with the author's setting the last one. There the 4-bit records cost 0.3-0.4 points of agreement
+  and 0.004-0.005 of total variation against oMLX's 8-bit cache, and the same on top of the other kernels
+  (97.41% -> 97.07%, 0.0208 -> 0.0251). The third row has no quantization at all: the other kernels
+  sum in another order than oMLX's, and that alone moves the likeliest token at 2.4% of positions (and at 0.8-2.8%
+  on the short sequences), which is the size of everything in this table. With kvpack alone the 42 short sequences
+  are identical to the reference at every tapped layer (100.00%, 0.0000): under `PACK_MIN` nothing changes.
+  The longest prompt here is 29k tokens; beyond that there are only the two live measurements below.
+- **Draft acceptance** (`research/kvcore/accept_long.py`, `accept_cmp.py`): 8 contexts of 44k-56k tokens (novel and
+  code), 8 questions each, 1,024 new tokens, three drafts forced, the other kernels loaded in both arms. Tokens per
+  cycle unpacked 2.262, packed from 8,192 rows 2.257: -0.25% +- 0.97 over 64 pairs (novel -0.07 +- 1.59, code
+  -0.41 +- 1.05; the first question of a context, prefilled, +1.82 +- 2.78; the later ones, restored from the
+  prompt cache, -0.62 +- 1.05). First-draft acceptance 0.6405 -> 0.6416.
+- **Recall** (`research/kvcore/needle.py`): 8 sentences with a five-digit code planted at even depths of a long
+  text, then a request to list them; temperature 0, reasoning effort low; the other kernels loaded in both arms.
+  Codes recalled exactly, unpacked / packed from 8,192 rows:
+
+  | Prompt tokens | 100k (2 prompts) | 400k (3 prompts, replies up to 1,500 tokens) | 400k again (6 prompts, up to 4,000) | 880k (2 prompts) |
+  |---|---|---|---|---|
+  | unpacked | 16 / 16 | 22 / 24 | 45 / 48 | 14 / 16 |
+  | packed | 16 / 16 | 15 / 24 | 47 / 48 | 13 / 16 |
+
+  The ordinary miss is one code of a reply, and it comes in both arms, often on the same prompt (one 400k prompt
+  lost the same code in all four of its replies). The 15 of 24 is something else: one packed reply spent all 1,500
+  tokens in its reasoning (720 of them accepted from the copy drafter, so mostly text repeated from the context)
+  and gave no answer (0 of 8; the other two replies 15 of 16). The second run was made to see how often that
+  happens: six prompts per arm, the first three the same as before, and room for 4,000 tokens. No reply ran long
+  (450-834 tokens each) and the prompt that had failed answered 8 of 8. That prompt is the one whose reply
+  changed between the runs in both arms (unpacked 626 and then 596 tokens); the other two repeated prompts gave
+  replies of the same length both times. The difference: in the first run it came after the 100k prompts, shares
+  its first 3,133 tokens with one of them, and oMLX cut its prefill there; in the second run it was prefilled in
+  one piece. So a different split of the prefill, which changes rounding and nothing else, decided between no
+  answer and 8 of 8 with the packed cache, and between two different complete replies without it. The failure was
+  seen once in 9 packed replies at 400k and in none of 9 unpacked; that does not separate the arms, and it does
+  not clear the packed cache either. At 100k the unpacked arm had one reply of 1,251 tokens where the others took
+  450-630; packed, that reply reached the 1,500-token limit with all 8 codes in it.
+  Prefill dominates these requests in both arms: 28-34 s at 100k, 157-171 s at 400k, 566-596 s at 880k.
+- **Speed** with everything loaded, same model: chat_bench on oMLX 0.8.5 / 0.8.6rc1 (the release check,
+  `research/release/verify.sh`; for 0.8.6rc1 the range of two checks on 11 Dec, two runs per prompt each): code
+  202-212 / 204-211, prose 173-181 / 166-179, explain 176-189 / 168-188, an 11k context 162-168 / 168-176 tok/s,
+  16 requests at once 612 / 614-622: the two versions are level within what two checks of one version differ by. A cold 97k-token
+  prompt prefills at 4,390 tok/s and decodes at 148 tok/s (E140); the later questions on a 50k-token
+  context above, restored from the prompt cache, had their first token after 0.3 s.
+
+**E140: GPU use while serving, on the public model: the GPU is busy 96.5-99.9% of the time while decoding, at any
+number of requests, on its top clock; what changes with load is its power, 68 W for one request, 120 W for 32,
+against 146-155 W (peaks of 183-192) in a long prefill.** (11 Dec, 22:11-22:19; a measurement, nothing changed.)
+The question was how much of the GPU serving uses; until now there was only the argument that single-request decode
+is GPU-bound. `research/gpuuse/gpu_use.sh` starts a side server with this repository's kernels and switches as the
+author runs them (oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, the packed KV cache from 8,192
+tokens) and samples `macmon pipe -i 200` (no sudo: the GPU's share of time out of its idle state, its clock, its
+power), ioreg's "Device Utilization %" each second and the server's CPU time, per window in which every request is
+decoding (last first token + 0.5 s to the first request that finishes). Another server was loaded beside it and
+idle; no ffmpeg, load 2.1-2.5. Raw: `research/results/gpu-use-e140.txt`.
+
+| At once (1,024 new tokens each; means of 2 rounds after a warm-up) | tok/s total | GPU active | GPU clock | GPU power | server CPU |
+|---|---|---|---|---|---|
+| nothing (8 s) | | 3.0% | 431 MHz | 0.1 W | |
+| 1 request | 177.3 | 99.9% | 1,619 MHz | 68.1 W | 0.97 cores |
+| 4 (shared forward) | 228.6 | 98.1% | 1,619 | 90.5 W | 1.23 |
+| 8 | 427.0 | 99.5% | 1,619 | 109.5 W | 0.77 |
+| 16 | 618.9 | 98.6% | 1,618 | 116.7 W | 0.76 |
+| 32 | 766.7 | 96.5% | 1,619 | 120.4 W | 0.80 |
+| one cold prompt of 97k tokens: prefill (4,390 tok/s) | | 90.1% | 1,617 | 154.6 W (median 164, max 192) | 0.66 over the request |
+| then its decode (147.6 tok/s) | | 99.9% | 1,619 | 73.6 W | |
+| one cold prompt of 37k tokens: prefill (5,140 tok/s) | | 88.5% | 1,617 | 145.8 W (median 148, max 183) | 0.78 over the request |
+| then its decode (150.3 tok/s) | | 99.8% | 1,619 | 68.5 W | |
+
+- **Time.** With one request the GPU has work in 99.9% of the time (lowest 200 ms sample 98.4%); the wait for the
+  host that a batch adds is 0.5% at 8, 1.4-1.9% at 16 and 4, 3.5% at 32, the same size as the host time E91 bounded
+  at 2-4% for 5-8 requests. So there is no idle GPU time to win back, as the earlier rounds concluded from cycle
+  times. "Active" is the GPU's power state over 200 ms: gaps of microseconds between command buffers do not show in
+  it, and a Metal trace cannot show them either (E24).
+- **Width.** Power says how much of the GPU a moment of that time uses. One request draws 68-74 W, 35-38% of the
+  highest sample seen (192 W, in the prefill) and 44-48% of that prefill's mean; batches draw 91 W at 4, 110 at 8,
+  117 at 16 and 120 at 32, which is 63% of that highest sample. Tokens per joule: 2.6 with one request, 3.9 at 8,
+  5.3 at 16, 6.4 at 32. From 16 to 32 requests power rises 3% and throughput 24%, so past 16 the batch gains by
+  sharing work per cycle, not by lighting up more of the GPU; why decode levels off near 120 W while a prefill
+  reaches 150-190 W was not looked into (my guess: decode's 4-bit weight reads are bound by memory traffic, a
+  prefill's wide products by arithmetic).
+- **ioreg's counter** read 78-99% in the batches and 90-98% for the single request in the measured rounds (7% in
+  the single request's warm-up round), from four to six one-second samples per window; it is the coarser of the
+  two, and an idle server reads 0% there.
+- **Memory.** GPU memory in use on the whole machine (the idle server's 17-20 GB included) peaked at 37.6 GB with
+  4 requests, 38.3 at 8, 41.4 at 16 and 46.2 at 32 (48.7 in the warm-up round); the side server's footprint peaked
+  at 32.6 GB in the 97k-token prefill.
+- **Host.** The server uses 0.8-1.0 of a core while decoding (1.2-1.3 on the shared path of 4 requests); the 12 P
+  cores together are 7-11% active.
+- **Runs.** 0 failed requests; distinct 4-grams 0.90-1.00. The first server logged one engine-pool error while
+  shutting down after its run ("Emergency reclaim failed", the model's memory not yet released); nothing during
+  the measurement.
+
 ## Next candidates
 
 State on 5 Dec 2026 (after E88). Production check (prefill included): 1 request ~200 tok/s, 6 ~320, 8 ~400, 16
@@ -4168,7 +4495,7 @@ Open (after E87; each well under 2%):
   cycles gave +0.5%; the drafter is at its capacity on this data (no gap between training and held-out text). Closed
   unless the drafter itself changes.
 
-Closed (measured, no gain or no headroom): compiling or trimming the batched forward's graph build (E91: GPU-bound,
+Closed (measured, no gain or no headroom): a second candidate in the verify block for single requests (E138: at most +2% with a perfect gate), compiling or trimming the batched forward's graph build (E91: GPU-bound,
 host has slack), the draft's remaining GPU work (E89: count trim and a shorter block, noise), a real third draft in batched steps (E87: -2% at 32 requests),
 deferred ring writes (E87, noise), sliding-attention chunk and stager knobs (E82), a concurrency cap above
 32 (E86: ~690 tok/s plateau), two half-batches overlapped (E67), batched depth 3 as a switch (E67, E86), oMLX's

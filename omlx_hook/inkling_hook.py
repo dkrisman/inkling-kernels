@@ -26,3 +26,10 @@ def activate(names: str) -> None:
 
     M.Inkling2TextModel.__call__ = call
     log.warning("inkling-kernels: hook active (%s)", ",".join(wanted))
+    if "kvpack" in wanted:      # its prompt-cache patches must be in place before oMLX opens the cache (kvpack.activate)
+        try:
+            import kvpack
+
+            kvpack.activate()
+        except Exception as exc:  # noqa: BLE001 (the first forward's install then says what is missing)
+            log.warning("inkling-kernels: kvpack: start-up patches failed (%r)", exc)

@@ -1,0 +1,53 @@
+# Dedup expert kernels (moe_dd: K1W, K2X) against the kernels of narrower blocks under production's switches: where they differ and why
+# tools/dd_stage_diff.py: every expert call of 8- or 16-row verify blocks (3,000 tokens of context, NOTES.md as text) computed on both paths from the
+# same inputs: K1 alone (live K1N / K1 against moe_dd.k1), both K2 kernels on the same K1 output (K2C against K2X), and the whole call. 11 Dec 2026.
+
+## 20 blocks of 8 rows, production's switches, each differing call in detail (values: live, dedup)
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+960 expert calls in 20 blocks of 8 rows; dedup path taken in 960; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 6 calls; K2 differs on the same K1 output in 8 calls (out 0, conv window 8); whole call differs in 10
+  calls that differ, by (layer, stage, weight format, plain scales): (4, 'K1', 'nvfp4', True): 4; (6, 'K1', 'nvfp4', True): 1; (21, 'K1', 'affine', False): 1; (23, 'K2', 'affine', False): 8
+  layer 4: k1 False; k2_out True; k2_xp True; all_out True; all_xp True; modes ('nvfp4', 'nvfp4'); plain True; k1_bad 1; k1_first [(7, 4, 95)]; k1_maxdiff 2.9802322387695312e-08; k1_shape (8, 8, 1152); k1_vals [(5.453824996948242e-06, 5.4836273193359375e-06)]; k2_out_bad 0; k2_xp_bad 0; distinct_experts 37; slots 64
+  layer 4: k1 False; k2_out True; k2_xp True; all_out True; all_xp True; modes ('nvfp4', 'nvfp4'); plain True; k1_bad 1; k1_first [(6, 4, 95)]; k1_maxdiff 2.9802322387695312e-08; k1_shape (8, 8, 1152); k1_vals [(5.453824996948242e-06, 5.4836273193359375e-06)]; k2_out_bad 0; k2_xp_bad 0; distinct_experts 39; slots 64
+  layer 4: k1 False; k2_out True; k2_xp True; all_out True; all_xp True; modes ('nvfp4', 'nvfp4'); plain True; k1_bad 1; k1_first [(5, 4, 95)]; k1_maxdiff 2.9802322387695312e-08; k1_shape (8, 8, 1152); k1_vals [(5.453824996948242e-06, 5.4836273193359375e-06)]; k2_out_bad 0; k2_xp_bad 0; distinct_experts 38; slots 64
+  layer 4: ... 4 calls in all
+  layer 6: k1 False; k2_out True; k2_xp True; all_out False; all_xp False; modes ('nvfp4', 'nvfp4'); plain True; k1_bad 1; k1_first [(7, 3, 15)]; k1_maxdiff 0.000244140625; k1_shape (8, 8, 1152); k1_vals [(-0.023193359375, -0.0234375)]; k2_out_bad 0; k2_xp_bad 0; distinct_experts 38; slots 64
+  layer 21: k1 False; k2_out True; k2_xp True; all_out False; all_xp False; modes ('affine', 'affine'); plain False; k1_bad 1; k1_first [(6, 2, 858)]; k1_maxdiff 0.0001220703125; k1_shape (8, 8, 1152); k1_vals [(-0.0159912109375, -0.015869140625)]; k2_out_bad 0; k2_xp_bad 0; distinct_experts 32; slots 64
+  layer 23: k1 True; k2_out True; k2_xp False; all_out True; all_xp False; modes ('affine', 'affine'); plain False; k1_bad 0; k2_out_bad 0; k2_xp_bad 1; k2_xp_first [(0, 10, 1304)]; k2_xp_vals [(-0.2333984375, -0.2353515625)]; k2_xp_rel 0.008368200622498989; distinct_experts 26; slots 64
+  layer 23: k1 True; k2_out True; k2_xp False; all_out True; all_xp False; modes ('affine', 'affine'); plain False; k1_bad 0; k2_out_bad 0; k2_xp_bad 1; k2_xp_first [(0, 9, 1304)]; k2_xp_vals [(-0.2333984375, -0.2353515625)]; k2_xp_rel 0.008368200622498989; distinct_experts 26; slots 64
+  layer 23: k1 True; k2_out True; k2_xp False; all_out True; all_xp False; modes ('affine', 'affine'); plain False; k1_bad 0; k2_out_bad 0; k2_xp_bad 1; k2_xp_first [(0, 8, 1304)]; k2_xp_vals [(-0.2333984375, -0.2353515625)]; k2_xp_rel 0.008368200622498989; distinct_experts 27; slots 64
+  layer 23: ... 8 calls in all
+
+## six variants, counts only (DD_BRIEF=1; variants 4 and 6: DD_PAIR=1, the dedup kernels rebuilt in memory with the fast decode's (j, j+4) sum order)
+### 1 production switches, 200 blocks of 8
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+9600 expert calls in 200 blocks of 8 rows; dedup path taken in 9600; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 141 calls; K2 differs on the same K1 output in 40 calls (out 24, conv window 40); whole call differs in 80
+  calls that differ, by (layer, stage, weight format, plain scales): (1, 'K1', 'nvfp4', True): 8; (4, 'K1', 'nvfp4', True): 18; (5, 'K1', 'nvfp4', True): 8; (6, 'K1', 'nvfp4', True): 1; (7, 'K1', 'nvfp4', True): 29; (8, 'K1', 'nvfp4', True): 11; (9, 'K1', 'nvfp4', True): 11; (9, 'K2', 'nvfp4', True): 8; (11, 'K1', 'nvfp4', True): 8; (15, 'K1', 'nvfp4', True): 13; (16, 'K1', 'nvfp4', True): 2; (20, 'K1', 'affine', False): 1; (20, 'K2', 'affine', False): 8; (21, 'K1', 'affine', False): 9; (22, 'K1', 'affine', False): 15; (23, 'K1', 'affine', False): 7; (23, 'K2', 'affine', False): 24
+### 2 without INKLING_LAYER0_FUSE, 200 blocks of 8
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': None, 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+9600 expert calls in 200 blocks of 8 rows; dedup path taken in 9600; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 133 calls; K2 differs on the same K1 output in 59 calls (out 23, conv window 59); whole call differs in 109
+  calls that differ, by (layer, stage, weight format, plain scales): (4, 'K1', 'nvfp4', True): 7; (5, 'K1', 'nvfp4', True): 7; (7, 'K1', 'nvfp4', True): 22; (7, 'K2', 'nvfp4', True): 2; (8, 'K1', 'nvfp4', True): 5; (9, 'K1', 'nvfp4', True): 2; (9, 'K2', 'nvfp4', True): 16; (10, 'K1', 'nvfp4', True): 8; (10, 'K2', 'nvfp4', True): 3; (13, 'K1', 'nvfp4', True): 5; (14, 'K1', 'nvfp4', True): 12; (14, 'K2', 'nvfp4', True): 1; (15, 'K1', 'nvfp4', True): 8; (17, 'K1', 'nvfp4', True): 12; (20, 'K1', 'affine', False): 23; (20, 'K2', 'affine', False): 6; (21, 'K2', 'affine', False): 8; (22, 'K1', 'affine', False): 13; (22, 'K2', 'affine', False): 3; (23, 'K1', 'affine', False): 9; (23, 'K2', 'affine', False): 20
+### 3 without the fast decode (MOE_FAST, DD_FAST unset), 200 blocks of 8
+switches {'INKLING_MOE_FAST': None, 'INKLING_MOE_DD_FAST': None, 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+9600 expert calls in 200 blocks of 8 rows; dedup path taken in 9600; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 0 calls; K2 differs on the same K1 output in 0 calls (out 0, conv window 0); whole call differs in 0
+  calls that differ, by (layer, stage, weight format, plain scales): none
+### 4 production switches, dedup kernels in pair order, 200 blocks of 8
+DD_PAIR: dedup kernels rebuilt with the (j, j+4) pair order
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+9600 expert calls in 200 blocks of 8 rows; dedup path taken in 9600; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 0 calls; K2 differs on the same K1 output in 0 calls (out 0, conv window 0); whole call differs in 0
+  calls that differ, by (layer, stage, weight format, plain scales): none
+### 5 production switches, 100 blocks of 16
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+4800 expert calls in 100 blocks of 16 rows; dedup path taken in 4800; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 127 calls; K2 differs on the same K1 output in 30 calls (out 0, conv window 30); whole call differs in 70
+  calls that differ, by (layer, stage, weight format, plain scales): (5, 'K1', 'nvfp4', True): 6; (6, 'K1', 'nvfp4', True): 9; (7, 'K1', 'nvfp4', True): 4; (8, 'K1', 'nvfp4', True): 8; (11, 'K1', 'nvfp4', True): 13; (13, 'K1', 'nvfp4', True): 16; (14, 'K1', 'nvfp4', True): 26; (16, 'K1', 'nvfp4', True): 20; (21, 'K1', 'affine', False): 12; (22, 'K2', 'affine', False): 13; (23, 'K1', 'affine', False): 13; (23, 'K2', 'affine', False): 17
+### 6 production switches, dedup kernels in pair order, 100 blocks of 16
+DD_PAIR: dedup kernels rebuilt with the (j, j+4) pair order
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+4800 expert calls in 100 blocks of 16 rows; dedup path taken in 4800; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 0 calls; K2 differs on the same K1 output in 0 calls (out 0, conv window 0); whole call differs in 0
+  calls that differ, by (layer, stage, weight format, plain scales): none

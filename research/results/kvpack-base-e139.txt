@@ -1,0 +1,315 @@
+# The packed KV cache's quality on the public model (NOTES E139), 11 Dec 2026, 20:15-22:52.
+# mlx-community--Inkling-2-Mini-oQ4e-mtp, oMLX 0.8.6rc1, no ffmpeg, host load 1.2-2.9 (a line per step below).
+# 1. teacher-forced replay of 69 held-out sequences of the model's own text (research/kvcore/kvsim.sh, m1_replay.sh;
+#    research/drafter-085/compare_caps.py): top-1 agreement and total variation against the unquantized cache on oMLX's path
+# 2. the 4-bit table fitted to this model's keys and values (research/kvcore/kvfit.py)
+# 3. draft acceptance on 50k-token contexts (research/kvcore/accept_long.py, accept_cmp.py; side server :8011)
+# 4. recall of codes planted in 100k-880k tokens (research/kvcore/needle.py; side server :8011)
+# Server arms: "plain" = this repository's kernels without kvpack, "live" = the same with kvpack from 8,192 rows.
+
+## 1. replay: oMLX's 8-bit cache; kvpack alone from 4,096 rows; the other kernels and kvpack from 8,192 rows
+##### replay start 11 Dec 20:15:38; load 1.34 1.17 1.15; ffmpeg 0
+##### reference (bf16 KV, oMLX's path) 20:15:38
+69 sequences; errors ~/src/inkling-research/distill/kvsim-mini/bf16-w0.log:0 ~/src/inkling-research/distill/kvsim-mini/bf16-w1.log:0
+##### aff8 20:23:26
+69 sequences; errors ~/src/inkling-research/distill/kvsim-mini/aff8-w0.log:0 ~/src/inkling-research/distill/kvsim-mini/aff8-w1.log:0; AGX 6778
+~/src/inkling-research/distill/kvsim-mini/aff8: 69 sequences; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+chat           6    0.0000    0.0000    0.0281    0.0317    0.0468    0.0488    0.0633    0.0466       98.18%      0.0166
+code          10    0.0000    0.0000    0.0296    0.0356    0.0417    0.0621    0.0634    0.0551       98.26%      0.0125
+explain       10    0.0000    0.0000    0.0266    0.0291    0.0386    0.0481    0.0590    0.0434       98.45%      0.0137
+longctx       27    0.0000    0.0000    0.0841    0.0527    0.1323    0.0965    0.1475    0.0814       97.66%      0.0195
+math           5    0.0000    0.0000    0.0207    0.0390    0.0350    0.0694    0.0490    0.0519       99.05%      0.0113
+prose          1    0.0000    0.0000    0.0264    0.0391    0.0394    0.0621    0.0552    0.0502       97.95%      0.0191
+structured    10    0.0000    0.0000    0.0311    0.0397    0.0392    0.0618    0.0608    0.0537       98.66%      0.0126
+all           69    0.0000    0.0000    0.0499    0.0419    0.0763    0.0728    0.0941    0.0624       98.16%      0.0158
+##### end 20:31:52
+##### fit4/4096/1024/0 -> pk-fit4-4096-1024-storage-kvpack 20:31:52
+69 sequences; errors ~/src/inkling-research/distill/kvsim-mini/pk-fit4-4096-1024-storage-kvpack-w0.log:0 ~/src/inkling-research/distill/kvsim-mini/pk-fit4-4096-1024-storage-kvpack-w1.log:0; AGX 6953; 62 completion tok/s
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-4096-1024-storage-kvpack: 69 sequences; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+chat           6    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000      100.00%      0.0000
+code          10    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000      100.00%      0.0000
+explain       10    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000      100.00%      0.0000
+longctx       27    0.0000    0.0000    0.0417    0.0611    0.0553    0.0932    0.0578    0.0808       97.89%      0.0187
+math           5    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000      100.00%      0.0000
+prose          1    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000      100.00%      0.0000
+structured    10    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000      100.00%      0.0000
+all           69    0.0000    0.0000    0.0163    0.0239    0.0216    0.0365    0.0226    0.0316       99.17%      0.0073
+##### end 20:39:51
+##### fit4/8192/1024/0 -> pk-fit4-8192-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live 20:39:51
+69 sequences; errors ~/src/inkling-research/distill/kvsim-mini/pk-fit4-8192-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live-w0.log:0 ~/src/inkling-research/distill/kvsim-mini/pk-fit4-8192-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live-w1.log:0; AGX 6344; 80 completion tok/s
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-8192-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live: 69 sequences; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+chat           6    0.0069    0.0071    0.0325    0.0357    0.0444    0.0538    0.0735    0.0503       97.91%      0.0164
+code          10    0.0063    0.0068    0.0331    0.0377    0.0453    0.0621    0.0688    0.0553       98.37%      0.0129
+explain       10    0.0067    0.0075    0.0263    0.0322    0.0422    0.0485    0.0650    0.0440       98.56%      0.0139
+longctx       27    0.0062    0.0076    0.0948    0.0664    0.1439    0.1082    0.1599    0.0946       97.50%      0.0224
+math           5    0.0058    0.0062    0.0251    0.0395    0.0407    0.0677    0.0546    0.0525       99.17%      0.0109
+prose          1    0.0057    0.0086    0.0290    0.0456    0.0344    0.0717    0.0528    0.0594       97.17%      0.0236
+structured    10    0.0062    0.0073    0.0388    0.0422    0.0451    0.0657    0.0651    0.0565       98.49%      0.0126
+all           69    0.0063    0.0073    0.0564    0.0489    0.0828    0.0785    0.1025    0.0686       98.08%      0.0170
+##### end 20:46:22
+
+## 1b. replay: the other kernels with nothing packed (PACK_MIN 32,768 is past the longest prompt)
+##### fit4/32768/1024/0 -> pk-fit4-32768-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live 22:04:36
+69 sequences; errors ~/src/inkling-research/distill/kvsim-mini/pk-fit4-32768-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live-w0.log:0 ~/src/inkling-research/distill/kvsim-mini/pk-fit4-32768-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live-w1.log:0; AGX 6337; 79 completion tok/s
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-32768-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live: 69 sequences; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+chat           6    0.0069    0.0071    0.0325    0.0357    0.0444    0.0538    0.0735    0.0503       97.91%      0.0164
+code          10    0.0063    0.0068    0.0331    0.0377    0.0453    0.0621    0.0688    0.0553       98.37%      0.0129
+explain       10    0.0067    0.0075    0.0263    0.0322    0.0422    0.0485    0.0650    0.0440       98.56%      0.0139
+longctx       27    0.0062    0.0076    0.0901    0.0582    0.1394    0.1009    0.1556    0.0863       97.65%      0.0207
+math           5    0.0058    0.0062    0.0251    0.0395    0.0407    0.0677    0.0546    0.0525       99.17%      0.0109
+prose          1    0.0057    0.0086    0.0290    0.0456    0.0344    0.0717    0.0528    0.0594       97.17%      0.0236
+structured    10    0.0062    0.0073    0.0388    0.0422    0.0451    0.0657    0.0651    0.0565       98.49%      0.0126
+all           69    0.0063    0.0073    0.0545    0.0456    0.0810    0.0757    0.1008    0.0654       98.13%      0.0164
+##### end 22:11:11
+
+## 1c. the same replays on the sequences with long prompts only (compare_caps.py --min-prompt N)
+~/src/inkling-research/distill/kvsim-mini/aff8: 21 sequences with prompts of 4096+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           21    0.0000    0.0000    0.0794    0.0525    0.1227    0.0936    0.1368    0.0806       97.67%      0.0194
+~/src/inkling-research/distill/kvsim-mini/aff8: 10 sequences with prompts of 8192+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           10    0.0000    0.0000    0.0733    0.0530    0.1090    0.0904    0.1116    0.0833       97.51%      0.0194
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-4096-1024-storage-kvpack: 21 sequences with prompts of 4096+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           21    0.0000    0.0000    0.0536    0.0761    0.0711    0.1164    0.0743    0.1008       97.35%      0.0235
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-4096-1024-storage-kvpack: 10 sequences with prompts of 8192+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           10    0.0000    0.0000    0.0757    0.0793    0.0989    0.1164    0.0962    0.1064       97.13%      0.0240
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-32768-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live: 21 sequences with prompts of 4096+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           21    0.0063    0.0078    0.0858    0.0586    0.1307    0.0993    0.1470    0.0862       97.64%      0.0208
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-32768-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live: 10 sequences with prompts of 8192+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           10    0.0067    0.0083    0.0784    0.0582    0.1173    0.0969    0.1207    0.0904       97.41%      0.0208
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-8192-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live: 21 sequences with prompts of 4096+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           21    0.0063    0.0078    0.0919    0.0691    0.1365    0.1086    0.1524    0.0969       97.45%      0.0229
+~/src/inkling-research/distill/kvsim-mini/pk-fit4-8192-1024-storage-loopmix+moe+preproj+vattn+attnres+postmix+fullproj+attnfuse+overlap+kvpack-live: 10 sequences with prompts of 8192+ tokens; relative RMS tap difference (mean over positions, then sequences), teacher drift
+category       n    tap5 P    tap5 C   tap23 P   tap23 C   tap41 P   tap41 C   tap48 P   tap48 C   top-1 agree   teacher TV
+all           10    0.0067    0.0083    0.0912    0.0801    0.1295    0.1153    0.1322    0.1109       97.07%      0.0251
+
+## 2. table fit (16 held-out sequences; samples of |x| / block maximum)
+##### fit start 11 Dec 22:01:34; load 2.01 1.81 1.69
+replay
+keys: 6000000 samples; |y| mean 0.364, median 0.289, rms 0.465; share under 0.1: 19.8%
+  relative RMS error: NVFP4 grid 0.0945, integer grid 0.0859, fitted 0.0739
+  fitted levels (of the block maximum): 0.049 0.150 0.257 0.371 0.496 0.636 0.795 0.983   (NVFP4: 0.000 0.083 0.167 0.250 0.333 0.500 0.667 1.000)
+  fitted grid's relative RMS error per visit: 0.076 0.074 0.073 0.074 0.073 0.074 0.073 0.074
+values: 6000000 samples; |y| mean 0.371, median 0.298, rms 0.470; share under 0.1: 19.0%
+  relative RMS error: NVFP4 grid 0.0948, integer grid 0.0850, fitted 0.0734
+  fitted levels (of the block maximum): 0.050 0.152 0.260 0.375 0.500 0.638 0.796 0.983   (NVFP4: 0.000 0.083 0.167 0.250 0.333 0.500 0.667 1.000)
+  fitted grid's relative RMS error per visit: 0.075 0.073 0.074 0.073 0.074 0.073 0.074 0.072
+wrote ~/src/inkling-research/distill/kvfit-mini/table-mse.json
+the table in kvcore_ref.py on all the samples:
+k 24584192 shipped table relative RMS error 0.0739; NVFP4 0.0945
+v 24584192 shipped table relative RMS error 0.0734; NVFP4 0.0947
+
+## 3. draft acceptance
+##### accept start 11 Dec 20:46:22; load 2.35 2.87 2.95; ffmpeg 0
+##### plain (kernels plain; set INKLING_CONC_BATCH=99,INKLING_GATE_FORCE=3) 20:46:27; host load 2.24 2.84 2.93
+  context 0 (novel) question 0: 49959 prompt tokens, first token 10.0 s, 1024 tokens in 480 cycles, d1 302/479 d2 156/302 d3 84/156; 18 s
+  context 0 (novel) question 1: 49960 prompt tokens, first token 1.23 s, 1024 tokens in 479 cycles, d1 269/478 d2 169/269 d3 104/169; 9 s
+  context 0 (novel) question 2: 49967 prompt tokens, first token 0.4 s, 1024 tokens in 447 cycles, d1 284/446 d2 174/284 d3 110/174; 8 s
+  context 0 (novel) question 3: 49968 prompt tokens, first token 0.41 s, 1024 tokens in 477 cycles, d1 289/476 d2 165/289 d3 91/165; 8 s
+  context 0 (novel) question 4: 49964 prompt tokens, first token 0.46 s, 874 tokens in 387 cycles, d1 235/385 d2 152/235 d3 92/152; 7 s
+  context 0 (novel) question 5: 49965 prompt tokens, first token 0.46 s, 619 tokens in 221 cycles, d1 155/209 d2 106/155 d3 77/106; 4 s
+  context 0 (novel) question 6: 49962 prompt tokens, first token 0.41 s, 1024 tokens in 473 cycles, d1 281/471 d2 164/281 d3 101/164; 8 s
+  context 0 (novel) question 7: 49967 prompt tokens, first token 0.42 s, 1024 tokens in 467 cycles, d1 261/452 d2 150/261 d3 88/150; 8 s
+  context 1 (code) question 0: 55626 prompt tokens, first token 11.31 s, 1024 tokens in 504 cycles, d1 294/503 d2 146/294 d3 78/146; 19 s
+  context 1 (code) question 1: 55627 prompt tokens, first token 1.08 s, 1024 tokens in 416 cycles, d1 283/407 d2 169/283 d3 108/169; 8 s
+  context 1 (code) question 2: 55634 prompt tokens, first token 0.55 s, 1024 tokens in 419 cycles, d1 288/418 d2 186/288 d3 124/186; 7 s
+  context 1 (code) question 3: 55635 prompt tokens, first token 0.55 s, 1024 tokens in 524 cycles, d1 282/522 d2 142/282 d3 66/142; 9 s
+  context 1 (code) question 4: 55631 prompt tokens, first token 0.55 s, 1024 tokens in 374 cycles, d1 276/363 d2 184/276 d3 129/184; 7 s
+  context 1 (code) question 5: 55632 prompt tokens, first token 0.55 s, 932 tokens in 350 cycles, d1 257/340 d2 174/257 d3 119/174; 6 s
+  context 1 (code) question 6: 55629 prompt tokens, first token 0.55 s, 1024 tokens in 455 cycles, d1 277/445 d2 158/277 d3 102/158; 8 s
+  context 1 (code) question 7: 55634 prompt tokens, first token 0.55 s, 1024 tokens in 212 cycles, d1 127/161 d2 101/127 d3 71/101; 6 s
+  context 2 (novel) question 0: 49083 prompt tokens, first token 9.77 s, 1024 tokens in 476 cycles, d1 293/476 d2 162/293 d3 91/162; 17 s
+  context 2 (novel) question 1: 49084 prompt tokens, first token 1.28 s, 907 tokens in 406 cycles, d1 251/406 d2 157/251 d3 91/157; 8 s
+  context 2 (novel) question 2: 49091 prompt tokens, first token 0.4 s, 856 tokens in 333 cycles, d1 238/333 d2 165/238 d3 117/165; 6 s
+  context 2 (novel) question 3: 49092 prompt tokens, first token 0.4 s, 1024 tokens in 508 cycles, d1 299/508 d2 149/299 d3 66/149; 8 s
+  context 2 (novel) question 4: 49088 prompt tokens, first token 0.5 s, 1024 tokens in 442 cycles, d1 292/436 d2 170/292 d3 110/170; 8 s
+  context 2 (novel) question 5: 49089 prompt tokens, first token 0.41 s, 1024 tokens in 376 cycles, d1 268/357 d2 189/268 d3 135/189; 7 s
+  context 2 (novel) question 6: 49086 prompt tokens, first token 0.44 s, 1024 tokens in 461 cycles, d1 288/460 d2 175/288 d3 96/175; 8 s
+  context 2 (novel) question 7: 49091 prompt tokens, first token 0.49 s, 1024 tokens in 380 cycles, d1 201/339 d2 114/201 d3 82/114; 7 s
+  context 3 (code) question 0: 45704 prompt tokens, first token 9.08 s, 1024 tokens in 491 cycles, d1 296/491 d2 155/296 d3 80/155; 17 s
+  context 3 (code) question 1: 45705 prompt tokens, first token 1.07 s, 1024 tokens in 400 cycles, d1 271/387 d2 174/271 d3 123/174; 8 s
+  context 3 (code) question 2: 45712 prompt tokens, first token 0.38 s, 1024 tokens in 419 cycles, d1 277/416 d2 182/277 d3 144/182; 7 s
+  context 3 (code) question 3: 45713 prompt tokens, first token 0.4 s, 1024 tokens in 459 cycles, d1 280/457 d2 170/280 d3 101/170; 8 s
+  context 3 (code) question 4: 45709 prompt tokens, first token 0.45 s, 1024 tokens in 414 cycles, d1 260/402 d2 154/260 d3 96/154; 7 s
+  context 3 (code) question 5: 45710 prompt tokens, first token 0.39 s, 872 tokens in 347 cycles, d1 213/333 d2 123/213 d3 85/123; 6 s
+  context 3 (code) question 6: 45707 prompt tokens, first token 0.42 s, 1024 tokens in 475 cycles, d1 298/473 d2 169/298 d3 77/169; 8 s
+  context 3 (code) question 7: 45712 prompt tokens, first token 0.45 s, 1024 tokens in 295 cycles, d1 166/238 d2 112/166 d3 82/112; 6 s
+  context 4 (novel) question 0: 48074 prompt tokens, first token 9.52 s, 1024 tokens in 483 cycles, d1 277/478 d2 157/277 d3 87/157; 17 s
+  context 4 (novel) question 1: 48075 prompt tokens, first token 1.09 s, 1024 tokens in 480 cycles, d1 278/480 d2 163/278 d3 101/163; 9 s
+  context 4 (novel) question 2: 48082 prompt tokens, first token 0.4 s, 1024 tokens in 466 cycles, d1 291/466 d2 162/291 d3 103/162; 8 s
+  context 4 (novel) question 3: 48083 prompt tokens, first token 0.4 s, 1024 tokens in 473 cycles, d1 286/473 d2 170/286 d3 93/170; 8 s
+  context 4 (novel) question 4: 48079 prompt tokens, first token 0.4 s, 1024 tokens in 152 cycles, d1 74/99 d2 43/74 d3 28/43; 5 s
+  context 4 (novel) question 5: 48080 prompt tokens, first token 0.4 s, 1024 tokens in 478 cycles, d1 285/476 d2 161/285 d3 94/161; 8 s
+  context 4 (novel) question 6: 48077 prompt tokens, first token 0.37 s, 1024 tokens in 495 cycles, d1 278/489 d2 143/278 d3 85/143; 8 s
+  context 4 (novel) question 7: 48082 prompt tokens, first token 0.39 s, 1024 tokens in 432 cycles, d1 233/403 d2 149/233 d3 101/149; 8 s
+  context 5 (code) question 0: 53816 prompt tokens, first token 10.8 s, 1024 tokens in 461 cycles, d1 301/461 d2 171/301 d3 89/171; 18 s
+  context 5 (code) question 1: 53817 prompt tokens, first token 1.14 s, 1024 tokens in 414 cycles, d1 289/408 d2 189/289 d3 120/189; 8 s
+  context 5 (code) question 2: 53824 prompt tokens, first token 0.41 s, 1024 tokens in 434 cycles, d1 292/433 d2 178/292 d3 113/178; 7 s
+  context 5 (code) question 3: 53825 prompt tokens, first token 0.47 s, 1024 tokens in 495 cycles, d1 292/494 d2 156/292 d3 79/156; 8 s
+  context 5 (code) question 4: 53821 prompt tokens, first token 0.41 s, 1024 tokens in 175 cycles, d1 93/125 d2 65/93 d3 40/65; 6 s
+  context 5 (code) question 5: 53822 prompt tokens, first token 0.46 s, 1024 tokens in 367 cycles, d1 234/341 d2 156/234 d3 96/156; 7 s
+  context 5 (code) question 6: 53819 prompt tokens, first token 0.38 s, 1024 tokens in 484 cycles, d1 284/483 d2 160/284 d3 92/160; 8 s
+  context 5 (code) question 7: 53824 prompt tokens, first token 0.47 s, 781 tokens in 355 cycles, d1 223/354 d2 125/223 d3 69/125; 6 s
+  context 6 (novel) question 0: 48274 prompt tokens, first token 9.56 s, 1024 tokens in 472 cycles, d1 286/469 d2 167/286 d3 94/167; 17 s
+  context 6 (novel) question 1: 48275 prompt tokens, first token 1.13 s, 426 tokens in 173 cycles, d1 121/173 d2 80/121 d3 50/80; 4 s
+  context 6 (novel) question 2: 48282 prompt tokens, first token 0.39 s, 1024 tokens in 426 cycles, d1 279/425 d2 186/279 d3 123/186; 7 s
+  context 6 (novel) question 3: 48283 prompt tokens, first token 0.4 s, 1024 tokens in 500 cycles, d1 276/499 d2 145/276 d3 95/145; 8 s
+  context 6 (novel) question 4: 48279 prompt tokens, first token 0.4 s, 1024 tokens in 424 cycles, d1 286/422 d2 190/286 d3 117/190; 7 s
+  context 6 (novel) question 5: 48280 prompt tokens, first token 0.4 s, 1024 tokens in 358 cycles, d1 286/343 d2 199/286 d3 142/199; 6 s
+  context 6 (novel) question 6: 48277 prompt tokens, first token 0.36 s, 1024 tokens in 516 cycles, d1 295/515 d2 143/295 d3 67/143; 9 s
+  context 6 (novel) question 7: 48282 prompt tokens, first token 0.4 s, 1024 tokens in 370 cycles, d1 256/344 d2 188/256 d3 130/188; 7 s
+  context 7 (code) question 0: 44533 prompt tokens, first token 8.76 s, 1024 tokens in 468 cycles, d1 315/468 d2 158/315 d3 81/158; 16 s
+  context 7 (code) question 1: 44534 prompt tokens, first token 1.15 s, 880 tokens in 419 cycles, d1 250/419 d2 133/250 d3 75/133; 8 s
+  context 7 (code) question 2: 44541 prompt tokens, first token 0.38 s, 1024 tokens in 367 cycles, d1 270/338 d2 177/270 d3 134/177; 7 s
+  context 7 (code) question 3: 44542 prompt tokens, first token 0.4 s, 1024 tokens in 480 cycles, d1 291/479 d2 165/291 d3 86/165; 8 s
+  context 7 (code) question 4: 44538 prompt tokens, first token 0.4 s, 1024 tokens in 382 cycles, d1 269/374 d2 181/269 d3 129/181; 7 s
+  context 7 (code) question 5: 44539 prompt tokens, first token 0.38 s, 500 tokens in 167 cycles, d1 109/152 d2 80/109 d3 63/80; 3 s
+  context 7 (code) question 6: 44536 prompt tokens, first token 0.36 s, 1024 tokens in 456 cycles, d1 289/455 d2 177/289 d3 98/177; 7 s
+  context 7 (code) question 7: 44541 prompt tokens, first token 0.4 s, 1024 tokens in 369 cycles, d1 256/348 d2 165/256 d3 118/165; 6 s
+  plain all: 64 requests, 62943 tokens, 26358 cycles; a1 0.6405 a2|1 0.6001 a3|2 0.6175; tokens per cycle (3 drafts) 2.2622 +- 0.0252; observed 2.3880
+  plain novel: 32 requests, 31330 tokens, 13511 cycles; a1 0.6252 a2|1 0.5985 a3|2 0.6135; tokens per cycle (3 drafts) 2.2289 +- 0.0334; observed 2.3189
+  plain code: 32 requests, 31613 tokens, 12847 cycles; a1 0.6568 a2|1 0.6017 a3|2 0.6215; tokens per cycle (3 drafts) 2.2976 +- 0.0375; observed 2.4607
+  plain first question (prefilled): 8 requests, 8192 tokens, 3835 cycles; a1 0.6180 a2|1 0.5381 a3|2 0.5377; tokens per cycle (3 drafts) 2.1294 +- 0.0218; observed 2.1361
+  plain later questions (restored): 56 requests, 54751 tokens, 22523 cycles; a1 0.6444 a2|1 0.6104 a3|2 0.6293; tokens per cycle (3 drafts) 2.2853 +- 0.0285; observed 2.4309
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set INKLING_CONC_BATCH=99,INKLING_GATE_FORCE=3) 20:55:40; host load 2.29 2.42 2.66
+  context 0 (novel) question 0: 49959 prompt tokens, first token 10.16 s, 1024 tokens in 434 cycles, d1 297/434 d2 180/297 d3 111/180; 16 s
+  context 0 (novel) question 1: 49960 prompt tokens, first token 1.0 s, 1024 tokens in 479 cycles, d1 290/479 d2 164/290 d3 89/164; 8 s
+  context 0 (novel) question 2: 49967 prompt tokens, first token 0.43 s, 1024 tokens in 394 cycles, d1 286/392 d2 200/286 d3 130/200; 6 s
+  context 0 (novel) question 3: 49968 prompt tokens, first token 0.33 s, 1024 tokens in 467 cycles, d1 291/464 d2 168/291 d3 86/168; 7 s
+  context 0 (novel) question 4: 49964 prompt tokens, first token 0.33 s, 1024 tokens in 433 cycles, d1 257/419 d2 160/257 d3 106/160; 7 s
+  context 0 (novel) question 5: 49965 prompt tokens, first token 0.32 s, 794 tokens in 266 cycles, d1 179/244 d2 134/179 d3 91/134; 4 s
+  context 0 (novel) question 6: 49962 prompt tokens, first token 0.29 s, 1024 tokens in 477 cycles, d1 290/476 d2 165/290 d3 88/165; 7 s
+  context 0 (novel) question 7: 49967 prompt tokens, first token 0.32 s, 1024 tokens in 306 cycles, d1 216/280 d2 144/216 d3 104/144; 5 s
+  context 1 (code) question 0: 55626 prompt tokens, first token 11.47 s, 1024 tokens in 484 cycles, d1 300/483 d2 160/300 d3 76/160; 18 s
+  context 1 (code) question 1: 55627 prompt tokens, first token 0.89 s, 1024 tokens in 456 cycles, d1 283/453 d2 177/283 d3 101/177; 7 s
+  context 1 (code) question 2: 55634 prompt tokens, first token 0.4 s, 1024 tokens in 434 cycles, d1 307/433 d2 171/307 d3 104/171; 7 s
+  context 1 (code) question 3: 55635 prompt tokens, first token 0.4 s, 1024 tokens in 494 cycles, d1 287/492 d2 148/287 d3 85/148; 7 s
+  context 1 (code) question 4: 55631 prompt tokens, first token 0.4 s, 1024 tokens in 411 cycles, d1 275/405 d2 189/275 d3 119/189; 6 s
+  context 1 (code) question 5: 55632 prompt tokens, first token 0.4 s, 1024 tokens in 313 cycles, d1 206/278 d2 132/206 d3 81/132; 5 s
+  context 1 (code) question 6: 55629 prompt tokens, first token 0.4 s, 1024 tokens in 464 cycles, d1 298/462 d2 164/298 d3 95/164; 7 s
+  context 1 (code) question 7: 55634 prompt tokens, first token 0.42 s, 1024 tokens in 282 cycles, d1 189/247 d2 144/189 d3 101/144; 5 s
+  context 2 (novel) question 0: 49083 prompt tokens, first token 9.89 s, 1024 tokens in 522 cycles, d1 273/522 d2 149/273 d3 78/149; 17 s
+  context 2 (novel) question 1: 49084 prompt tokens, first token 1.19 s, 1024 tokens in 475 cycles, d1 304/475 d2 159/304 d3 83/159; 8 s
+  context 2 (novel) question 2: 49091 prompt tokens, first token 0.32 s, 1024 tokens in 448 cycles, d1 294/445 d2 170/294 d3 103/170; 7 s
+  context 2 (novel) question 3: 49092 prompt tokens, first token 0.33 s, 1024 tokens in 502 cycles, d1 283/501 d2 151/283 d3 80/151; 7 s
+  context 2 (novel) question 4: 49088 prompt tokens, first token 0.33 s, 1024 tokens in 477 cycles, d1 260/464 d2 144/260 d3 97/144; 7 s
+  context 2 (novel) question 5: 49089 prompt tokens, first token 0.32 s, 1024 tokens in 405 cycles, d1 257/382 d2 168/257 d3 110/168; 6 s
+  context 2 (novel) question 6: 49086 prompt tokens, first token 0.29 s, 1024 tokens in 464 cycles, d1 283/463 d2 177/283 d3 97/177; 7 s
+  context 2 (novel) question 7: 49091 prompt tokens, first token 0.33 s, 1024 tokens in 454 cycles, d1 269/439 d2 149/269 d3 91/149; 7 s
+  context 3 (code) question 0: 45704 prompt tokens, first token 9.17 s, 1024 tokens in 442 cycles, d1 288/439 d2 173/288 d3 105/173; 16 s
+  context 3 (code) question 1: 45705 prompt tokens, first token 0.9 s, 1023 tokens in 475 cycles, d1 288/474 d2 165/288 d3 92/165; 8 s
+  context 3 (code) question 2: 45712 prompt tokens, first token 0.32 s, 1024 tokens in 417 cycles, d1 299/415 d2 179/299 d3 126/179; 6 s
+  context 3 (code) question 3: 45713 prompt tokens, first token 0.32 s, 1024 tokens in 466 cycles, d1 288/465 d2 163/288 d3 98/163; 7 s
+  context 3 (code) question 4: 45709 prompt tokens, first token 0.33 s, 1024 tokens in 410 cycles, d1 254/397 d2 155/254 d3 95/155; 6 s
+  context 3 (code) question 5: 45710 prompt tokens, first token 0.32 s, 1024 tokens in 247 cycles, d1 137/182 d2 83/137 d3 64/83; 5 s
+  context 3 (code) question 6: 45707 prompt tokens, first token 0.32 s, 1024 tokens in 485 cycles, d1 286/483 d2 157/286 d3 91/157; 7 s
+  context 3 (code) question 7: 45712 prompt tokens, first token 0.33 s, 1024 tokens in 379 cycles, d1 240/353 d2 148/240 d3 102/148; 6 s
+  context 4 (novel) question 0: 48074 prompt tokens, first token 9.74 s, 1024 tokens in 440 cycles, d1 299/440 d2 182/299 d3 101/182; 16 s
+  context 4 (novel) question 1: 48075 prompt tokens, first token 0.98 s, 1024 tokens in 466 cycles, d1 295/466 d2 168/295 d3 93/168; 8 s
+  context 4 (novel) question 2: 48082 prompt tokens, first token 0.32 s, 1024 tokens in 461 cycles, d1 285/459 d2 175/285 d3 93/175; 7 s
+  context 4 (novel) question 3: 48083 prompt tokens, first token 0.32 s, 1024 tokens in 490 cycles, d1 283/490 d2 163/283 d3 86/163; 7 s
+  context 4 (novel) question 4: 48079 prompt tokens, first token 0.33 s, 1024 tokens in 503 cycles, d1 210/453 d2 86/210 d3 37/86; 8 s
+  context 4 (novel) question 5: 48080 prompt tokens, first token 0.33 s, 1024 tokens in 449 cycles, d1 285/448 d2 179/285 d3 105/179; 7 s
+  context 4 (novel) question 6: 48077 prompt tokens, first token 0.29 s, 1024 tokens in 489 cycles, d1 290/485 d2 155/290 d3 80/155; 7 s
+  context 4 (novel) question 7: 48082 prompt tokens, first token 0.32 s, 1024 tokens in 435 cycles, d1 240/408 d2 152/240 d3 96/152; 7 s
+  context 5 (code) question 0: 53816 prompt tokens, first token 10.99 s, 1024 tokens in 466 cycles, d1 295/466 d2 174/295 d3 87/174; 18 s
+  context 5 (code) question 1: 53817 prompt tokens, first token 0.97 s, 1024 tokens in 451 cycles, d1 293/450 d2 176/293 d3 102/176; 7 s
+  context 5 (code) question 2: 53824 prompt tokens, first token 0.33 s, 1024 tokens in 411 cycles, d1 278/409 d2 184/278 d3 142/184; 6 s
+  context 5 (code) question 3: 53825 prompt tokens, first token 0.33 s, 1024 tokens in 494 cycles, d1 289/494 d2 148/289 d3 91/148; 7 s
+  context 5 (code) question 4: 53821 prompt tokens, first token 0.33 s, 1024 tokens in 368 cycles, d1 219/349 d2 143/219 d3 91/143; 6 s
+  context 5 (code) question 5: 53822 prompt tokens, first token 0.34 s, 1024 tokens in 113 cycles, d1 38/48 d2 23/38 d3 17/23; 3 s
+  context 5 (code) question 6: 53819 prompt tokens, first token 0.29 s, 1024 tokens in 505 cycles, d1 294/503 d2 151/294 d3 71/151; 8 s
+  context 5 (code) question 7: 53824 prompt tokens, first token 0.33 s, 1024 tokens in 246 cycles, d1 144/198 d2 94/144 d3 65/94; 5 s
+  context 6 (novel) question 0: 48274 prompt tokens, first token 9.73 s, 1024 tokens in 485 cycles, d1 274/485 d2 166/274 d3 96/166; 17 s
+  context 6 (novel) question 1: 48275 prompt tokens, first token 1.15 s, 448 tokens in 203 cycles, d1 117/202 d2 77/117 d3 48/77; 4 s
+  context 6 (novel) question 2: 48282 prompt tokens, first token 0.33 s, 1024 tokens in 400 cycles, d1 285/395 d2 177/285 d3 125/177; 6 s
+  context 6 (novel) question 3: 48283 prompt tokens, first token 0.33 s, 1024 tokens in 447 cycles, d1 292/446 d2 175/292 d3 102/175; 7 s
+  context 6 (novel) question 4: 48279 prompt tokens, first token 0.32 s, 1024 tokens in 378 cycles, d1 268/353 d2 188/268 d3 113/188; 6 s
+  context 6 (novel) question 5: 48280 prompt tokens, first token 0.32 s, 860 tokens in 330 cycles, d1 242/328 d2 168/242 d3 113/168; 5 s
+  context 6 (novel) question 6: 48277 prompt tokens, first token 0.28 s, 1024 tokens in 475 cycles, d1 296/473 d2 166/296 d3 81/166; 7 s
+  context 6 (novel) question 7: 48282 prompt tokens, first token 0.32 s, 1024 tokens in 411 cycles, d1 261/382 d2 158/261 d3 102/158; 6 s
+  context 7 (code) question 0: 44533 prompt tokens, first token 8.84 s, 1024 tokens in 458 cycles, d1 276/447 d2 130/276 d3 71/130; 15 s
+  context 7 (code) question 1: 44534 prompt tokens, first token 1.05 s, 1024 tokens in 434 cycles, d1 283/431 d2 183/283 d3 119/183; 7 s
+  context 7 (code) question 2: 44541 prompt tokens, first token 0.32 s, 983 tokens in 366 cycles, d1 279/365 d2 192/279 d3 138/192; 6 s
+  context 7 (code) question 3: 44542 prompt tokens, first token 0.33 s, 1024 tokens in 481 cycles, d1 298/481 d2 161/298 d3 81/161; 7 s
+  context 7 (code) question 4: 44538 prompt tokens, first token 0.31 s, 1024 tokens in 365 cycles, d1 266/347 d2 168/266 d3 120/168; 6 s
+  context 7 (code) question 5: 44539 prompt tokens, first token 0.31 s, 545 tokens in 192 cycles, d1 131/182 d2 88/131 d3 66/88; 3 s
+  context 7 (code) question 6: 44536 prompt tokens, first token 0.28 s, 1024 tokens in 452 cycles, d1 292/451 d2 182/292 d3 95/182; 7 s
+  context 7 (code) question 7: 44541 prompt tokens, first token 0.32 s, 1024 tokens in 360 cycles, d1 235/334 d2 155/235 d3 109/155; 6 s
+  live all: 64 requests, 64045 tokens, 26686 cycles; a1 0.6416 a2|1 0.5979 a3|2 0.6029; tokens per cycle (3 drafts) 2.2565 +- 0.0238; observed 2.3999
+  live novel: 32 requests, 31798 tokens, 13865 cycles; a1 0.6291 a2|1 0.5984 a3|2 0.5892; tokens per cycle (3 drafts) 2.2274 +- 0.0339; observed 2.2934
+  live code: 32 requests, 32247 tokens, 12821 cycles; a1 0.6552 a2|1 0.5974 a3|2 0.6173; tokens per cycle (3 drafts) 2.2883 +- 0.0330; observed 2.5152
+  live first question (prefilled): 8 requests, 8192 tokens, 3731 cycles; a1 0.6195 a2|1 0.5708 a3|2 0.5518; tokens per cycle (3 drafts) 2.1682 +- 0.0500; observed 2.1957
+  live later questions (restored): 56 requests, 55853 tokens, 22955 cycles; a1 0.6453 a2|1 0.6023 a3|2 0.6106; tokens per cycle (3 drafts) 2.2712 +- 0.0262; observed 2.4332
+  errors 0; kvpack: 8 requests packed (8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows)
+##### end 21:04:00
+all: 64 pairs; tokens per cycle plain 2.2622, live 2.2565: -0.25% +- 0.97; a1 0.6405 -> 0.6416, a2|1 0.6001 -> 0.5979, a3|2 0.6175 -> 0.6029
+novel: 32 pairs; tokens per cycle plain 2.2289, live 2.2274: -0.07% +- 1.59; a1 0.6252 -> 0.6291, a2|1 0.5985 -> 0.5984, a3|2 0.6135 -> 0.5892
+code: 32 pairs; tokens per cycle plain 2.2976, live 2.2883: -0.41% +- 1.05; a1 0.6568 -> 0.6552, a2|1 0.6017 -> 0.5974, a3|2 0.6215 -> 0.6173
+first question (prefilled): 8 pairs; tokens per cycle plain 2.1294, live 2.1682: +1.82% +- 2.78; a1 0.6180 -> 0.6195, a2|1 0.5381 -> 0.5708, a3|2 0.5377 -> 0.5518
+later questions (restored): 56 pairs; tokens per cycle plain 2.2853, live 2.2712: -0.62% +- 1.05; a1 0.6444 -> 0.6453, a2|1 0.6104 -> 0.6023, a3|2 0.6293 -> 0.6106
+
+## 4. recall
+##### recall start 11 Dec 21:04:00; load 1.97 2.22 2.46; ffmpeg 0
+##### plain (kernels plain; set nothing) 21:04:05; host load 1.90 2.20 2.45
+  round 0: 102053 prompt tokens, 8/8 codes recalled in 28 s
+  round 1: 99168 prompt tokens, 8/8 codes recalled in 33 s
+  recall at 100000: 16/16
+  round 0: 397425 prompt tokens, 8/8 codes recalled in 161 s
+  round 1: 400101 prompt tokens, 7/8 codes recalled in 164 s; missed ['green']; answer: orange: 31000 blue: 35956 purple: 59454 black: 59082 white: 63304 red: 17684 yellow: 82822
+  round 2: 407637 prompt tokens, 7/8 codes recalled in 169 s; missed ['blue']; answer: yellow: 38959 black: 73433 red: 78281 white: 46365 purple: 28848 orange: 27083 green: 65214
+  recall at 400000: 22/24
+  round 0: 881212 prompt tokens, 7/8 codes recalled in 596 s; missed ['yellow']; answer: red: 66226 purple: 56264 green: 22994 orange: 18249 blue: 97795 white: 71329 black: 31726
+  round 1: 866497 prompt tokens, 7/8 codes recalled in 579 s; missed ['orange']; answer: green: 21963 yellow: 82822 red: 17684 blue: 35956 purple: 59454 black: 59082 white: 63304
+  recall at 880000: 14/16
+  recall 52/56
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set nothing) 21:33:05; host load 1.60 1.77 1.90
+  round 0: 102053 prompt tokens, 8/8 codes recalled in 28 s
+  round 1: 99168 prompt tokens, 8/8 codes recalled in 34 s
+  recall at 100000: 16/16
+  round 0: 397425 prompt tokens, 0/8 codes recalled in 163 s; missed ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'white', 'black']; answer: 
+  round 1: 400101 prompt tokens, 8/8 codes recalled in 163 s
+  round 2: 407637 prompt tokens, 7/8 codes recalled in 168 s; missed ['blue']; answer: yellow: 38959 black: 73433 red: 78281 white: 46365 orange: 27083 purple: 28848 green: 65214
+  recall at 400000: 15/24
+  round 0: 881212 prompt tokens, 6/8 codes recalled in 579 s; missed ['red', 'yellow']; answer: purple: 56264 green: 22994 orange: 18249 black: 31726 white: 71329 blue: 97795
+  round 1: 866497 prompt tokens, 7/8 codes recalled in 566 s; missed ['orange']; answer: green: 21963 yellow: 82822 red: 17684 blue: 35956 purple: 59454 black: 59082 white: 63304
+  recall at 880000: 13/16
+  recall 44/56
+  errors 0; kvpack: 5 requests packed (8192 rows 8192 rows 8192 rows 8192 rows 8192 rows)
+##### end 22:01:32
+
+## 4b. recall at 400k again: six rounds per arm, replies of up to 4,000 tokens
+##### recall2 start 11 Dec 22:19:04; load 2.21 2.22 2.15; ffmpeg 0
+##### plain (kernels plain; set nothing) 22:19:09; host load 2.28 2.23 2.16
+  round 0: 397425 prompt tokens, 8/8 codes recalled in 162 s
+  round 1: 400101 prompt tokens, 7/8 codes recalled in 164 s; missed ['green']; answer: orange: 31000 blue: 35956 purple: 59454 black: 59082 white: 63304 red: 17684 yellow: 82822
+  round 2: 407637 prompt tokens, 7/8 codes recalled in 169 s; missed ['blue']; answer: yellow: 38959 black: 73433 red: 78281 white: 46365 purple: 28848 orange: 27083 green: 65214
+  round 3: 409663 prompt tokens, 7/8 codes recalled in 171 s; missed ['orange']; answer: yellow: 39027 purple: 70705 blue: 83247 green: 57184 black: 69422 red: 75187 white: 80681
+  round 4: 407524 prompt tokens, 8/8 codes recalled in 167 s
+  round 5: 391713 prompt tokens, 8/8 codes recalled in 160 s
+  recall at 400000: 45/48
+  recall 45/48
+  errors 0; kvpack: 0 requests packed ()
+##### live (kernels live; set nothing) 22:35:52; host load 1.74 1.90 1.94
+  round 0: 397425 prompt tokens, 8/8 codes recalled in 160 s
+  round 1: 400101 prompt tokens, 8/8 codes recalled in 163 s
+  round 2: 407637 prompt tokens, 7/8 codes recalled in 168 s; missed ['blue']; answer: yellow: 38959 black: 73433 red: 78281 white: 46365 orange: 27083 purple: 28848 green: 65214
+  round 3: 409663 prompt tokens, 8/8 codes recalled in 168 s
+  round 4: 407524 prompt tokens, 8/8 codes recalled in 169 s
+  round 5: 391713 prompt tokens, 8/8 codes recalled in 157 s
+  recall at 400000: 47/48
+  recall 47/48
+  errors 0; kvpack: 6 requests packed (8192 rows 8192 rows 8192 rows 8192 rows 8192 rows 8192 rows)
+##### end 22:52:20
+##### end 11 Dec 22:52:20; load 1.38 1.50 1.62; ffmpeg 0

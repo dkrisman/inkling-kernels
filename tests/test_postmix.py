@@ -50,7 +50,13 @@ def main(ctx=3000, blocks=32):
     import moe
     seen = []
     orig_fe = moe.fused_experts
-    moe.fused_experts = lambda e, x, i, w: (seen.append(i), orig_fe(e, x, i, w))[1]
+    moe.fused_experts = lambda e, x, i, w, **kw: (seen.append(i), orig_fe(e, x, i, w, **kw))[1]
+    orig_ex = M.Inkling2Experts.unreduced     # oMLX's own _post (the reference; 0.8.5 on) calls its experts here
+
+    def rec_ex(self, x, inds, *a, **kw):
+        seen.append(inds)
+        return orig_ex(self, x, inds, *a, **kw)
+    M.Inkling2Experts.unreduced = rec_ex
     for layer, a in calls:
         out, gate, h, blocks_, s2, s3 = a[:6]
         msgs = a[6] if len(a) > 6 else None
@@ -60,13 +66,14 @@ def main(ctx=3000, blocks=32):
         seen.clear()
         postmix.ENABLED = False
         ref = fused(layer, out, gate, h, list(blocks_), s2, s3, msgs)
-        ri = seen[-1]
+        ri = seen[-1].reshape(gi.shape)
         postmix.ENABLED = True
         for k, x, y in zip(("h", "s2", "s3"), got, ref):
             worst[k] = max(worst[k], rel(x, y))
         same = (mx.sort(gi, axis=-1) == mx.sort(ri, axis=-1)).all(axis=-1)
         inds_bad += int((~same).sum().item())
     moe.fused_experts = orig_fe
+    M.Inkling2Experts.unreduced = orig_ex
     rows = 3 * len(calls)
     print(f"per call ({len(calls)} visits): worst rel h {worst['h']:.2e}, s2 {worst['s2']:.2e}, "
           f"s3 {worst['s3']:.2e}; expert sets differ in {inds_bad}/{rows} rows")
@@ -98,7 +105,10 @@ def main(ctx=3000, blocks=32):
     ref = run(False)
     compare(ref, run(False), "live vs live")
     kl, top1 = compare(ref, run(True), "postmix vs live")
-    ok = worst["h"] < 2e-2 and kl < 2e-3 and top1 >= 0.95
+    # The logits bound was 2e-3 while the reference was this repo's attnres over oMLX 0.8.3's _post (9.5e-4 then).
+    # Since 0.8.5 the reference is oMLX's own fused _post, another order of the same sums: 3.3e-3 with no switches,
+    # 4.2e-3 with production's (per call as before, and the whole stack against stock is check_logits.py's job).
+    ok = worst["h"] < 2e-2 and inds_bad == 0 and kl < 1e-2 and top1 >= 0.95
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1
 

@@ -1,0 +1,200 @@
+# E126: the upstream note's numbers on oMLX as released, with the public model (research/kvcore/upstream.sh). 10 Dec 2026.
+# oMLX 0.8.6rc1 from its release wheel (sha256 66e55216..., as published) in ~/.local/share/omlx-0.8.6rc1, with 0.8.5's
+# dependencies (same requirements; MLX 0.32.5). No hook, no INKLING_* or MLX_* variable in the stock and affine8 arms;
+# the packed arm loads the hook with INKLING_KERNELS=kvpack INKLING_KV_FORMAT=fit4 only. Quiet machine (no ffmpeg, load ~2).
+# trace_long.py's prompts share their beginning: the 187k prompt restores the first 65,536 tokens the 67k prompt stored
+# and prefills 121,423; the 738k prompt restores 186,368 and prefills 551,925.
+
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 27.2.1; 10 Dec 07:39:41
+  model settings: mtp_enabled True, mtp_fixed_depth 2, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### stock 07:39:46; host load 2.05 1.55 1.42; ffmpeg 0
+  cold  ~66000: 66773 prompt tokens; first token after 13.9 s; decode 96.8 tok/s (400 new); by stretch (first eighth, second eighth, second quarter, second half) 95.7 94.0 92.4 95.6 tok/s
+        footprint GB: before 16.9; peak in prefill 23.2, in decode 19.1, after the reply 19.4 (settled after 7 s at 16.5)
+  again ~66000: 66773 prompt tokens; first token after 0.4 s; decode 98.9 tok/s (375 new); by stretch (first eighth, second eighth, second quarter, second half) 96.9 91.3 87.8 103.2 tok/s
+        footprint GB: before 16.5; peak in prefill 0.0, in decode 21.6, after the reply 16.6 (settled after 6 s at 16.6)
+  cold  ~211000: 186959 prompt tokens; first token after 36.7 s; decode 79.5 tok/s (259 new); by stretch (first eighth, second eighth, second quarter, second half) 75.8 70.9 74.2 80.2 tok/s
+        footprint GB: before 16.6; peak in prefill 27.3, in decode 23.2, after the reply 23.5 (settled after 8 s at 16.6)
+  again ~211000: 186959 prompt tokens; first token after 0.8 s; decode 78.8 tok/s (362 new); by stretch (first eighth, second eighth, second quarter, second half) 70.7 72.4 74.5 81.3 tok/s
+        footprint GB: before 16.6; peak in prefill 24.0, in decode 35.3, after the reply 22.8 (settled after 6 s at 16.6)
+  cold  ~850000: 738293 prompt tokens; first token after 363.5 s; decode 46.2 tok/s (381 new); by stretch (first eighth, second eighth, second quarter, second half) 45.8 44.6 41.8 47.8 tok/s
+        footprint GB: before 16.6; peak in prefill 44.5, in decode 41.0, after the reply 41.6 (settled after 13 s at 16.7)
+  again ~850000: 738293 prompt tokens; first token after 2.6 s; decode 40.8 tok/s (226 new); by stretch (first eighth, second eighth, second quarter, second half) 40.3 34.7 39.6 41.7 tok/s
+        footprint GB: before 16.7; peak in prefill 65.0, in decode 65.7, after the reply 16.8 (settled after 6 s at 16.8)
+  host at the arm's end: load 1.87 2.07 1.80; ffmpeg 0
+  request: 400 tokens in 204 cycles (1.96 per cycle, 59.5% accepted); backbone 20.1 ms per cycle, drafting 0.2
+  request: 376 tokens in 186 cycles (2.02 per cycle, 63.1% accepted); backbone 19.9 ms per cycle, drafting 0.1
+  request: 260 tokens in 131 cycles (1.98 per cycle, 60.5% accepted); backbone 24.2 ms per cycle, drafting 0.2
+  request: 363 tokens in 180 cycles (2.02 per cycle, 61.4% accepted); backbone 24.8 ms per cycle, drafting 0.2
+  request: 382 tokens in 171 cycles (2.23 per cycle, 64.1% accepted); backbone 47.4 ms per cycle, drafting 0.6
+  request: 227 tokens in 118 cycles (1.92 per cycle, 57.2% accepted); backbone 46.3 ms per cycle, drafting 0.7
+  Prefix cache restore for 5d77eac4-093f-4396-a4c4-8b6442c9b202: source=paged cached=66772 suffix=1 blocks=33 lookup=3.030ms reconstruct=86.874ms promote=True
+  Prefix cache restore for d7d108fc-624c-4404-bd0e-11d06574882f: source=paged cached=65536 suffix=121423 blocks=32 lookup=3.832ms reconstruct=86.813ms promote=True
+  Prefix cache restore for 449e6f62-5c6b-40aa-bb6f-7098a5feee26: source=paged cached=186958 suffix=1 blocks=92 lookup=8.063ms reconstruct=247.474ms promote=True
+  Prefix cache restore for 383d06f6-722c-418f-807d-629b82e0ef05: source=paged cached=186368 suffix=551925 blocks=91 lookup=11.119ms reconstruct=257.978ms promote=True
+  Prefix cache restore for 8175394d-3894-47a7-8c89-9e9b0c52c2e6: source=paged cached=738292 suffix=1 blocks=361 lookup=28.004ms reconstruct=966.663ms promote=True
+  disk: KV blocks 22.65 GB; sliding-window snapshots 58.36 GB; whole folder 81.01 GB
+  server log: errors 0; requests packed 0
+  model settings: mtp_enabled True, mtp_fixed_depth 2, turboquant_kv_bits 8.0, turboquant_kv_enabled True, turboquant_kv_scheme affine8
+##### affine8 07:48:16; host load 1.81 2.05 1.80; ffmpeg 0
+  cold  ~66000: 66773 prompt tokens; first token after 13.1 s; decode 95.3 tok/s (186 new); by stretch (first eighth, second eighth, second quarter, second half) 93.7 79.1 84.3 97.5 tok/s
+        footprint GB: before 16.9; peak in prefill 22.7, in decode 18.2, after the reply 18.4 (settled after 7 s at 16.5)
+  again ~66000: 66773 prompt tokens; first token after 0.3 s; decode 107.4 tok/s (366 new); by stretch (first eighth, second eighth, second quarter, second half) 98.4 95.4 102.8 109.1 tok/s
+        footprint GB: before 16.5; peak in prefill 0.0, in decode 19.4, after the reply 16.8 (settled after 7 s at 16.5)
+  cold  ~211000: 186959 prompt tokens; first token after 37.0 s; decode 79.1 tok/s (254 new); by stretch (first eighth, second eighth, second quarter, second half) 79.5 68.7 72.5 81.2 tok/s
+        footprint GB: before 16.5; peak in prefill 25.5, in decode 20.7, after the reply 21.2 (settled after 8 s at 16.6)
+  again ~211000: 186959 prompt tokens; first token after 0.5 s; decode 74.7 tok/s (246 new); by stretch (first eighth, second eighth, second quarter, second half) 74.8 66.1 71.0 73.9 tok/s
+        footprint GB: before 16.6; peak in prefill 0.0, in decode 22.5, after the reply 17.7 (settled after 7 s at 16.6)
+  cold  ~850000: 738293 prompt tokens; first token after 386.1 s; decode 55.0 tok/s (400 new); by stretch (first eighth, second eighth, second quarter, second half) 52.5 58.0 53.1 54.4 tok/s
+        footprint GB: before 16.6; peak in prefill 37.7, in decode 31.1, after the reply 31.6 (settled after 6 s at 28.2)
+  again ~850000: 738293 prompt tokens; first token after 1.7 s; decode 53.2 tok/s (306 new); by stretch (first eighth, second eighth, second quarter, second half) 55.3 49.1 49.4 54.1 tok/s
+        footprint GB: before 18.1; peak in prefill 27.2, in decode 38.0, after the reply 16.8 (settled after 6 s at 16.8)
+  host at the arm's end: load 2.24 2.49 2.16; ffmpeg 0
+  request: 187 tokens in 98 cycles (1.91 per cycle, 55.4% accepted); backbone 19.3 ms per cycle, drafting 0.2
+  request: 367 tokens in 173 cycles (2.12 per cycle, 65.8% accepted); backbone 19.1 ms per cycle, drafting 0.2
+  request: 255 tokens in 139 cycles (1.83 per cycle, 53.5% accepted); backbone 22.4 ms per cycle, drafting 0.2
+  request: 247 tokens in 143 cycles (1.73 per cycle, 48.1% accepted); backbone 22.4 ms per cycle, drafting 0.2
+  request: 400 tokens in 196 cycles (2.04 per cycle, 63.1% accepted); backbone 36.3 ms per cycle, drafting 0.5
+  request: 307 tokens in 154 cycles (1.99 per cycle, 60.4% accepted); backbone 36.6 ms per cycle, drafting 0.6
+  Prefix cache restore for 0c3afeb5-6b16-4f52-bd73-44034830c3a5: source=paged cached=66772 suffix=1 blocks=33 lookup=2.545ms reconstruct=73.147ms promote=True
+  Prefix cache restore for 8e4a44cc-ab0e-4267-828d-e6f51cbbf59e: source=paged cached=65536 suffix=121423 blocks=32 lookup=3.398ms reconstruct=75.154ms promote=True
+  Prefix cache restore for dfe5c23d-714b-4b33-bfcf-d523d69c225c: source=paged cached=186958 suffix=1 blocks=92 lookup=6.550ms reconstruct=183.408ms promote=True
+  Prefix cache restore for cbe848e1-8e8c-4fef-9749-674dfe9ddd01: source=paged cached=186368 suffix=551925 blocks=91 lookup=10.471ms reconstruct=251.993ms promote=True
+  Prefix cache restore for 42afbfcf-a2a7-4028-8df4-35ebeada3347: source=paged cached=738292 suffix=1 blocks=361 lookup=26.195ms reconstruct=767.722ms promote=True
+  disk: KV blocks 13.05 GB; sliding-window snapshots 58.36 GB; whole folder 71.41 GB
+  server log: errors 0; requests packed 0
+  model settings: mtp_enabled True, mtp_fixed_depth 2, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### packed 07:56:56; host load 2.13 2.46 2.16; ffmpeg 0
+  hook: inkling-kernels: hook active (kvpack)
+  hook: inkling-kernels: kvpack: cache patches in place at start-up (fit4; prompt-cache store packed)
+  cold  ~66000: 66773 prompt tokens; first token after 13.3 s; decode 113.9 tok/s (332 new); by stretch (first eighth, second eighth, second quarter, second half) 108.1 98.2 106.5 115.8 tok/s
+        footprint GB: before 16.9; peak in prefill 22.1, in decode 17.6, after the reply 17.9 (settled after 7 s at 16.5)
+  again ~66000: 66773 prompt tokens; first token after 0.2 s; decode 104.5 tok/s (305 new); by stretch (first eighth, second eighth, second quarter, second half) 102.8 97.1 97.1 103.0 tok/s
+        footprint GB: before 16.5; peak in prefill 0.0, in decode 18.0, after the reply 16.5 (settled after 6 s at 16.5)
+  cold  ~211000: 186959 prompt tokens; first token after 36.3 s; decode 93.9 tok/s (342 new); by stretch (first eighth, second eighth, second quarter, second half) 93.7 93.1 91.5 90.2 tok/s
+        footprint GB: before 16.5; peak in prefill 24.5, in decode 19.7, after the reply 19.8 (settled after 8 s at 16.6)
+  again ~211000: 186959 prompt tokens; first token after 0.3 s; decode 96.1 tok/s (263 new); by stretch (first eighth, second eighth, second quarter, second half) 91.4 87.2 94.4 93.4 tok/s
+        footprint GB: before 16.6; peak in prefill 0.0, in decode 18.8, after the reply 16.6 (settled after 6 s at 16.6)
+  cold  ~850000: 738293 prompt tokens; first token after 373.7 s; decode 68.5 tok/s (278 new); by stretch (first eighth, second eighth, second quarter, second half) 71.6 60.2 61.7 70.2 tok/s
+        footprint GB: before 16.6; peak in prefill 35.2, in decode 24.8, after the reply 25.0 (settled after 12 s at 16.7)
+  again ~850000: 738293 prompt tokens; first token after 1.0 s; decode 63.9 tok/s (322 new); by stretch (first eighth, second eighth, second quarter, second half) 60.5 63.4 61.7 63.3 tok/s
+        footprint GB: before 16.7; peak in prefill 19.0, in decode 25.0, after the reply 23.4 (settled after 7 s at 16.7)
+  host at the arm's end: load 1.93 1.96 2.00; ffmpeg 0
+  request: 333 tokens in 155 cycles (2.15 per cycle, 66.1% accepted); backbone 18.2 ms per cycle, drafting 0.2
+  request: 306 tokens in 155 cycles (1.97 per cycle, 58.9% accepted); backbone 18.3 ms per cycle, drafting 0.1
+  request: 343 tokens in 180 cycles (1.91 per cycle, 56.3% accepted); backbone 19.6 ms per cycle, drafting 0.2
+  request: 264 tokens in 136 cycles (1.94 per cycle, 57.8% accepted); backbone 19.6 ms per cycle, drafting 0.2
+  request: 279 tokens in 138 cycles (2.02 per cycle, 61.5% accepted); backbone 28.9 ms per cycle, drafting 0.6
+  request: 323 tokens in 170 cycles (1.90 per cycle, 55.5% accepted); backbone 28.9 ms per cycle, drafting 0.5
+  Prefix cache restore for 7a3a6acb-146f-4b87-ab91-43bd59315efc: source=paged cached=66772 suffix=1 blocks=33 lookup=2.666ms reconstruct=46.073ms promote=True
+  Prefix cache restore for e154ee46-4802-4941-910e-c8894dea67ee: source=paged cached=65536 suffix=121423 blocks=32 lookup=3.579ms reconstruct=42.127ms promote=True
+  Prefix cache restore for b454c67d-e8fe-400c-977a-e589eaa7d488: source=paged cached=186958 suffix=1 blocks=92 lookup=6.579ms reconstruct=104.623ms promote=True
+  Prefix cache restore for e2d3064c-8c67-427f-bdf0-4964d083a643: source=paged cached=186368 suffix=551925 blocks=91 lookup=9.850ms reconstruct=117.288ms promote=True
+  Prefix cache restore for 34642a3f-128a-4964-9efe-3ae158ad60b3: source=paged cached=738292 suffix=1 blocks=361 lookup=25.182ms reconstruct=397.377ms promote=True
+  disk: KV blocks 6.64 GB; sliding-window snapshots 58.36 GB; whole folder 65.00 GB
+  server log: errors 0; requests packed 1
+##### end 08:05:19; host load 1.86 1.94 2.00
+
+derived from the run above (0.8.6rc1, mlx-community/Inkling-2-Mini-oQ4e-mtp, one run per cell)
+                                                  66,773     186,959     738,293   prompt tokens
+backbone ms per MTP cycle (cold), stock             20.1        24.2        47.4
+backbone ms per MTP cycle (cold), affine8           19.3        22.4        36.3
+backbone ms per MTP cycle (cold), packed            18.2        19.6        28.9
+backbone ms per MTP cycle (restored), stock         19.9        24.8        46.3
+backbone ms per MTP cycle (restored), affine8        19.1        22.4        36.6
+backbone ms per MTP cycle (restored), packed        18.3        19.6        28.9
+decode tok/s (cold; text sampled), stock            96.8        79.5        46.2
+decode tok/s (cold; text sampled), affine8          95.3        79.1        55.0
+decode tok/s (cold; text sampled), packed          113.9        93.9        68.5
+decode tok/s (restored), stock                      98.9        78.8        40.8
+decode tok/s (restored), affine8                   107.4        74.7        53.2
+decode tok/s (restored), packed                    104.5        96.1        63.9
+tokens prefilled in the cold run, stock           66,773     121,423     551,925
+tokens prefilled in the cold run, affine8         66,773     121,423     551,925
+tokens prefilled in the cold run, packed          66,773     121,423     551,925
+prefill tok/s (those / first-token s), stock       4,804       3,309       1,518
+prefill tok/s (those / first-token s), affine8       5,097       3,282       1,429
+prefill tok/s (those / first-token s), packed       5,021       3,345       1,477
+first token, cold (s), stock                        13.9        36.7       363.5
+first token, cold (s), affine8                      13.1        37.0       386.1
+first token, cold (s), packed                       13.3        36.3       373.7
+footprint peak in prefill (GB), stock               23.2        27.3        44.5
+footprint peak in prefill (GB), affine8             22.7        25.5        37.7
+footprint peak in prefill (GB), packed              22.1        24.5        35.2
+footprint peak in decode (GB), stock                19.1        23.2        41.0
+footprint peak in decode (GB), affine8              18.2        20.7        31.1
+footprint peak in decode (GB), packed               17.6        19.7        24.8
+restore: first token (s), stock                      0.4         0.8         2.6
+restore: first token (s), affine8                    0.3         0.5         1.7
+restore: first token (s), packed                     0.2         0.3         1.0
+restore: footprint peak (GB), stock                 21.6        35.3        65.7
+restore: footprint peak (GB), affine8               19.4        22.5        38.0
+restore: footprint peak (GB), packed                18.0        18.8        25.0
+
+prompt cache on disk, stock: KV blocks 22.65 GB (32.2 KB per token of the longest prompt), sliding-window snapshots 58.36 GB, folder 81.01 GB
+prompt cache on disk, affine8: KV blocks 13.05 GB (18.5 KB per token of the longest prompt), sliding-window snapshots 58.36 GB, folder 71.41 GB
+prompt cache on disk, packed: KV blocks 6.64 GB (9.4 KB per token of the longest prompt), sliding-window snapshots 58.36 GB, folder 65.00 GB
+
+## short prompts (chat_bench, 3 runs each) and concurrent short requests (2 rounds), stock against packed (TRACE=none CHAT=3 CONC=4,8,16)
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 27.2.1; 10 Dec 08:05:59
+  model settings: mtp_enabled True, mtp_fixed_depth 2, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### stock 08:06:04; host load 2.41 2.11 2.06; ffmpeg 0
+  short prompts, decode tok/s: prose 112.9 code 129.9 longctx 109.8 explain 118.2 (3 runs each)
+  concurrent n=4 round 0: wall 20.4 s, aggregate 200.5 tok/s, per stream 54.7 tok/s
+  concurrent n=8 round 0: wall 33.8 s, aggregate 242.4 tok/s, per stream 32.6 tok/s
+  concurrent n=16 round 0: wall 57.0 s, aggregate 287.6 tok/s, per stream 19.6 tok/s
+  concurrent n=4 round 1: wall 20.1 s, aggregate 204.0 tok/s, per stream 54.9 tok/s
+  concurrent n=8 round 1: wall 33.6 s, aggregate 243.9 tok/s, per stream 32.2 tok/s
+  concurrent n=16 round 1: wall 56.7 s, aggregate 287.6 tok/s, per stream 19.6 tok/s
+  host at the arm's end: load 2.07 2.13 2.09; ffmpeg 0
+  disk: KV blocks 0.34 GB; sliding-window snapshots 1.00 GB; whole folder 1.34 GB
+  server log: errors 0; requests packed 0
+  model settings: mtp_enabled True, mtp_fixed_depth 2, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### packed 08:11:54; host load 1.90 2.09 2.08; ffmpeg 0
+  hook: inkling-kernels: hook active (kvpack)
+  hook: inkling-kernels: kvpack: cache patches in place at start-up (fit4; prompt-cache store packed)
+  short prompts, decode tok/s: prose 112.8 code 134.8 longctx 110.9 explain 121.7 (3 runs each)
+  concurrent n=4 round 0: wall 19.1 s, aggregate 214.5 tok/s, per stream 58.5 tok/s
+  concurrent n=8 round 0: wall 32.6 s, aggregate 251.5 tok/s, per stream 33.6 tok/s
+  concurrent n=16 round 0: wall 55.8 s, aggregate 293.4 tok/s, per stream 19.8 tok/s
+  concurrent n=4 round 1: wall 20.0 s, aggregate 205.1 tok/s, per stream 55.5 tok/s
+  concurrent n=8 round 1: wall 33.4 s, aggregate 245.2 tok/s, per stream 32.7 tok/s
+  concurrent n=16 round 1: wall 56.4 s, aggregate 290.7 tok/s, per stream 19.7 tok/s
+  host at the arm's end: load 1.98 2.06 2.07; ffmpeg 0
+  disk: KV blocks 0.34 GB; sliding-window snapshots 1.00 GB; whole folder 1.34 GB
+  server log: errors 0; requests packed 0
+##### end 08:17:32; host load 1.90 2.04 2.06
+
+## smoke on oMLX 0.8.5 first (TRACE=66000, stock and packed)
+##### 0.8.5 (~/.local/share/omlx-0.8.5/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 27.2.1; 10 Dec 07:37:02
+  model settings: mtp_enabled True, mtp_fixed_depth 2, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### stock 07:37:07; host load 0.92 1.12 1.27; ffmpeg 0
+  cold  ~66000: 66773 prompt tokens; first token after 13.1 s; decode 99.7 tok/s (400 new); by stretch (first eighth, second eighth, second quarter, second half) 98.2 90.9 91.3 102.8 tok/s
+        footprint GB: before 16.9; peak in prefill 23.3, in decode 19.1, after the reply 19.4 (settled after 7 s at 16.5)
+  again ~66000: 66773 prompt tokens; first token after 0.4 s; decode 102.8 tok/s (348 new); by stretch (first eighth, second eighth, second quarter, second half) 86.6 93.5 93.9 109.6 tok/s
+        footprint GB: before 16.5; peak in prefill 0.0, in decode 21.6, after the reply 19.9 (settled after 7 s at 16.5)
+  request: 400 tokens in 197 cycles (2.03 per cycle, 62.7% accepted); backbone 19.8 ms per cycle, drafting 0.1
+  request: 349 tokens in 163 cycles (2.14 per cycle, 59.5% accepted); backbone 20.2 ms per cycle, drafting 0.2
+  Prefix cache restore for 3ebeff6e-ec33-47b9-a4d4-015f0ab87fa5: source=paged cached=66772 suffix=1 blocks=33 lookup=2.870ms reconstruct=84.980ms promote=True
+  disk: KV blocks 2.04 GB; sliding-window snapshots 5.28 GB; whole folder 7.32 GB
+  server log: errors 0; requests packed 0
+  model settings: mtp_enabled True, mtp_fixed_depth 2, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### packed 07:37:55; host load 1.87 1.35 1.34; ffmpeg 0
+  hook: inkling-kernels: hook active (kvpack)
+  hook: inkling-kernels: kvpack: cache patches in place at start-up (fit4; prompt-cache store packed)
+  cold  ~66000: 66773 prompt tokens; first token after 13.2 s; decode 113.1 tok/s (399 new); by stretch (first eighth, second eighth, second quarter, second half) 115.5 100.0 109.6 111.5 tok/s
+        footprint GB: before 16.9; peak in prefill 22.6, in decode 17.7, after the reply 17.9 (settled after 7 s at 16.5)
+  again ~66000: 66773 prompt tokens; first token after 0.2 s; decode 102.2 tok/s (311 new); by stretch (first eighth, second eighth, second quarter, second half) 91.3 95.6 93.8 104.5 tok/s
+        footprint GB: before 16.5; peak in prefill 0.0, in decode 18.0, after the reply 17.7 (settled after 7 s at 16.5)
+  request: 400 tokens in 185 cycles (2.16 per cycle, 64.1% accepted); backbone 18.5 ms per cycle, drafting 0.1
+  request: 312 tokens in 160 cycles (1.95 per cycle, 59.1% accepted); backbone 18.5 ms per cycle, drafting 0.1
+  Prefix cache restore for 3a796fb5-17c6-482b-80d0-959486ea79b9: source=paged cached=66772 suffix=1 blocks=33 lookup=2.712ms reconstruct=44.950ms promote=True
+  disk: KV blocks 0.62 GB; sliding-window snapshots 5.28 GB; whole folder 5.90 GB
+  server log: errors 0; requests packed 1
+##### end 07:38:37; host load 1.49 1.32 1.33
+
+## oMLX main at a0d4cc78f9 (10 Dec) against 0.8.6rc1: 73 commits, 215 files. None under omlx/cache/, no turboquant_kv.py,
+## nothing of omlx/patches/inkling2 but oq_layout.py and processing.py, no utils/nax_attention.py. Of the files kvpack patches:
+## models/vlm.py changed in VLMModelAdapter.set_step_rope_deltas; scheduler.py in opened_think_end and
+## Scheduler._detect_needs_think_prefix (compared function by function with omlxcheck's fingerprints). New: custom_kernels/trellis.
+## Tests on 0.8.6rc1: test_kvcore 77/77, test_kvattn 45/45, test_kvprefill 13/13, test_kvpack 32/32, test_kvdisk 55/55, test_kvbatch PASS,
+## test_storetail 10/10, test_snapthin 15/15, test_omlxcheck 20/20.

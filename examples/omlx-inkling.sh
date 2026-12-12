@@ -55,8 +55,16 @@ export INKLING_RAGGED_WRITE=1
 # it takes the place of INKLING_CONC_BATCH_PREDRAFT there (steps aside on 0.8.4, where bpredraft runs).
 export INKLING_NATIVE_PREDRAFT=1
 
-# MLX command-buffer sizes: fewer GPU idle gaps between buffers.
-export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=4000
+# Optional, off here: long contexts (README, "Long contexts"). A 4-bit packed KV cache for the full-attention
+# layers of requests from 8,192 prompt tokens, which is not exact, and two prompt-cache changes that only change
+# what is stored. Uncomment the three lines to run them as the author does.
+# export INKLING_KERNELS="$INKLING_KERNELS,kvpack" INKLING_KV_FORMAT=fit4 INKLING_KV_PACK_MIN=8192
+# export INKLING_KV_SHORT=exact INKLING_KV_SPLIT=all INKLING_KV_CHUNK=auto
+# export INKLING_STORE_TAIL=1 INKLING_SNAP_EVERY=8
+
+# MLX command-buffer sizes: fewer GPU idle gaps between buffers. 600 MB holds one layer visit's expert
+# weights; a larger cap decodes no faster and slows the prefill of long prompts.
+export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
 # (oMLX's default is 8; the flag is saved to oMLX's settings).

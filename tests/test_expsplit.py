@@ -31,6 +31,15 @@ TOPK = 8
 mx.random.seed(11)
 
 
+def gather_sort(x, indices):
+    """The rows of x in expert order, the sorted pairs and the inverse order (oMLX 0.8.4's `_gather_sort`; later
+    versions sort inside the experts' call)."""
+    m = indices.shape[-1]
+    flat = indices.flatten()
+    order = mx.argsort(flat)
+    return x.flatten(0, -3)[order // m], flat[order], mx.argsort(order)
+
+
 def routing(rows, skew):
     if not skew:
         return mx.argsort(mx.random.uniform(shape=(rows, E)), axis=-1)[:, :TOPK].astype(mx.uint32)
@@ -54,7 +63,7 @@ for rows in (36, 48, 64, 72, 96):
     for skew in (False, True):
         x = (0.5 * mx.random.normal((rows, H))).astype(mx.bfloat16)
         inds = routing(rows, skew)
-        xs, idx, inv = M._gather_sort(mx.expand_dims(x, (-2, -3)), inds)
+        xs, idx, inv = gather_sort(mx.expand_dims(x, (-2, -3)), inds)
         xs = xs.reshape(-1, 1, H)
         top = int(mx.max(expsplit.offsets(idx, E)[1:] - expsplit.offsets(idx, E)[:-1]).item())
         y = ex.w13(xs, idx, True)
@@ -91,7 +100,7 @@ nbytes = {p: (getattr(ex, p).weight.nbytes + getattr(ex, p).scales.nbytes) / E f
 for rows in (48, 72, 96):
     x = (0.5 * mx.random.normal((rows, H))).astype(mx.bfloat16)
     inds = routing(rows, False)
-    xs, idx, inv = M._gather_sort(mx.expand_dims(x, (-2, -3)), inds)
+    xs, idx, inv = gather_sort(mx.expand_dims(x, (-2, -3)), inds)
     xs = xs.reshape(-1, 1, H)
     a = (0.3 * mx.random.normal((xs.shape[0], 1, I))).astype(mx.bfloat16)
     mx.eval(xs, idx, a)

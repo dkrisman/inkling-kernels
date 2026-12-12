@@ -46,6 +46,12 @@ def load():
     return model, tok
 
 
+def prime(model):
+    """One short stock forward. oMLX (0.8.5 on) builds per-layer state inside Inkling2Layer.__call__ (the FP32 norm
+    stacks, `_omlx_norm_w`), so a test that calls a layer's `_pre` / `_post` directly needs every layer called once."""
+    mx.eval(model(mx.array([[100, 101, 102]])))
+
+
 def install_kernels(model, names):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     for name in filter(None, names.split(",")):

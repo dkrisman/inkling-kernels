@@ -31,6 +31,7 @@ import numpy as np  # noqa: E402
 mx.set_default_device(mx.cpu)
 HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [(_root := str(HERE)), _root + "/experiments", _root + "/tools", _root + "/tests"]
+import compat  # noqa: E402
 import depthgate as G  # noqa: E402
 import draftfuse  # noqa: E402
 from omlx.patches.inkling2 import cache as windows  # noqa: E402
@@ -95,7 +96,7 @@ for j in range(1, K):
     for _ in range(N):
         d = np.array([rng.choice(ids[i], p=qs[i]) for i in range(K)], dtype=np.uint32)
         drafts = mx.array(d)
-        pk = bg._verify_stochastic(sampler, poisoned[:j + 1], drafts[:j], q[:j], allow_nucleus=False)
+        pk = compat.verify_caller(bg._verify_stochastic)(sampler, poisoned[:j + 1], drafts[:j], q[:j], allow_nucleus=False)
         host = G.relay_packet(pk, drafts, j).tolist()
         *packet, exact = host
         m = int(packet[0])
@@ -204,7 +205,7 @@ for j in range(1, K):
     check(f"j={j}: result padded to {K + 1} rows", res[0].shape == (1, K + 1, V) and res[1].shape == (1, K + 1, HID2)
           and res[3][0].shape == (1, K + 1, HID2) and mx.array_equal(res[0][:, K], res[0][:, j]).item()
           and mx.array_equal(res[1][:, :j + 1], 8.0 + mx.arange(j + 1)[None, :, None] * mx.ones((1, 1, HID2))).item())
-    packet = bg._verify_stochastic(sampler, lp_mx, drafts, q, allow_nucleus=False).tolist()
+    packet = compat.verify_caller(bg._verify_stochastic)(sampler, lp_mx, drafts, q, allow_nucleus=False).tolist()
     check(f"j={j}: verify wrapper keeps the K-draft layout, m <= j", len(packet) == 2 * K + 3 and packet[0] <= j
           and packet[1:K + 1] == [int(t) for t in np.array(drafts)])
     miss = G.STATS["miss"]

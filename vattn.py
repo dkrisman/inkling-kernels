@@ -234,6 +234,7 @@ _PREP = """
 
 
 _VFA = __import__("vfa") if os.environ.get("INKLING_VATTN_FA", "0") == "1" else None
+LONG_MIN = int(os.environ.get("INKLING_VATTN_LONG_MIN", "0") or 0)
 
 
 def verify_attention_sdpa(q, k, v, rel, sink, scale, window):
@@ -295,12 +296,36 @@ def install_text_model(text_model) -> int:
     # oMLX 0.8.4 and 0.8.5 send full-attention visits with >= 32K keys to its own long-decode attention before
     # banded_sink_attention; on row-exact verify rows ours is faster (64K context: 3-row block
     # 14.28 -> see NOTES), so those rows skip it and reach the patched banded_sink_attention.
+    # INKLING_VATTN_Q8_DENSE=S (experiment): with oMLX's 8-bit KV cache (affine8) its attend() runs decode-sized
+    # queries in its own kernel over the codes. On a short history that is slower than the SDPA above (
+    # -11% decode with the packed cache), so row-exact verify rows over at most S keys decline it: attend() then
+    # dequantizes K and V (S keys, cheap) and reaches the patched banded_sink_attention, in the cache's rotated space.
+    q8_max = int(os.environ.get("INKLING_VATTN_Q8_DENSE", "0") or 0)
+    if q8_max > 0 and hasattr(KN, "q8_decode_ok") and "q8ok" not in _ORIG:
+        orig_q8 = _ORIG["q8ok"] = KN.q8_decode_ok
+
+        def q8_decode_ok(q, kv):
+            # the history by the cache's size(): its physical end, for a single cache and for a batch one. Not
+            # ``offset`` (a batch cache's is per row and relative: a lane's 110k keys read as 0 and were
+            # dequantized every cycle, +20 GB with three such requests) and not the packed state's capacity
+            # (newly appended keys wait outside it: an 11k history read as short on its first cycles)
+            if is_row_exact_armed() and q.shape[0] == 1 and 2 <= q.shape[2] <= 16:
+                try:
+                    if int(kv.size()) <= q8_max:
+                        return False
+                except Exception:
+                    pass
+            return orig_q8(q, kv)
+
+        KN.q8_decode_ok = q8_decode_ok
     from omlx.patches.inkling2 import model as M
     if hasattr(M.Inkling2Attention, "_long_attention") and "long" not in _ORIG:
         orig_long = _ORIG["long"] = M.Inkling2Attention._long_attention
 
         def _long_attention(self, q, k, v, rel, sink, left_padding):
-            if is_row_exact_armed() and eligible(q, k, rel, left_padding):
+            # INKLING_VATTN_LONG_MIN=S (default 0 = off): from S keys the rows go to oMLX's long path after
+            # all. Per visit it is faster than the masked SDPA from ~130k keys (850k keys: 4.3 ms against 11.7).
+            if is_row_exact_armed() and eligible(q, k, rel, left_padding) and not (0 < LONG_MIN <= k.shape[2]):
                 return None
             return orig_long(self, q, k, v, rel, sink, left_padding)
 

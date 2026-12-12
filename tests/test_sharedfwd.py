@@ -86,7 +86,8 @@ for rnd in range(ROUNDS):
                 bad += 1
                 diffs.append(name)
                 if first_bad is None:
-                    first_bad = (rnd, b, name, float(mx.abs(x.astype(mx.float32) - y.astype(mx.float32)).max().item()))
+                    xf, yf = x.astype(mx.float32), y.astype(mx.float32)     # screened logits are -inf on both sides
+                    first_bad = (rnd, b, name, float(mx.where(mx.isfinite(xf) & mx.isfinite(yf), mx.abs(xf - yf), 0.0).max().item()))
         if diffs and os.environ.get("TEST_TAPS") == "all" and first_bad and first_bad[0] == rnd:
             print(f"round {rnd} request {b}: differing {diffs[:6]}")
     for b in range(B):

@@ -6,7 +6,8 @@ Licensed under the Apache License, Version 2.0 (LICENSE).
 This project patches oMLX (https://github.com/jundot/omlx, Apache License 2.0, Copyright the omlx
 contributors) at runtime. Several kernels reproduce the arithmetic of oMLX's stock Inkling 2 kernels
 statement by statement, and the patched functions are oMLX's. vfa.py (an experiment, off by default)
-adapts oMLX's attention kernel source.
+adapts oMLX's attention kernel source, and kvattn.py (the packed KV cache, off by default) adapts
+oMLX's 8-bit decode kernel and its fold kernel.
 
 It runs on MLX and mlx-lm (https://github.com/ml-explore, MIT License, Copyright Apple Inc.).
 

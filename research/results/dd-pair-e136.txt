@@ -1,0 +1,159 @@
+# INKLING_MOE_DD_PAIR=1 (new, default off): the dedup expert kernels add each word's eight products in the fast decode's pair order. 11 Dec 2026.
+# Bit-identity against the kernels of narrower blocks, its cost per block, and dedup against no dedup by block width.
+
+## bit-identity (tools/dd_stage_diff.py, tests/test_dd.py, tests/test_sharedfwd.py; production's switches from tools/live_env.sh unless noted)
+### dd_stage_diff, production's switches + INKLING_MOE_DD_PAIR=1, 200 blocks of 8
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+9600 expert calls in 200 blocks of 8 rows; dedup path taken in 9600; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 0 calls; K2 differs on the same K1 output in 0 calls (out 0, conv window 0); whole call differs in 0
+  calls that differ, by (layer, stage, weight format, plain scales): none
+### same, 100 blocks of 16
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+4800 expert calls in 100 blocks of 16 rows; dedup path taken in 4800; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 0 calls; K2 differs on the same K1 output in 0 calls (out 0, conv window 0); whole call differs in 0
+  calls that differ, by (layer, stage, weight format, plain scales): none
+### same, 100 blocks of 5
+switches {'INKLING_MOE_FAST': '1', 'INKLING_MOE_DD_FAST': '1', 'INKLING_LAYER0_FUSE': '1', 'INKLING_MOE_K1N': '1', 'INKLING_MOE_K1G': '2', 'INKLING_MOE_DD': 'x'}
+4800 expert calls in 100 blocks of 5 rows; dedup path taken in 4800; modes seen [('affine', 'affine'), ('nvfp4', 'nvfp4')]; plain scales [False, True]
+K1 differs (live K1 vs moe_dd.k1) in 0 calls; K2 differs on the same K1 output in 0 calls (out 0, conv window 0); whole call differs in 0
+  calls that differ, by (layer, stage, weight format, plain scales): none
+### test_dd, production's switches + PAIR (mode all)
+unit: bit-identical | mode affine affine
+160 verify rows (8-row blocks, dd calls 960): non-identical logits 0
+PASS
+rc=0
+### test_dd, production's switches + PAIR, TEST_DD=x
+unit: bit-identical | mode affine affine
+160 verify rows (8-row blocks, dd calls 960): non-identical logits 0
+PASS
+### test_dd, PAIR + FAST off (the switch must do nothing)
+unit: bit-identical | mode affine affine
+160 verify rows (8-row blocks, dd calls 960): non-identical logits 0
+PASS
+### test_dd, production's switches, PAIR off (the known difference)
+unit: bit-identical | mode affine affine
+160 verify rows (8-row blocks, dd calls 960): non-identical logits 411354
+FAIL
+### test_sharedfwd, production's switches + PAIR, no extra settings
+4 requests x 3 rows, 12 rounds at 1024-1135 context: 288 of 288 arrays bit-identical to each request's own verify; decode steps after: 16 of 16
+shared forward visits: {'forwards': 12, 'sliding': 440, 'full': 96, 'per_request': 40, 'post_per_request': 0}
+PASS
+### test_sharedfwd, production's switches, PAIR off, no extra settings
+4 requests x 3 rows, 12 rounds at 1024-1135 context: 285 of 288 arrays bit-identical to each request's own verify; decode steps after: 12 of 16
+shared forward visits: {'forwards': 12, 'sliding': 440, 'full': 96, 'per_request': 40, 'post_per_request': 0}
+first difference: round 11, request 3, logits, max |diff| 0.095
+FAIL
+
+## cost: ms per N-row verify block in the model (tools/inmodel_ab.sh, decode_bench.py --rows N --text, 300 steps, median), 4 rounds, interleaved
+##   live = production's switches; pair = plus INKLING_MOE_DD_PAIR=1
+### rows 8; load 1.27 1.30 1.30
+r1 live:  20.21 ms/block (sync, median)
+r1 pair:  20.42 ms/block (sync, median)
+r2 live:  20.19 ms/block (sync, median)
+r2 pair:  20.41 ms/block (sync, median)
+r3 live:  20.21 ms/block (sync, median)
+r3 pair:  20.45 ms/block (sync, median)
+r4 live:  20.22 ms/block (sync, median)
+r4 pair:  20.44 ms/block (sync, median)
+### rows 16; load 1.98 1.51 1.38
+r1 live:  36.48 ms/block (sync, median)
+r1 pair:  37.12 ms/block (sync, median)
+r2 live:  36.48 ms/block (sync, median)
+r2 pair:  37.12 ms/block (sync, median)
+r3 live:  36.55 ms/block (sync, median)
+r3 pair:  37.17 ms/block (sync, median)
+r4 live:  36.57 ms/block (sync, median)
+r4 pair:  37.19 ms/block (sync, median)
+### rows 5; load 1.75 1.58 1.42
+r1 live:  15.55 ms/block (sync, median)
+r1 pair:  15.70 ms/block (sync, median)
+r2 live:  15.58 ms/block (sync, median)
+r2 pair:  15.73 ms/block (sync, median)
+r3 live:  15.58 ms/block (sync, median)
+r3 pair:  15.71 ms/block (sync, median)
+r4 live:  15.58 ms/block (sync, median)
+r4 pair:  15.68 ms/block (sync, median)
+
+## with no dedup at all as a third arm (nodd = INKLING_MOE_DD=0), 2 rounds
+### rows 8; load 2.13 1.96 1.60
+r1 live:  20.27 ms/block (sync, median)
+r1 pair:  20.48 ms/block (sync, median)
+r1 nodd:  20.02 ms/block (sync, median)
+r2 live:  20.28 ms/block (sync, median)
+r2 pair:  20.51 ms/block (sync, median)
+r2 nodd:  20.03 ms/block (sync, median)
+### rows 16; load 2.54 2.09 1.67
+r1 live:  36.58 ms/block (sync, median)
+r1 pair:  37.16 ms/block (sync, median)
+r1 nodd:  37.62 ms/block (sync, median)
+r2 live:  36.58 ms/block (sync, median)
+r2 pair:  37.20 ms/block (sync, median)
+r2 nodd:  37.63 ms/block (sync, median)
+### rows 5; load 2.76 2.29 1.78
+r1 live:  15.57 ms/block (sync, median)
+r1 pair:  15.72 ms/block (sync, median)
+r1 nodd:  15.09 ms/block (sync, median)
+r2 live:  15.55 ms/block (sync, median)
+r2 pair:  15.69 ms/block (sync, median)
+r2 nodd:  15.09 ms/block (sync, median)
+
+## dedup against no dedup at 6, 7, 9, 10, 12 rows, 2 rounds (the load rose above 3.5 during rows 10 and 12: repeated below)
+### rows 6; load 2.19 2.26 1.81
+r1 live:  17.29 ms/block (sync, median)
+r1 nodd:  16.95 ms/block (sync, median)
+r2 live:  17.28 ms/block (sync, median)
+r2 nodd:  16.96 ms/block (sync, median)
+### rows 7; load 1.82 2.15 1.79
+r1 live:  18.73 ms/block (sync, median)
+r1 nodd:  18.33 ms/block (sync, median)
+r2 live:  18.74 ms/block (sync, median)
+r2 nodd:  18.30 ms/block (sync, median)
+### rows 9; load 2.89 2.40 1.89
+r1 live:  22.83 ms/block (sync, median)
+r1 nodd:  22.37 ms/block (sync, median)
+r2 live:  22.86 ms/block (sync, median)
+r2 nodd:  22.38 ms/block (sync, median)
+### rows 10; load 4.38 2.81 2.06
+r1 live:  24.96 ms/block (sync, median)
+r1 nodd:  24.72 ms/block (sync, median)
+r2 live:  24.94 ms/block (sync, median)
+r2 nodd:  24.76 ms/block (sync, median)
+### rows 12; load 4.13 2.98 2.16
+r1 live:  29.76 ms/block (sync, median)
+r1 nodd:  29.77 ms/block (sync, median)
+r2 live:  29.74 ms/block (sync, median)
+r2 nodd:  29.80 ms/block (sync, median)
+
+## rows 10 and 12 again on a quiet machine; 8 rows with the live K1 in front of the dedup K2 (k1live = INKLING_MOE_DD_K1=0)
+### rows 10; load 2.89 2.81 2.17
+r1 live:  24.92 ms/block (sync, median)
+r1 nodd:  24.76 ms/block (sync, median)
+r2 live:  24.92 ms/block (sync, median)
+r2 nodd:  24.74 ms/block (sync, median)
+### rows 12; load 2.20 2.65 2.13
+r1 live:  29.73 ms/block (sync, median)
+r1 nodd:  29.79 ms/block (sync, median)
+r2 live:  29.74 ms/block (sync, median)
+r2 nodd:  29.81 ms/block (sync, median)
+### rows 8, live K1 in front of the dedup K2; load 2.78 2.79 2.22
+r1 live:  20.26 ms/block (sync, median)
+r1 k1live:  20.11 ms/block (sync, median)
+r1 nodd:  20.05 ms/block (sync, median)
+r2 live:  20.28 ms/block (sync, median)
+r2 k1live:  20.11 ms/block (sync, median)
+r2 nodd:  20.04 ms/block (sync, median)
+
+## all tests with INKLING_MOE_DD_PAIR=1 exported (tests/run_all.sh, 15m42s): 60 passed, 2 failed, 3 skipped or tools (0.8.6rc1)
+skip 0s test_batchattn | SKIP: this oMLX's decode kernel is not 0.8.4's; batchkern leaves batchattn off here (oMLX 0.8.5 on has its own shared-tile verify kernel, E95)
+tool  -   test_env | needs arguments (see its docstring)
+rc=1 1s test_kvpack | 30/35 checks pass
+rc=1 5s test_rollfast | AttributeError: 'PackedBatch' object has no attribute '_idx'
+tool  -   test_toggle | needs arguments (see its docstring)
+##### 60 passed, 2 failed, 3 skipped or tools (0.8.6rc1)
+## the two failures do not involve the switch: both tests under variations of the batch and packing settings, switch off
+##   [live_env as is]                rc=1 test_kvpack 30/35 (the five checks of the outlier rule); rc=1 test_rollfast AttributeError: 'PackedBatch' object has no attribute '_idx'
+##   [INKLING_KV_SPLIT=4096]         rc=0 test_kvpack 35/35; rc=0 test_rollfast (344 cache arrays bit-identical; memo not installed on 0.8.6rc1, printed FAIL with rc 0)
+##   [INKLING_KV_PACK_MIN=16384]     as live_env
+## after the runner's fix (both get INKLING_KV_SPLIT=4096; test_rollfast reports SKIP when the memo is not installed), ONLY=four tests, switch off:
+##   rc=0 test_dd PASS; rc=0 test_kvpack 35/35 checks pass; skip test_rollfast; rc=0 test_sharedfwd PASS
+## all tests once more with production's switches (switch off) after the runner's fix, 15m44s: 61 passed, 0 failed, 4 skipped or tools (0.8.6rc1)

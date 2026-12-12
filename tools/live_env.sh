@@ -3,14 +3,21 @@
 # Keep in step with the launcher. Kernel list for --kernels / INKLING_KERNELS: $LIVE_KERNELS.
 # INKLING_GATE, INKLING_DRAFT*, INKLING_COPY_K, INKLING_DSPARK_WEIGHTS and INKLING_DRAFT_SHORTLIST
 # only matter in a server (the MTP cycle); the standalone benches ignore them.
-# oMLX install production runs (0.8.5 since 5 Dec; 0.8.4 before); side.sh starts OMLX_BIN, Python tools use OMLX_PY.
+# oMLX install production runs (0.8.6rc1 since 10 Dec; 0.8.5 before; 0.8.4); side.sh starts OMLX_BIN, Python tools use OMLX_PY.
 # Elsewhere: OMLX_BIN=/path/to/venv/bin/omlx before sourcing (OMLX_PY defaults to the python beside it).
 _ik_repo=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)
-[ -z "${OMLX_BIN:-}" ] && [ -x "$HOME/.local/share/omlx-0.8.5/bin/omlx" ] && OMLX_BIN=$HOME/.local/share/omlx-0.8.5/bin/omlx
+[ -z "${OMLX_BIN:-}" ] && [ -x "$HOME/.local/share/omlx-0.8.6rc1/bin/omlx" ] && OMLX_BIN=$HOME/.local/share/omlx-0.8.6rc1/bin/omlx
 export OMLX_BIN=${OMLX_BIN:-$(command -v omlx)}
 export OMLX_PY=${OMLX_PY:-$(dirname "$OMLX_BIN")/python}
-export LIVE_KERNELS=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap
-export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=4000
+export LIVE_KERNELS=loopmix,moe,preproj,vattn,attnres,postmix,fullproj,attnfuse,overlap,kvpack
+export INKLING_KV_FORMAT=fit4      # production since 9 Dec, owner's decision: kvpack does nothing without it; unset it for the setup before
+export INKLING_KV_SPLIT=all        # production since 10 Dec, owner's word; 4096: every batch holds its rows apart
+export INKLING_KV_SHORT=exact      # production since 9 Dec, owner's word: a request under PACK_MIN tokens never reads packed blocks
+export INKLING_STORE_TAIL=1        # production since 9 Dec, owner's word: a stored conversation ends at the prompt, not inside the reply
+export INKLING_SNAP_EVERY=8        # production since 10 Dec, owner's word: the prompt cache keeps a sliding-window snapshot at the end, the 4 boundaries before it and every 8th further back
+export INKLING_KV_CHUNK=auto       # production since 10 Dec, owner's word: packed decode with fewer keys per partial at shorter contexts and a tree fold
+export INKLING_KV_PACK_MIN=8192    # production since 11 Dec, owner's word: packed from 8,192 tokens (16,384; before: 32,768)
+export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600   # 600 (4000 before: same decode, slower long prefill, 8-12 GB more peak)
 export INKLING_OVERLAP_EARLY=1,2
 export INKLING_ATTNFUSE_ATTN=omlx INKLING_VATTN_ATTN=omlx
 export INKLING_MOE_FAST=1 INKLING_MOE_DD_FAST=1 INKLING_MOE_DD=x
@@ -27,3 +34,5 @@ _ik_w=${INKLING_WEIGHTS:-$HOME/models-intuit}
 # One checkpoint for every prompt (the retrained drafter; before: Intuit's, with the retrained trunk routed for 1,024+ token prompts).
 [ -f "$_ik_w/Inkling-2-Mini-dspark-long-algr/long_trunk.safetensors" ] && export INKLING_DSPARK_WEIGHTS="Inkling-2-Mini=$_ik_w/Inkling-2-Mini-dspark-long-algr/long_trunk.safetensors"
 export INKLING_DRAFT_SHORTLIST="$_ik_repo/data/draft-shortlist-32768.npy"
+# The author's machine only (not in the public repository): the model and drafter it serves.
+[ -f "$_ik_repo/tools/lab_env.sh" ] && . "$_ik_repo/tools/lab_env.sh"

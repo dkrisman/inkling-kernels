@@ -188,6 +188,7 @@ def line(name, rows):
 
 
 def main():
+    global MODEL
     ap = argparse.ArgumentParser()
     ap.add_argument("label")
     ap.add_argument("--log", required=True, help="the side server's log file (its MTP finish lines are read)")
@@ -200,8 +201,10 @@ def main():
     ap.add_argument("--split", default="heldout")
     ap.add_argument("--prompts", default=f"{DATA}/prompts-final.json,{DATA}/prompts-code.json")
     ap.add_argument("--out", default="")
+    ap.add_argument("--model", default=MODEL, help="model id on the side server (another Inkling 2 Mini build)")
     a = ap.parse_args()
     assert ":8000" not in a.url, "production is never driven by research tools"
+    MODEL = a.model
     cats = load_prompts(a.prompts.split(","), a.split, set(a.cats.split(",")) - {""}, a.limit, a.min_req)
     names = [c for c in ORDER if c in cats] + sorted(set(cats) - set(ORDER))
     allrows, t00 = [], time.time()
