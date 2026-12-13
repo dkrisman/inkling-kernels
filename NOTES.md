@@ -4664,6 +4664,245 @@ setting: that is `INKLING_KV_SHORT=exact`, not the thinning.** (12 Dec, 14:50-15
 
 
 
+**E146: a request under 8,192 tokens that branches from a stored long conversation prefills its whole prompt
+only the first time. The next request under the same point restores from the cache (first token after 0.1-0.5 s
+instead of 0.7-1.4 s), and the long conversation itself still restores whole. Nothing was changed: E144's remark
+that such a branch "restores nothing" holds for the first request per prefix, not for every one.** (12 Dec,
+21:47-22:07; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, this repository's switches as
+production runs them, no ffmpeg, load 1.7-2.7.) Raw: `research/results/short-branch-e146.txt`.
+
+- **Why the first one pays.** A long prompt that is prefilled cold is packed from its first block
+  (`INKLING_KV_PACK_MIN=8192`), and a request under 8,192 tokens never reads packed blocks
+  (`INKLING_KV_SHORT=exact`, E119), so its prefix match stops at token 0. When it stores, its exact blocks replace
+  the packed ones of the same tokens, and its own snapshots are written. From then on the prefix is exact on disk.
+- **Measured** (`turns.py --branches --recut`: a first message of 18-23k tokens, a second turn to 30-37k, then
+  the first message cut, the same cut with another question, a cut three quarters as far):
+
+  | Cut prompt | First request | Same cut, another question | Shorter cut (prompt) |
+  |---|---|---|---|
+  | 3,362 tokens | 0 cached, 0.7 s | 3,346 cached, 0.1 s | 2,048 cached of 2,644, 0.3 s |
+  | 4,963 tokens | 0 cached, 0.9-1.0 s | 4,946 cached, 0.2 s | 2,048 cached of 3,733, 0.4 s |
+  | 7,984 tokens | 0 cached, 1.4 s | 7,966 cached, 0.2 s | 4,096 cached of 6,072, 0.5 s |
+
+  Two runs of the second and third row, one of the first; 0 errors. After the cuts the conversation's last turn
+  (29,918 and 29,962 tokens) restores all but one token, first token after 0.2 s, as before them: its first
+  blocks are now exact rows, the rest packed, and the restore encodes the exact ones once (E119).
+- **What it would take to spare the first request too, and why it is not built.** The exact rows of a cold long
+  prompt's first three blocks would have to be kept at the store (they exist until the cache is packed at row
+  8,192) together with the snapshots at those boundaries, which the thinning drops. By the sizes on disk that is
+  about 0.12 GB of rows and 0.17 GB per snapshot kept (one to three), for every long conversation that starts
+  with a long prompt, to save at most 1.4 s once per branch point. Estimated from E119's and E122's figures, not
+  measured.
+- **Tool.** `research/kvcore/turns.py --recut` adds the three probes above to `--branches`.
+
+
+**E148: `packfill.py` (`INKLING_PACK_PREFILL=1`, default off): the prefill chunks of requests that wait together
+share one forward on the oMLX release, and every request's cache comes out bit-identical to its chunk run alone.
+Four uncached 500-token prompts started together: the slowest first token 0.82 s against 0.94 s; eight: 1.47 s
+against 1.69 s (mean 1.19 against 1.24); four of 200 tokens: mean 0.49 s against 0.56 s. Prompts of 1,000 tokens
+and more, single requests and decode read as without the switch.** (12-13 Dec, 22:40-01:10; oMLX 0.8.6rc1,
+`mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, no ffmpeg, load 1.2-2.4 from the runs themselves.) Raw:
+`research/results/packfill-e148.txt`.
+
+- **Where a short prompt's time goes.** One forward of 470 tokens takes 95-103 ms; four of 3,500 one after the
+  other 1.79-1.81 s. That is about 0.116 ms per token and about 40 ms per forward whatever it holds. More than
+  half of the fixed part is the routed experts: at these sizes `Inkling2Experts.routes` sorts the routes by
+  expert and reads every expert's weights once per layer visit (48 visits), for 64 tokens as for 2,000.
+- **What is shared and what is not.** oMLX has a packed prefill for other model families
+  (`omlx/prefill/packed.py`: token-wise layers see one sequence of all requests' chunks, stateful steps run per
+  request); Inkling 2 is not registered in the release. `packfill.py` adds it without copying oMLX's layer code:
+  a packed forward calls oMLX's own `Inkling2Layer.__call__` once per visit over the packed sequence, with
+  stand-ins for the requests' caches, and for the length of that forward the steps that carry a request's state
+  or pick their kernel by the row count are switched to run per request with exactly the arguments a chunk gets
+  alone: `Inkling2Attention.project` (projections, convolutions, clips), `attend`, `output`, `log_tau`,
+  `Inkling2MoE.route`, `kernels.moe_short_conv`, `kernels.short_conv` and the loop messages' `_row_matmul`. The
+  only code that mirrors oMLX is the visit loop of `Inkling2TextModel.__call__` (about 20 lines, as `overlap.py`
+  already has it). Shared by all requests: the embedding, the residual mixes, the norms, the loop-message
+  kernels, the readout, and the expert pass for the requests whose routes alone already take the sorted gather.
+- **Which steps pay.** Measured while building it, four requests of about 490 tokens, one after the other
+  against packed, one process (console output, no raw file kept): every step above per request and no expert
+  sharing 383 -> 389 ms (nothing gained: the fixed cost is not in the launches); the attention projections
+  shared as well 387 -> 370 ms, but not bit-identical (MLX picks their kernels by shape); the output projection
+  shared: identical only from about 256 tokens per request, no gain; the loop-message matmuls shared: identical,
+  2%; **the expert pass shared: 387 -> 322 ms, identical.** So only the experts are shared.
+- **Exact, and where the limits are.** A per-request step is the chunk's own call, with this repository's
+  kernels where they apply. The shared expert pass is one sorted gather over the requests' routes; a request
+  takes part when its own routes alone would take that kernel: from 64 tokens (four routes per expert on
+  average), and from 129 with this repository's split-K expert block loaded (`expsplit.py` takes blocks up to
+  1,024 routes); below, its experts run per request. `tests/test_packfill.py` prefills requests alone and packed
+  on fresh caches and on top of a first chunk and compares every array of every layer's cache (328 per
+  request) and three captured layers: identical in all seven default cases with the live kernels and the ones
+  the server adds by switch (exppad, expsplit, rowsplit, projfuse), and with oMLX's code alone
+  (656 to 1,312 arrays per step). oMLX's own floor of 64 tokens per packed row holds here too: a row of 40 or 16 tokens
+  is not identical to its chunk alone (other kernels below 64; measured), and the scheduler never packs one.
+- **Standalone** (the test with `--time`, live and server kernels, one process, ms; one after the other ->
+  packed): 
+
+  | Requests' chunks (tokens) | One after the other | Packed | Experts shared by |
+  |---|---|---|---|
+  | 500, 480, 510, 470 | 385 | 320 | 4 of 4 |
+  | 470, 520, 400 | 280 | 236 | 3 of 3 |
+  | 129, 140, 64, 500 | 253 | 195 | 3 of 4 |
+  | 257, 255 (on 512 and 769 already there) | 143 | 116 | 2 of 2 |
+  | 512, 769 | 223 | 215 | 2 of 2 |
+  | 300, 1,100, 64 (on 470, 520, 400) | 292 | 274 | 2 of 3 |
+  | 64, 100 | 90 | 84 | none |
+  | 100, 900 | 191 | 198 | none |
+
+  From an earlier pass with the same forward (console output): eight of about 300 tokens 598 -> 407, three of
+  900, 800 and 700 397 -> 374, two of 1,024 312 -> 326. With oMLX's code alone the expert floor is 64 tokens
+  and the short cases gain too (64 and 100: 99 -> 72; 129, 140, 64 and 500: 256 -> 178). A forward where no
+  two requests share the experts gains nothing, so the scheduler's floor for a packed row is the expert floor.
+- **The scheduler** is oMLX's own packed-prefill scheduler (which requests join, at most four per forward, the
+  retry of every row alone when a packed forward fails). `packfill.activate()` changes five things in it for
+  this model family only:
+  1. The family is registered, and the readiness check passes with a block drafter attached. oMLX keeps such
+     models out because a forward's hidden-state capture is one request's; the packed forward here asks for the
+     drafter's layers once and seeds the drafter per request with that request's slice at its prompt position,
+     as a chunk alone does (`tests/test_packfill_sched.py`).
+  2. A request joins whole or not at all. While decodes wait, oMLX shares one capped chunk between the rows
+     and cuts them on a 64-token grid, and the cap is 512 tokens until the scheduler has timed a single chunk
+     of 256 tokens or more. Cut requests only add forwards here: with the cut, 4 x 500 read 0.74 / 0.99 s (packs
+     of 192+320 tokens), worse than without packing.
+  3. A request with more than 768 tokens left neither leads nor joins a packed forward
+     (`INKLING_PACK_MAX_ROW`): two of 1,024 tokens are 4% slower packed than one after the other.
+  4. Packing is ready only while a request that could share a forward is around (waiting for admission, or in
+     prefill with at most 768 tokens left). With packing ready, oMLX's scheduler paces every prefill
+     differently while decodes wait, long prompts included.
+  5. A prompt of more than 768 tokens with no short request around is marked the way oMLX marks a request it
+     retries alone, and takes the ordinary path at admission.
+  6. (Added after the soak, E149.) The requests that can share a forward lead a step's prefills, and that
+     step's first forward does not wait for the decode time an earlier prefill owes.
+
+  Rules 4 and 5 came from measuring (mean / slowest first token, s; in brackets the hook without the switch in
+  the same pass):
+
+  | Rule set | 1 of 4,000 with 3 of 500 | 4 of 1,000 | 4 of 3,500 | 8 of 3,900 |
+  |---|---|---|---|---|
+  | 1-3 | 0.94 / 1.52 (0.91 / 1.62) | 0.97 / 1.25 (0.90 / 1.28) | 2.27 / 3.26 (2.27 / 3.11) | 4.52 / 8.04 (4.95 / 7.39) |
+  | 1-4 | 0.98 / 1.48 (0.91 / 1.59) | 0.94 / 1.27 (0.93 / 1.27) | 2.43 / 3.00 (2.28 / 3.06) | 5.45 / 6.75 (5.04 / 7.71) |
+  | 1-4, every long prompt marked | 1.14 / 1.42 (0.94 / 1.55) | 0.93 / 1.28 (0.91 / 1.28) | 2.29 / 3.08 (2.31 / 3.12) | 4.92 / 7.64 (5.04 / 7.60) |
+  | 1-5 (as built) | 0.95 / 1.47 (0.98 / 1.60) | 0.90 / 1.28 (0.96 / 1.30) | 2.27 / 3.07 (2.29 / 3.08) | 5.07 / 7.35 (5.09 / 7.75) |
+
+  A long prompt marked while short ones wait prefills whole before them (third row, first column); left on the
+  resumable path, the scheduler lets the short ones go first.
+- **On the server** (`conc_prefill.py`: every prompt its own text, nothing cached; mean / slowest first token,
+  s; 8 rounds for the first three cases, 4 for the others):
+
+  | Uncached prompts started together | hook | hook with the switch |
+  |---|---|---|
+  | 4 of 500 tokens | 0.67 / 0.94 | 0.68 / 0.82 |
+  | 8 of 500 | 1.24 / 1.69 | 1.19 / 1.47 |
+  | 1 of 4,000 with 3 of 500 | 0.98 / 1.60 | 0.95 / 1.47 |
+  | 4 of 200 | 0.56 / 0.65 | 0.49 / 0.60 |
+  | 8 of 200 | 0.98 / 1.26 | 0.90 / 1.09 |
+  | 4 of 1,000 | 0.96 / 1.30 | 0.90 / 1.28 |
+  | 4 of 3,500 | 2.29 / 3.08 | 2.27 / 3.07 |
+  | 8 of 3,900 | 5.09 / 7.75 | 5.07 / 7.35 |
+
+  51 packed forwards in that pass (12 of two requests, 27 of three, 12 of four), 0 errors. The three passes
+  before it (the rule sets above) read the short cases the same: 4 x 500 0.67-0.68 / 0.82-0.83 against
+  0.66-0.68 / 0.94-0.97, 8 x 500 1.19-1.23 / 1.49-1.50 against 1.23-1.25 / 1.64-1.68. The gain at 500 tokens is
+  in the slowest request (the requests of a group finish together, so the first of a group waits for the
+  others and the mean stays); at 200 tokens it is in the mean too.
+- **Everything else is unchanged** (final code, the switch on / off in one pass): single
+  requests code 200 / 208, prose 178 / 178, explain 174 / 182, ~11k context 170 / 169 tok/s (two runs each; the
+  pass before, on the code before rules 4 and 5, read 211 / 207, 176 / 180, 180 / 168, 169 / 169: the
+  differences change sign between passes); 4 / 8 / 16 / 32 requests at once 238 / 427 / 616 / 755 tok/s
+  against 239 / 422 / 624 / 740; twelve 17k-token prompts through four workers 77.7 s with a 29.0 GB peak
+  against 78.3 s and 29.6 GB; a cold 23k-token prompt 4.0 s both ways. 0 errors.
+- **Tests.** `tests/test_packfill.py` (GPU; skipped on an oMLX that packs this model itself),
+  `tests/test_packfill_sched.py` (CPU, 19 checks on stand-ins for the scheduler's methods: readiness with a
+  drafter, the marks at admission, whole-request planning, the drafter's seeds per request, other families
+  untouched). `tests/run_all.sh` on 0.8.6rc1: 66 passed, 0 failed, 5 skipped or tools.
+- **Limits, and what is not done.**
+  - A chunk under 64 tokens never joins (oMLX's floor, and under 129 a request's experts are not shared with
+    the split-K kernel loaded). The commonest chat request, a short new message after a cached conversation,
+    is under that; this is for requests that arrive together with a few hundred uncached tokens each.
+  - Requests share a forward only if they wait at the same scheduler step, four at most (oMLX's limit).
+  - The attention projections stay per request. Sharing them is worth about another 5% standalone but needs
+    MLX's kernel choice by shape pinned down per projection; not done.
+  - A request whose context is already packed (`kvpack`, from 8,192 tokens) and whose uncached rest is short
+    can join; its attention runs per request on its own cache. `tests/test_packfill.py` has that
+    case (a 9,000-token context packed as fit4, then 400 tokens together with another request's 350, and two
+    contexts of 8,500 and 8,300 with 500 and 300 on top in a separate run): identical. No server run of it.
+  - Where oMLX packs this model itself (`Inkling2Layer._packed_call`, or the family in oMLX's registry) the
+    module does nothing and says so in the log.
+  - Not in production: one launcher line (`export INKLING_PACK_PREFILL=1`) and a restart, on the owner's word.
+    The soak that followed (E149) says not to: under a mixed load with long conversations the switch costs
+    more than it gives.
+
+
+**E149: soak with packed prefill on (E148): 2,042 requests in 52 minutes, two restarts and a capped cache, none
+failed, no error in the server logs, every turn reusing its whole previous prompt, 134 packed forwards. But under
+that load the switch does not pay: against the same soak without it, the requests it is for got their first token
+later (median 1.90 s against 1.66 s, the worst 27 s against 6 s). After a change that lets them lead a step's
+prefills the long waits are gone and the mean is level (2.10 s against 2.05 s), the median still 0.3 s later, and
+long conversations' turns start 0.4 s later. On a quiet server the gain of E148 stands. Left off.** (13 Dec,
+01:33-04:00; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, this repository's switches as
+production runs them, no ffmpeg, load 1.5-2.6 from the runs themselves.) Raw:
+`research/results/packfill-soak-e149.txt`; data `~/src/inkling-research/packfill-soak-2026-12-13/`.
+
+- **The load.** E123's soak (`research/kvcore/soak.sh`: four conversations growing to 76k-255k tokens and
+  starting over, three threads of short requests, probes, the server restarted between three phases, the last
+  with the cache capped at 60%) has no request packed prefill could take: its short requests are under 64
+  uncached tokens and its turns add 2,000 tokens and more. `soak.py --bursts 20` (`BURSTS=20` for `soak.sh`)
+  adds what it is for: every 20 s two to six requests started together, each with 150 to 700 tokens of text
+  nothing has seen (every other burst behind the cached system prompt) and a planted code to name.
+- **Stable.** With the switch on (the code of E148): 819 + 612 + 611 requests, 0 failed; server logs 0 errors
+  in all three phases; 134 packed forwards (49 of two requests, 32 of three, 53 of four); every turn that had a
+  previous prompt took all of it from the cache (1 token short), after probes, after both restarts and at the
+  cap; the bursts named 456 of 457 codes and the conversations 334 of 346 (all 13 others ran into the reply
+  limit while still quoting, none named a wrong code); the server alone between the phases 222-227 tok/s
+  throughout; footprint at most 43.9 GB, cache folder at most 103 GB. The control without the switch: 2,015
+  requests, 0 failed, 0 errors, 796 of 799 codes, 216-227 tok/s, 41.5 GB, 102 GB.
+- **Slower for the requests it is for** (first token, s; the whole run):
+
+  | | Without the switch | With it (E148's code) |
+  |---|---|---|
+  | Burst requests: median / mean / 90th percentile / worst | 1.66 / 1.88 / 2.89 / 6.3 | 1.90 / 2.88 / 4.09 / 27.4 |
+  | Slowest of a burst: median / mean | 1.96 / 2.20 | 2.05 / 2.98 |
+  | Conversation turns: median / mean | 2.42 / 3.37 | 2.58 / 3.39 |
+  | Short requests: median / mean | 0.70 / 1.12 | 0.67 / 1.05 |
+
+- **Why.** Without the switch a short prompt is prefilled when it is admitted, at once: before the next chunk
+  of a long prompt that is in prefill, and without waiting for the decode time that prefill owes
+  (`_prefill_gate_open`). A request that may share a forward has to take oMLX's resumable path, and there the
+  scheduler advances prefills in arrival order, one forward per step, behind that debt. A burst that arrived
+  while a conversation started over (a cold prompt of 108k tokens) waited for all of its chunks: 27 s. On a
+  quiet server none of this shows, which is why E148's runs did not find it.
+- **Rule 6** (`packfill.py`, `advance` and `gate`): the requests that can share a forward lead the step's
+  prefills, and that step's first forward does not wait for the decode debt, as a short prompt at admission
+  does not. Phase 1 of the soak again (20 minutes, the same load; first token, s):
+
+  | Phase 1 | Without the switch | E148's code | With rule 6 |
+  |---|---|---|---|
+  | Burst requests: median / mean / 90th percentile / worst | 1.68 / 2.05 / 4.00 / 6.3 | 2.00 / 3.29 / 4.22 / 27.2 | 1.95 / 2.10 / 2.96 / 5.5 |
+  | Slowest of a burst: median / mean | 1.89 / 2.39 | 2.15 / 3.20 | 2.01 / 2.28 |
+  | Conversation turns: median / mean / 90th percentile | 2.23 / 3.43 / 5.28 | 2.59 / 3.54 / 5.62 | 2.65 / 3.68 / 5.99 |
+  | Short requests: median | 0.72 | 0.74 | 0.69 |
+  | Packed forwards | | 57 | 55 |
+
+  805 requests, 0 failed, 0 errors, 330 of 330 codes. The long waits are gone and the tail is better than
+  without the switch; the typical burst request is still 0.3 s later, and the conversations' turns 0.4 s later
+  at the median (a long prompt with a short request around stays on the resumable path, rule 5's exception,
+  and short requests are around most of the time in this load). One run per column, each with its own timing
+  of bursts against turns: differences of a tenth of a second are not resolved.
+- **A quiet server, rule 6 included** (`conc_prefill.py` as in E148; mean / slowest, s; the hook without the
+  switch in brackets): 4 of 500 tokens 0.67 / 0.82 (0.69 / 0.98), 8 of 500 1.19 / 1.46 (1.24 / 1.68), 1 of
+  4,000 with 3 of 500 0.99 / 1.48 (0.92 / 1.63), 4 of 200 0.48 / 0.58 (0.55 / 0.64), 8 of 200 0.89 / 1.07
+  (0.98 / 1.24), 4 of 1,000 0.93 / 1.28 (0.92 / 1.27), 4 of 3,500 2.26 / 3.07 (2.26 / 3.05), 8 of 3,900 4.88 /
+  7.66 (5.06 / 7.63). As E148. `tests/test_packfill.py` passes as before; `tests/test_packfill_sched.py` has
+  24 checks with the order and the gate.
+- **What it means.** The switch helps a burst of short uncached prompts on a server that is doing little else
+  (the slowest of a burst 13% sooner) and costs a few tenths of a second per request when long conversations
+  are being prefilled at the same time. Which of the two a server sees decides it; production serves long
+  conversations, so the switch stays off there. The scheduler path it uses is oMLX's own packed-prefill path,
+  so an oMLX that packs this model itself may show the same under such a load: not measured.
+- **Not done.** No second run per arm. The remaining 0.3 s at the median is not traced further (candidates:
+  the forward a group waits for is longer than a single request's own; a second forward for a burst of more
+  than four). No soak of the quiet-server case alone, which the short runs of E148 cover.
+
 ## Next candidates
 
 State on 5 Dec 2026 (after E88). Production check (prefill included): 1 request ~200 tok/s, 6 ~320, 8 ~400, 16

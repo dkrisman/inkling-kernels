@@ -57,6 +57,9 @@ def main():
     ap.add_argument("--branches", action="store_true", help="after the conversation, three prompts that leave it at an older point: "
                     "the last user message edited, a new message after the middle turn, the first message cut at 60%%")
     ap.add_argument("--cut", type=float, default=0.6, help="where --branches cuts the first message (a fraction of it)")
+    ap.add_argument("--recut", action="store_true", help="with --branches: after the cut, the same cut with another question and "
+                    "the first message cut three quarters as far (does a second request under the same old point restore?), then the "
+                    "conversation's last turn once more (its first blocks may have been rewritten by the cuts)")
     ap.add_argument("--start", type=int, default=1500000, help="where in the corpus the conversation's text starts (another start: "
                     "another conversation, nothing shared with an earlier run on the same server)")
     a = ap.parse_args()
@@ -108,6 +111,13 @@ def main():
         probes = [("the last message edited", messages[:-2] + [new]), (f"a new message after turn {mid // 2}", messages[:mid] + [new]),
                   (f"the first message cut at {a.cut:.0%}", [{"role": "user", "content": first[:int(len(first) * a.cut)] + "\n\nStop here. In one sentence: "
                                                      "what was the last function above?"}])]
+        if a.recut:
+            n = int(len(first) * a.cut)
+            probes += [("the same cut, another question", [{"role": "user", "content": first[:n] + "\n\nStop here. In one sentence: "
+                                                            "which language is the code above?"}]),
+                       (f"the first message cut at {a.cut * 0.75:.0%}", [{"role": "user", "content": first[:int(n * 0.75)] + "\n\nStop here. "
+                                                                          "In one sentence: what was the last function above?"}]),
+                       ("the last turn once more, after the cuts", messages[:-1])]
         for name, msgs in probes:
             try:
                 t0 = time.time()

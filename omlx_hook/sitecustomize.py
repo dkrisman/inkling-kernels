@@ -20,6 +20,19 @@ if os.environ.get("INKLING_KERNELS"):
 
         print(f"[inkling-kernels] hook disabled: {exc!r}", file=sys.stderr)
 
+if os.environ.get("INKLING_PACK_PREFILL", "") not in ("", "0"):   # waiting requests' prefill chunks in one forward (packfill.py); before prefillbuf, whose per-visit evaluation then covers a packed forward
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import packfill
+
+        packfill.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] packed prefill disabled: {exc!r}", file=sys.stderr)
+
 if os.environ.get("INKLING_PREFILL_BUF_MB"):   # prefill under MLX's own command-buffer cap (prefillbuf.py); innermost: before the kernels' first forward
     try:
         import sys

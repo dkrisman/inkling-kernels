@@ -48,7 +48,7 @@ takes 11.1 ms (stock: 14.3 ms), drafting the next block takes 2.5 ms, and each c
 batched steps at 8, 16, or 32 requests, the costs are 39, 49, and 67 ms, respectively. At 32 requests, the [32, 3] verify
 forward takes 52.5 ms, acceptance takes 3.5 ms, drafting the next blocks takes 9.0 ms, and the per-request cycle
 code, rollback, and adoption take 2.0 ms. Each request commits about 2.06 tokens per step. `NOTES.md` contains the full
-record, with 120 numbered entries for every A/B test, including unsuccessful attempts.
+record, with 123 numbered entries for every A/B test, including unsuccessful attempts.
 
 ## Fidelity
 
@@ -227,6 +227,7 @@ ends in NOTES seemed promising in isolation but didn't hold up.
 | Packed KV cache (optional) | `kvcore.py`, `kvcore_ref.py`, `kvattn.py`, `kvprefill.py`, `kvpack.py`, `kvdisk.py` | Full-attention keys and values of long requests as 4-bit records with an exact 1,024-row tail, read in place in decode, verify and prefill; packed prompt-cache blocks |
 | Prompt cache (optional) | `storetail.py`, `snapthin.py` | A stored conversation that ends at the prompt; fewer sliding-window snapshots on disk |
 | Prefill (optional) | `prefillbuf.py` | `INKLING_PREFILL_BUF_MB=50`: a prompt's prefill evaluated visit by visit under MLX's own command-buffer cap, so the raised caps apply to decoding only |
+| Prefill (optional) | `packfill.py` | `INKLING_PACK_PREFILL=1`: requests that wait together with 64 to 768 uncached tokens each share one prefill forward (oMLX's packed prefill, which the release does not have for this model); each request's cache is bit-identical to its own prefill. For bursts on an otherwise quiet server; beside long conversations in prefill it costs a few tenths of a second per request |
 
 The other top-level modules are optional pieces the hook can load (off by default) and helpers of the live ones.
 Parked experiments are in `experiments/`; NOTES' "Tried, no gain" table says which, and why.

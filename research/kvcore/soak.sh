@@ -5,6 +5,7 @@
 #   2  P2 minutes: after a restart: every conversation's next turn restores from the SSD cache
 #   3  P3 minutes: after a restart with the cache capped at CAP_PCT % of what the folder holds: eviction while in use
 # SET=VAR=VAL,... adds switches; UNSET=VAR,... drops some. SCALE=0.2 P1=2 P2=2 P3=2: a smoke run.
+# BURSTS=20: every 20 s a burst of two to six uncached prompts of 150-700 tokens started together (soak.py --bursts).
 #   OUT=dir tools/gpulock.py run --who lead --note soak --eta 70 -- research/small/memguard.sh -- research/kvcore/soak.sh
 cd "$(dirname "$0")/../.."; OUT=${OUT:?OUT=dir}; mkdir -p "$OUT"
 [ -f tools/lab_env.sh ] && . tools/lab_env.sh    # the author's machine only (not in the public repository)
@@ -30,7 +31,7 @@ logs() {    # what the server's log says about a phase
 }
 phase() {   # number, minutes
   echo "##### phase $1 ($2 min) $(date +%T); host load $(uptime | sed 's/.*averages: //')"
-  python3 research/kvcore/soak.py $U --out "$OUT/soak.jsonl" --state "$OUT/state.json" --cache "$base/cache" --phase $1 --minutes $2 --scale ${SCALE:-1} 2>&1 | grep -v -i key | sed 's/^/  /'
+  python3 research/kvcore/soak.py $U --out "$OUT/soak.jsonl" --state "$OUT/state.json" --cache "$base/cache" --phase $1 --minutes $2 --scale ${SCALE:-1} ${BURSTS:+--bursts $BURSTS} 2>&1 | grep -v -i key | sed 's/^/  /'
   stop; disk; logs $1
 }
 start 1; phase 1 ${P1:-20}

@@ -1,0 +1,79 @@
+# A stored long conversation branched under 8,192 tokens, and branched again under the same point (NOTES E146), 12 Dec 2026, 21:47-22:07.
+# mlx-community--Inkling-2-Mini-oQ4e-mtp alone, oMLX 0.8.6rc1; research/upstream-prs/prcmp.sh, a fresh side server per run, this repository's
+# kernels and switches as production runs them (tools/live_env.sh: INKLING_KV_PACK_MIN=8192, INKLING_KV_SHORT=exact, INKLING_SNAP_EVERY=8,
+# INKLING_SNAP_EARLY=4,5,6,7, INKLING_STORE_TAIL=1, INKLING_PREFILL_BUF_MB=50).
+# Per conversation: research/kvcore/turns.py --turns 20000,12000 --branches --recut --start S --cut F (two turns, the second turn again,
+# two branches near the end, then the first message cut at F of its length, the same cut with another question, the first message cut
+# three quarters as far and, in run 2, the conversation's last turn once more).
+# Lines "Prefix cache restore" of the server logs and the paths of the author's machine are left out.
+
+## 1. three conversations, cuts at 3.4k, 5.0k and 8.0k tokens
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 21:47:22; load 2.75 2.14 1.87; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours (tree -, ours) 21:47:27; load 2.69 2.14 1.87; ffmpeg 0
+  turn 1: 23107 prompt tokens (0 from the cache); first token after 4.0 s; 200 new tokens in 1.2 s; footprint peak 22.3, after the reply 17.3, settled 16.9 GB; reply a41349784f
+  turn 2: 36917 prompt tokens (23106 from the cache); first token after 2.8 s; 200 new tokens in 1.3 s; footprint peak 22.2, after the reply 18.5, settled 16.9 GB; reply 91db3ea09c
+  again : 36917 prompt tokens (36916 from the cache); first token after 0.2 s; 200 new tokens in 1.3 s; footprint peak 18.5, after the reply 17.2, settled 16.9 GB; reply 91db3ea09c; reply identical to the turn's own
+  branch (the last message edited): 23328 prompt tokens (23106 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 23328 prompt tokens (23327 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 13%): 3362 prompt tokens (0 from the cache, 3362 prefilled); first token after 0.7 s
+  branch (the same cut, another question): 3362 prompt tokens (3346 from the cache, 16 prefilled); first token after 0.1 s
+  branch (the first message cut at 10%): 2644 prompt tokens (2048 from the cache, 596 prefilled); first token after 0.3 s
+  turn 1: 18523 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.1 s; footprint peak 22.4, after the reply 18.4, settled 17.2 GB; reply ae700cd790
+  turn 2: 29918 prompt tokens (18522 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 21.7, after the reply 18.6, settled 17.2 GB; reply f6d9404743
+  again : 29918 prompt tokens (29917 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.9, after the reply 17.6, settled 17.2 GB; reply f6d9404743; reply identical to the turn's own
+  branch (the last message edited): 18743 prompt tokens (18522 from the cache, 221 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18743 prompt tokens (18742 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 27%): 4963 prompt tokens (0 from the cache, 4963 prefilled); first token after 1.0 s
+  branch (the same cut, another question): 4963 prompt tokens (4946 from the cache, 17 prefilled); first token after 0.2 s
+  branch (the first message cut at 20%): 3733 prompt tokens (2048 from the cache, 1685 prefilled); first token after 0.4 s
+  turn 1: 18953 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.5, after the reply 18.5, settled 17.2 GB; reply 082af85fc7
+  turn 2: 29962 prompt tokens (18952 from the cache); first token after 2.2 s; 189 new tokens in 1.0 s; footprint peak 22.6, after the reply 19.3, settled 17.2 GB; reply fcddb7d64d
+  again : 29962 prompt tokens (29961 from the cache); first token after 0.2 s; 189 new tokens in 1.0 s; footprint peak 18.8, after the reply 17.2, settled 17.2 GB; reply fcddb7d64d; reply identical to the turn's own
+  branch (the last message edited): 19030 prompt tokens (18952 from the cache, 78 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19030 prompt tokens (19029 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 42%): 7984 prompt tokens (0 from the cache, 7984 prefilled); first token after 1.4 s
+  branch (the same cut, another question): 7984 prompt tokens (7966 from the cache, 18 prefilled); first token after 0.2 s
+  branch (the first message cut at 32%): 6072 prompt tokens (4096 from the cache, 1976 prefilled); first token after 0.5 s
+  host at the arm's end: load 1.48 1.87 1.80; ffmpeg 0
+  server log: 9 requests of 100+ tokens; tokens per cycle 2.182, accepted 67.3%, backbone 12.16 ms per cycle, drafting 0.14
+  server log: errors 0; hook: 103 lines
+  disk: prompt cache 11.20 GB in 129 files
+##### end 21:50:00; load 2.24 2.02 1.86
+
+## 2. two conversations again, with the last turn once more after the cuts
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 22:04:41; load 1.73 2.02 2.02; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### ours (tree -, ours) 22:04:46; load 1.67 2.00 2.01; ffmpeg 0
+  turn 1: 18953 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.1, after the reply 18.2, settled 16.9 GB; reply 082af85fc7
+  turn 2: 29962 prompt tokens (18952 from the cache); first token after 2.2 s; 189 new tokens in 1.0 s; footprint peak 22.3, after the reply 19.0, settled 16.9 GB; reply fcddb7d64d
+  again : 29962 prompt tokens (29961 from the cache); first token after 0.2 s; 189 new tokens in 1.0 s; footprint peak 18.5, after the reply 16.9, settled 16.9 GB; reply fcddb7d64d; reply identical to the turn's own
+  branch (the last message edited): 19030 prompt tokens (18952 from the cache, 78 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19030 prompt tokens (19029 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 42%): 7984 prompt tokens (0 from the cache, 7984 prefilled); first token after 1.4 s
+  branch (the same cut, another question): 7984 prompt tokens (7966 from the cache, 18 prefilled); first token after 0.2 s
+  branch (the first message cut at 32%): 6072 prompt tokens (4096 from the cache, 1976 prefilled); first token after 0.5 s
+  branch (the last turn once more, after the cuts): 29962 prompt tokens (29961 from the cache, 1 prefilled); first token after 0.2 s
+  turn 1: 18523 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.1 s; footprint peak 22.5, after the reply 18.4, settled 17.1 GB; reply ae700cd790
+  turn 2: 29918 prompt tokens (18522 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 21.9, after the reply 18.6, settled 17.2 GB; reply f6d9404743
+  again : 29918 prompt tokens (29917 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.8, after the reply 17.7, settled 17.2 GB; reply f6d9404743; reply identical to the turn's own
+  branch (the last message edited): 18743 prompt tokens (18522 from the cache, 221 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18743 prompt tokens (18742 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 27%): 4963 prompt tokens (0 from the cache, 4963 prefilled); first token after 0.9 s
+  branch (the same cut, another question): 4963 prompt tokens (4946 from the cache, 17 prefilled); first token after 0.2 s
+  branch (the first message cut at 20%): 3733 prompt tokens (2048 from the cache, 1685 prefilled); first token after 0.4 s
+  branch (the last turn once more, after the cuts): 29918 prompt tokens (29917 from the cache, 1 prefilled); first token after 0.2 s
+  host at the arm's end: load 2.43 2.19 2.08; ffmpeg 0
+  server log: 6 requests of 100+ tokens; tokens per cycle 2.270, accepted 70.5%, backbone 12.20 ms per cycle, drafting 0.16
+  server log: errors 0; hook: 87 lines
+  disk: prompt cache 7.68 GB in 85 files
+##### end 22:06:38; load 2.47 2.20 2.09
+
+## the hook's lines about the first cut of run 1 (server log)
+2026-12-12 21:47:29,467 - inkling_kernels - WARNING - inkling-kernels: kvpack on: full-attention KV packed as fit4 from 8192 rows, tail 1024; prompt-cache store packed; a batch with a packed request runs oMLX's batched MTP; a longer dense request is held apart in every batch (all rows apart); a short request that meets packed blocks prefills from there and stores exact ones; decode partials sized by the context (INKLING_KV_CHUNK=auto), tree fold
+2026-12-12 21:48:07,800 - inkling_kernels - WARNING - inkling-kernels: kvpack: a request of 3362 tokens meets packed blocks after 0 tokens: it prefills from there (INKLING_KV_SHORT=exact; 1 so far)
+2026-12-12 21:48:08,625 - inkling_kernels - WARNING - inkling-kernels: kvpack: an exact block replaces a packed one of the same tokens (1 so far)
+2026-12-12 21:48:56,949 - inkling_kernels - WARNING - inkling-kernels: kvpack: a request of 4963 tokens meets packed blocks after 0 tokens: it prefills from there (INKLING_KV_SHORT=exact; 2 so far)
+2026-12-12 21:48:58,037 - inkling_kernels - WARNING - inkling-kernels: kvpack: an exact block replaces a packed one of the same tokens (2 so far)
+2026-12-12 21:48:58,062 - inkling_kernels - WARNING - inkling-kernels: kvpack: an exact block replaces a packed one of the same tokens (3 so far)
+2026-12-12 21:49:45,357 - inkling_kernels - WARNING - inkling-kernels: kvpack: a request of 7984 tokens meets packed blocks after 0 tokens: it prefills from there (INKLING_KV_SHORT=exact; 3 so far)

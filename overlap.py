@@ -186,7 +186,9 @@ def _layer_call(self, h, blocks, cache=None, bank=None, tau=None):
     return out
 
 
-def _model_call(self, inputs, cache=None, input_embeddings=None, capture=None):
+def _model_call(self, inputs, cache=None, input_embeddings=None, capture=None, **kw):
+    # **kw: keywords a later oMLX passes to the text model go on to it; the short path below builds the whole
+    # forward itself and returns the final-norm output whatever they say (a caller that skips logits ignores it)
     x = input_embeddings if input_embeddings is not None else inputs
     short = (cache is not None and x is not None and x.ndim >= 2 and 1 <= x.shape[1] <= MAX_ROWS
              and self.__dict__.get("_overlap_on", False))
@@ -220,7 +222,7 @@ def _model_call(self, inputs, cache=None, input_embeddings=None, capture=None):
                 if capture is not None and n_vis in capture:
                     capture[n_vis] = out
                 return out
-        return _ORIG_MODEL(self, inputs, cache, input_embeddings, capture)
+        return _ORIG_MODEL(self, inputs, cache, input_embeddings, capture, **kw)
     finally:
         _STATE.visit = prev
 

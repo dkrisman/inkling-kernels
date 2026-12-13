@@ -54,15 +54,16 @@ def activate() -> None:
     _ORIG["layer"] = layer_call = M.Inkling2Layer.__call__
     scoped, async_eval = mx.config.scoped_update, mx.async_eval
 
-    def call(self, inputs, cache=None, input_embeddings=None, capture=None):
+    # **kw: keywords a later oMLX passes to the text model (`skip_logits` on a prefill chunk) go on unchanged
+    def call(self, inputs, cache=None, input_embeddings=None, capture=None, **kw):
         x = input_embeddings if input_embeddings is not None else inputs
         if x is None or x.ndim < 2 or x.shape[1] <= wide:
-            return model_call(self, inputs, cache, input_embeddings, capture)
+            return model_call(self, inputs, cache, input_embeddings, capture, **kw)
         prev = getattr(_TLS, "on", False)
         _TLS.on = True
         STATS["forwards"] += 1
         try:
-            return model_call(self, inputs, cache, input_embeddings, capture)
+            return model_call(self, inputs, cache, input_embeddings, capture, **kw)
         finally:
             _TLS.on = prev
 
@@ -74,6 +75,21 @@ def activate() -> None:
             STATS["evals"] += 1
         return out
 
+    # An oMLX whose prefill runs several requests' chunks in one forward does so through its own layer method,
+    # not __call__: the same evaluation per visit there (the forward is one wide forward under the flag above).
+    packed_call = getattr(M.Inkling2Layer, "_packed_call", None)
+    if packed_call is not None:
+        _ORIG["packed"] = packed_call
+
+        def packed(self, h, *args, **kw):
+            out = packed_call(self, h, *args, **kw)
+            if getattr(_TLS, "on", False) and isinstance(out, mx.array):
+                with scoped(**caps):
+                    async_eval(out)
+                STATS["evals"] += 1
+            return out
+
+        M.Inkling2Layer._packed_call = packed
     M.Inkling2TextModel.__call__ = call
     M.Inkling2Layer.__call__ = layer
     log.warning("inkling-kernels: prefill evaluated per visit under %s",

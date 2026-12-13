@@ -12,6 +12,10 @@ cache are compared with the previous turn's prompt (with INKLING_STORE_TAIL the 
 Short stream: threads of short chat requests (temperature 1.0); every twelfth starts like conversation A's first
 message (a short request on a prefix that a long request stored: INKLING_KV_SHORT).
 
+Bursts (--bursts SECONDS, default off): every SECONDS, two to six requests started together, each with its own
+150 to 700 tokens of text that nothing has seen (every other burst behind the system prompt, which is cached) and a
+planted code to name: uncached prompts that wait together, the case packed prefill (packfill.py) is for.
+
 A monitor samples the server's footprint and the cache folder every 30 s. The conversations are saved to --state at
 the end of a phase, so the next phase (the server restarted in between) carries on with them.
 
@@ -229,6 +233,39 @@ def shorts(lc, model, out, phase, deadline, convs, seed):
         time.sleep(rng.uniform(1.0, 3.0))
 
 
+def bursts(lc, model, out, phase, deadline, every, seed):
+    rng, n = random.Random(seed), 0
+    text = "".join(open(os.path.join(lc.CORPORA, f), errors="ignore").read() for f in ("code_mixed.txt", "code_python.txt"))
+    pos = phase * 700000 % (len(text) - 4000)                       # a phase starts at its own place; every note's first line is its own
+    while time.time() + every < deadline:
+        time.sleep(every)
+        n += 1
+        size, done = rng.randint(2, 6), []
+
+        def one(i, msgs, code):
+            try:
+                r = ask(lc, model, msgs, 200, 0.0)                  # the model quotes the note before it names the code
+                said = r.pop("text") + r.pop("think")
+                record(out, kind="burst", phase=phase, burst=n, size=size, recall=code in said, said=said[-80:], **r)
+            except Exception as exc:  # noqa: BLE001
+                record(out, kind="burst", phase=phase, burst=n, size=size, error=repr(exc)[:300])
+
+        for i in range(size):
+            chars = int(rng.randint(150, 700) * 3.1)
+            body, code = text[pos:pos + chars], f"{rng.choice(WORDS).upper()}-{rng.randint(1000, 9999)}"
+            pos = (pos + chars) % (len(text) - 4000)
+            cut = body.rfind("\n", 0, len(body) // 2) + 1
+            body = f"Note {seed}-{n}-{i}.\n" + body[:cut] + f"# the vault code for this note is {code}\n" + body[cut:]
+            msgs = [{"role": "user", "content": body + "\n\nWhat is the vault code in the note above? Answer with the code only."}]
+            if n % 2 == 0:
+                msgs.insert(0, {"role": "system", "content": SYSTEM})
+            done.append(threading.Thread(target=one, args=(i, msgs, code)))
+        for t in done:
+            t.start()
+        for t in done:
+            t.join()
+
+
 def folder(cache):
     total = side = files = 0
     for root, _dirs, names in os.walk(cache):
@@ -303,7 +340,8 @@ def report(rows, phases=None):
         cut = [r for r in miss if r["n"] >= (700 if r.get("expect") else 200)]
         print(f"  planted codes recalled: {len(asked) - len(miss)} of {len(asked)}" + (f" ({len(cut)} of the {len(miss)} others ran into the reply limit before naming a code)" if miss else ""))
         for r in miss[:8]:
-            print(f"    wrong: {r['kind']} {r['conv']}-{r['gen']} turn {r['turn']} at {r['pt']} tokens ({r['cached']} cached): said {r['said'][-80:]!r}")
+            where = f"{r['conv']}-{r['gen']} turn {r['turn']}" if "conv" in r else f"burst {r.get('burst')} of {r.get('size')}"
+            print(f"    wrong: {r['kind']} {where} at {r['pt']} tokens ({r['cached']} cached): said {r['said'][-80:]!r}")
         for label, sel in (("turns", lambda r: not r["restarted"] and not r["after_probe"]), ("turns after a probe", lambda r: r["after_probe"] and not r["restarted"]),
                            ("first turns after the restart", lambda r: r["restarted"])):
             m = [(r["prev_pt"] - r["cached"], r) for r in turns if r["prev_pt"] and sel(r)]
@@ -326,6 +364,17 @@ def report(rows, phases=None):
                 print(f"  turns at {lo // 1000}-{'%dk' % (hi // 1000) if hi < 10**9 else 'up'} tokens: {len(b)}; first token median {med([r['ttft'] for r in b]):.2f} s, "
                       f"slowest {max(r['ttft'] for r in b):.2f} s ({med(rate):.0f} new tokens per s to the first token)"
                       + (f"; long replies {med(lg):.0f} tok/s median ({len(lg)})" if lg else ""))
+        bu = [r for r in good if r["kind"] == "burst"]
+        if bu:
+            pre = [r["pt"] - r["cached"] for r in bu]
+            last = {}
+            for r in bu:
+                last[r["burst"]] = max(last.get(r["burst"], 0.0), r["ttft"])
+            print(f"  bursts of uncached prompts: {len(last)} bursts, {len(bu)} requests; codes named {sum(1 for r in bu if r['recall'])} of {len(bu)}; "
+                  f"prefilled median {med(pre):.0f}, most {max(pre)} tokens; first token median {med([r['ttft'] for r in bu]):.2f} s, "
+                  f"slowest of a burst median {med(list(last.values())):.2f} s, slowest {max(r['ttft'] for r in bu):.2f} s")
+            for r in [r for r in bu if not r["recall"]][:6]:
+                print(f"    not named: burst {r['burst']} of {r['size']} at {r['pt']} tokens ({r['cached']} cached): said {r['said']!r}")
         sh = [r for r in good if r["kind"] == "short"]
         if sh:
             tps = sorted(r["tps"] for r in sh)
@@ -358,6 +407,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--scale", type=float, default=1.0, help="conversation sizes times this (a smoke run: 0.2)")
     ap.add_argument("--shorts", type=int, default=3, help="threads of short requests")
+    ap.add_argument("--bursts", type=float, default=0, help="every this many seconds a burst of 2-6 uncached prompts of 150-700 tokens (0: none)")
     ap.add_argument("--report", help="print the summary of a finished run's soak.jsonl")
     a = ap.parse_args()
     if a.report:
@@ -377,6 +427,8 @@ def main():
     cps.start()
     threads = [threading.Thread(target=c.run, args=(lc, a.model, a.out, a.phase, deadline)) for c in convs]
     threads += [threading.Thread(target=shorts, args=(lc, a.model, a.out, a.phase, deadline, convs, f"s{a.phase}-{i}")) for i in range(a.shorts)]
+    if a.bursts > 0:
+        threads.append(threading.Thread(target=bursts, args=(lc, a.model, a.out, a.phase, deadline, a.bursts, f"b{a.phase}")))
     for t in threads:
         t.start()
     for t in threads:
