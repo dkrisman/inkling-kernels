@@ -11,6 +11,7 @@ from pathlib import Path
 
 os.environ["INKLING_SNAP_EVERY"] = "8"
 os.environ["INKLING_SNAP_RECENT"] = "4"
+os.environ.pop("INKLING_SNAP_EARLY", None)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import omlx.cache.prefix_cache as PC  # noqa: E402
 
@@ -36,6 +37,9 @@ check("a sequence that ends on the grid keeps its end", st.keep(50 * B, 50 * B, 
 check("off below 2", st.keep(5 * B, end, B, every=1) and all(st.keep(k * B, end, B, every=1) for k in range(1, 100)))
 kept = sum(st.keep(k * B, 360 * B + 9, B) for k in range(1, 361)) + 1
 check("a 738k-token sequence keeps about one in seven", kept == 44 + 4 + 1, f"({kept} of 361: 44 eighths, 4 recent, the tail)")
+early = frozenset((1, 2, 4, 6))
+check("named early boundaries stay too", [k for k in range(1, 96) if st.keep(k * B, end, B, early=early)] == [1, 2, 4, 6] + list(range(8, 96, 8)))
+check("early boundaries change nothing when thinning is off", all(st.keep(k * B, end, B, every=1, early=early) for k in range(1, 100)))
 
 # --- the wrappers, on oMLX's class
 stock_commit = PC.BlockAwarePrefixCache._commit_split_gdn_checkpoint

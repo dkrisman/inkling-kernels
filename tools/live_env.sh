@@ -15,6 +15,7 @@ export INKLING_KV_SPLIT=all        # production since 10 Dec, owner's word; 4096
 export INKLING_KV_SHORT=exact      # production since 9 Dec, owner's word: a request under PACK_MIN tokens never reads packed blocks
 export INKLING_STORE_TAIL=1        # production since 9 Dec, owner's word: a stored conversation ends at the prompt, not inside the reply
 export INKLING_SNAP_EVERY=8        # production since 10 Dec, owner's word: the prompt cache keeps a sliding-window snapshot at the end, the 4 boundaries before it and every 8th further back
+export INKLING_SNAP_EARLY=4,5,6,7   # production since 12 Dec, owner's word: also the snapshots at boundaries 4-7, for a branch at 8k-16k tokens
 export INKLING_KV_CHUNK=auto       # production since 10 Dec, owner's word: packed decode with fewer keys per partial at shorter contexts and a tree fold
 export INKLING_KV_PACK_MIN=8192    # production since 11 Dec, owner's word: packed from 8,192 tokens (16,384; before: 32,768)
 export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600   # 600 (4000 before: same decode, slower long prefill, 8-12 GB more peak)

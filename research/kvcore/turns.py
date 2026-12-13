@@ -56,15 +56,19 @@ def main():
                     "the model's replies: every arm then sends the same prompts (the model still generates its reply)")
     ap.add_argument("--branches", action="store_true", help="after the conversation, three prompts that leave it at an older point: "
                     "the last user message edited, a new message after the middle turn, the first message cut at 60%%")
+    ap.add_argument("--cut", type=float, default=0.6, help="where --branches cuts the first message (a fraction of it)")
+    ap.add_argument("--start", type=int, default=1500000, help="where in the corpus the conversation's text starts (another start: "
+                    "another conversation, nothing shared with an earlier run on the same server)")
     a = ap.parse_args()
     code = open(os.path.join(lc.CORPORA, "code_mixed.txt"), errors="ignore").read() + open(os.path.join(lc.CORPORA, "code_python.txt"), errors="ignore").read()
     ask(a.model, [{"role": "user", "content": "Say hello in five words."}], 16)
-    messages, pos, last = [], 1500000, None            # a part of the corpus the other steps do not start with
+    messages, pos, last = [], a.start, None            # default: a part of the corpus the other steps do not start with
     turns = [int(x) for x in a.turns.split(",") if x]
     for i, want in enumerate(turns + [0]):
         again = i == len(turns)
         if not again:
             chunk = code[pos:pos + int(want * 3.1)]
+            assert len(chunk) == int(want * 3.1), "the corpus is too short for this start and these turns"
             pos += len(chunk)
             ask_for = ("In two sentences, what does this part contain?" if a.reply == "short" else
                        "Describe in detail, function by function and at length (at least 800 words), what this part contains.")
@@ -102,7 +106,7 @@ def main():
         mid = max(2, (len(messages) // 4) * 2)
         first = messages[0]["content"]
         probes = [("the last message edited", messages[:-2] + [new]), (f"a new message after turn {mid // 2}", messages[:mid] + [new]),
-                  ("the first message cut at 60%", [{"role": "user", "content": first[:int(len(first) * 0.6)] + "\n\nStop here. In one sentence: "
+                  (f"the first message cut at {a.cut:.0%}", [{"role": "user", "content": first[:int(len(first) * a.cut)] + "\n\nStop here. In one sentence: "
                                                      "what was the last function above?"}])]
         for name, msgs in probes:
             try:

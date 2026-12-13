@@ -4616,6 +4616,54 @@ Raw: `research/results/prefill-buf-e143.txt`.
 - **Open.** The first token of a second question about a stored document and the cost of a prompt cut before the
   first kept snapshot are separate from this and unchanged.
 
+**E144: a conversation that branches inside its first 16k tokens restored nothing with the snapshots thinned;
+`INKLING_SNAP_EARLY=4,5,6,7` (`snapthin.py`; default none) keeps the four boundaries from 8,192 to 14,336 tokens
+as well, and such a branch then restores as it does without thinning: first token after 0.2-0.3 s instead of
+1.9-2.3 s, for 0.63 GB more per long conversation on disk. A branch under 8,192 tokens restores nothing in any
+setting: that is `INKLING_KV_SHORT=exact`, not the thinning.** (12 Dec, 14:50-15:09; oMLX 0.8.6rc1,
+`mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, no ffmpeg, load 1.3-2.1.) Raw: `research/results/early-snap-e144.txt`.
+
+- **The gap.** With `INKLING_SNAP_EVERY=8` a stored conversation keeps a sliding-window snapshot at its end, at
+  the four block boundaries before it and at every 8th boundary further back (E122). The first of those is at
+  16,384 tokens, so once a conversation has grown past about 22k tokens nothing is kept below 16,384 and a prompt
+  that leaves it there prefills from its first token: up to 16k tokens, 2-3 s. oMLX as released keeps every
+  boundary and prefills at most 2,047.
+- **The option.** `INKLING_SNAP_EARLY` names block boundaries that always stay (block numbers; `keep()` in
+  `snapthin.py`; two more checks in `tests/test_snapthin.py`, 17 pass). Nothing else changes: the snapshots named
+  are captured at the first prefill and never removed.
+- **Measured.** Five conversations per arm, each on its own text (`turns.py --turns 20000,12000 --branches`, new
+  options `--start` and `--cut`): a first message of 18-23k tokens, a second turn to 29-37k, then the first
+  message cut at five depths. Tokens restored from the cache and the first token of the cut prompt:
+
+  | Cut prompt | As production | + block 4 | + blocks 4, 6 | + blocks 4-7 | No thinning |
+  |---|---|---|---|---|---|
+  | 3,362 tokens | 0, 0.7 s | 0, 0.7 s | 0, 0.7 s | 0, 0.7 s | 0, 0.7 s |
+  | 4,963 | 0, 1.0 s | 0, 0.9 s | 0, 0.9 s | 0, 0.9 s | 0, 0.9 s |
+  | 7,984 | 0, 1.4 s | 0, 1.4 s | 0, 1.4 s | 0, 1.4 s | 0, 1.4 s |
+  | 10,760 | 0, 1.9 s | 8,192, 0.6 s | 8,192, 0.6 s | 10,240, 0.2 s | 10,240, 0.2 s |
+  | 13,285 | 0, 2.3 s | 8,192, 1.0 s | 12,288, 0.4 s | 12,288, 0.3 s | 12,288, 0.4 s |
+  | Prompt cache, five conversations | 13.08 GB | 13.88 GB | 14.36 GB | 16.23 GB | 18.46 GB |
+  | ... per conversation over production | | +0.16 GB | +0.26 GB | +0.63 GB | +1.08 GB |
+
+  One run per arm. Everything else reads the same in all five: the first prefill (3.0-4.0 s; keeping more
+  snapshots costs nothing visible there), the second turn, the same turn again, the last message edited (0.2 s)
+  and a new message after the first turn (0.1 s). 0 errors.
+- **Under 8,192 tokens nothing is restored, with or without thinning.** A request under `INKLING_KV_PACK_MIN`
+  tokens stops at the first packed block of a stored conversation and prefills from there (`INKLING_KV_SHORT=exact`,
+  E119: a short request never reads quantized rows), and a conversation of 29-37k tokens is packed from its first
+  block. So the three shallow cuts cost a prefill of the whole cut prompt (0.7-1.4 s) in every arm, and naming
+  blocks 1-3 in `INKLING_SNAP_EARLY` buys nothing (blocks 1 and 2 added no file in the arm that named them). That
+  is the price of exact short requests, not of the thinning.
+- **Which to use.** Blocks 4-7 give the unthinned behaviour between 8k and 16k tokens for 0.63 GB per conversation
+  that grows past about 22k tokens (thinning then still saves 0.45 GB of the 1.08 GB it saves today on a 30k
+  conversation, and nearly all of it on long ones: about 6.1 -> 6.7 GB at 179k tokens by E122's figures).
+  Blocks 4 and 6 are the cheaper middle (0.26 GB; at most 4,095 tokens prefilled, 0.4-0.6 s). Beyond 16,384
+  tokens the rule is unchanged: a branch from an old point prefills at most 16,383 tokens more.
+- **In production since 12 Dec 19:46 (owner's word).** Off by default; `INKLING_SNAP_EARLY=4,5,6,7` in the
+  launcher. It applies to conversations stored from then on: early snapshots already removed do not come back.
+
+
+
 ## Next candidates
 
 State on 5 Dec 2026 (after E88). Production check (prefill included): 1 request ~200 tok/s, 6 ~320, 8 ~400, 16

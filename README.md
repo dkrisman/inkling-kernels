@@ -48,7 +48,7 @@ takes 11.1 ms (stock: 14.3 ms), drafting the next block takes 2.5 ms, and each c
 batched steps at 8, 16, or 32 requests, the costs are 39, 49, and 67 ms, respectively. At 32 requests, the [32, 3] verify
 forward takes 52.5 ms, acceptance takes 3.5 ms, drafting the next blocks takes 9.0 ms, and the per-request cycle
 code, rollback, and adoption take 2.0 ms. Each request commits about 2.06 tokens per step. `NOTES.md` contains the full
-record, with 119 numbered entries for every A/B test, including unsuccessful attempts.
+record, with 120 numbered entries for every A/B test, including unsuccessful attempts.
 
 ## Fidelity
 
@@ -131,7 +131,9 @@ and values. The example launcher leaves it off and has one commented block that 
   makes it prefill them instead.
 - **Two prompt-cache changes** go with it and also work without it. They change what is stored, not how anything
   is computed: `INKLING_STORE_TAIL=1` ends a stored conversation at the prompt, so the next turn reuses all of
-  it, and `INKLING_SNAP_EVERY=8` keeps fewer sliding-window snapshots on disk.
+  it, and `INKLING_SNAP_EVERY=8` keeps fewer sliding-window snapshots on disk. `INKLING_SNAP_EARLY=4,5,6,7` adds
+  back the ones at 8,192 to 14,336 tokens, so a request that branches there restores as without the thinning
+  (0.63 GB more per long conversation).
 
 ## Install
 

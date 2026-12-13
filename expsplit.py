@@ -370,6 +370,9 @@ def fused_ok(experts, x, inds) -> bool:
             and getattr(experts, "_gcap", None) is not None and getattr(experts, "_ucap", None) is not None)
 
 
+HINTS = frozenset(("batched", "s13"))   # keywords of oMLX's routes that a replacement may drop (see install)
+
+
 def install() -> bool:
     """Route oMLX's sorted expert gather_qmm (batched verify sizes) through gather()."""
     if not ON:
@@ -396,9 +399,14 @@ def install() -> bool:
     from omlx.patches.inkling2 import verify_experts as VE
     orig_routes = M.Inkling2Experts.routes
 
-    # oMLX 0.8.5: sorted_rows=True asks for (z, rows); rows None means z is in route order
-    def routes(self, x, inds, call=None, sorted_rows=False):
-        extra = {"sorted_rows": True} if sorted_rows else {}
+    # oMLX 0.8.5: sorted_rows=True asks for (z, rows); rows None means z is in route order.
+    # Keywords a later oMLX adds (HINTS: `batched`, which only picks one of oMLX's own kernels, and `s13`, the w13
+    # tensor scale per route computed ahead, which the fused block applies itself) go on to oMLX's routes when it
+    # runs and are dropped when the fused block does. Any other new keyword leaves the whole call to oMLX.
+    def routes(self, x, inds, call=None, sorted_rows=False, **kw):
+        extra = dict(kw, sorted_rows=True) if sorted_rows else kw
+        if not kw.keys() <= HINTS:
+            return orig_routes(self, x, inds, call, **extra)
         if (FUSE and call is None and inds.ndim == 2 and MIN_PAIRS <= inds.size <= MAX_PAIRS
                 and not M.is_row_exact_armed() and fused_ok(self, x, inds)):
             STATS["fused"] += 1

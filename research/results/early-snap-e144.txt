@@ -1,0 +1,191 @@
+# A conversation branched inside its first 16k tokens: which early sliding-window snapshots to keep (NOTES E144), 12 Dec 2026, 14:50-15:09.
+# mlx-community--Inkling-2-Mini-oQ4e-mtp alone, oMLX 0.8.6rc1; research/upstream-prs/prcmp.sh, one fresh side server per arm, this repository's
+# kernels and switches (tools/live_env.sh: INKLING_SNAP_EVERY=8, INKLING_KV_PACK_MIN=8192, INKLING_KV_SHORT=exact, INKLING_PREFILL_BUF_MB=50).
+# Arms: "thin8" = as production; "early124", "early1246", "early1to7" = INKLING_SNAP_EARLY=1,2,4 / 1,2,4,6 / 1,2,3,4,5,6,7;
+# "nothin" = INKLING_SNAP_EVERY unset (every snapshot kept).
+# Per arm five conversations, each on its own text: research/kvcore/turns.py --turns 20000,12000 --branches --start S --cut F
+# (two turns, the second turn again, then three branches; the last one is the first message cut at F of its length).
+# Lines "Prefix cache restore" of the server logs and the paths of the author's machine are left out.
+
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 12 Dec 14:50:35; load 2.11 1.70 1.41; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### thin8 (tree -, ours) 14:50:40; load 2.10 1.70 1.42; ffmpeg 0
+  turn 1: 23107 prompt tokens (0 from the cache); first token after 3.9 s; 200 new tokens in 1.2 s; footprint peak 22.1, after the reply 18.1, settled 16.9 GB; reply a41349784f
+  turn 2: 36917 prompt tokens (23106 from the cache); first token after 2.8 s; 200 new tokens in 1.3 s; footprint peak 22.1, after the reply 17.2, settled 16.9 GB; reply 91db3ea09c
+  again : 36917 prompt tokens (36916 from the cache); first token after 0.2 s; 200 new tokens in 1.3 s; footprint peak 18.5, after the reply 16.9, settled 16.9 GB; reply 91db3ea09c; reply identical to the turn's own
+  branch (the last message edited): 23328 prompt tokens (23106 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 23328 prompt tokens (23327 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 13%): 3362 prompt tokens (0 from the cache, 3362 prefilled); first token after 0.7 s
+  turn 1: 18523 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.1 s; footprint peak 22.3, after the reply 18.4, settled 17.1 GB; reply ae700cd790
+  turn 2: 29918 prompt tokens (18522 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 21.9, after the reply 18.5, settled 17.1 GB; reply f6d9404743
+  again : 29918 prompt tokens (29917 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.8, after the reply 17.6, settled 17.1 GB; reply f6d9404743; reply identical to the turn's own
+  branch (the last message edited): 18743 prompt tokens (18522 from the cache, 221 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18743 prompt tokens (18742 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 27%): 4963 prompt tokens (0 from the cache, 4963 prefilled); first token after 1.0 s
+  turn 1: 18953 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.4, after the reply 18.3, settled 17.2 GB; reply 082af85fc7
+  turn 2: 29962 prompt tokens (18952 from the cache); first token after 2.2 s; 189 new tokens in 1.0 s; footprint peak 22.4, after the reply 19.3, settled 17.2 GB; reply fcddb7d64d
+  again : 29962 prompt tokens (29961 from the cache); first token after 0.2 s; 189 new tokens in 1.0 s; footprint peak 18.8, after the reply 17.2, settled 17.2 GB; reply fcddb7d64d; reply identical to the turn's own
+  branch (the last message edited): 19030 prompt tokens (18952 from the cache, 78 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19030 prompt tokens (19029 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 42%): 7984 prompt tokens (0 from the cache, 7984 prefilled); first token after 1.4 s
+  turn 1: 18224 prompt tokens (0 from the cache); first token after 3.0 s; 200 new tokens in 1.2 s; footprint peak 22.9, after the reply 18.6, settled 17.3 GB; reply 2aed5fb7da
+  turn 2: 29386 prompt tokens (18223 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 22.8, after the reply 19.1, settled 17.4 GB; reply e62125b83c
+  again : 29386 prompt tokens (29385 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.2, after the reply 17.4, settled 17.4 GB; reply 50be77e7b0; reply differs from (first at character 689 of 832) the turn's own
+  branch (the last message edited): 18352 prompt tokens (18223 from the cache, 129 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18352 prompt tokens (18351 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 60%): 10760 prompt tokens (0 from the cache, 10760 prefilled); first token after 1.9 s
+  turn 1: 19095 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.2 s; footprint peak 22.6, after the reply 18.7, settled 17.4 GB; reply 2dea13e61a
+  turn 2: 30637 prompt tokens (19094 from the cache); first token after 2.3 s; 195 new tokens in 1.1 s; footprint peak 22.5, after the reply 18.6, settled 17.4 GB; reply 6f60962d4f
+  again : 30637 prompt tokens (30636 from the cache); first token after 0.2 s; 195 new tokens in 1.1 s; footprint peak 19.2, after the reply 17.4, settled 17.4 GB; reply 6f60962d4f; reply identical to the turn's own
+  branch (the last message edited): 19316 prompt tokens (19094 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19316 prompt tokens (19315 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 69%): 13285 prompt tokens (0 from the cache, 13285 prefilled); first token after 2.3 s
+  host at the arm's end: load 1.87 1.75 1.49; ffmpeg 0
+  server log: 15 requests of 100+ tokens; tokens per cycle 2.155, accepted 66.2%, backbone 12.05 ms per cycle, drafting 0.14
+  server log: errors 0; hook: 124 lines
+  disk: prompt cache 13.08 GB in 167 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### early124 (tree -, ours, INKLING_SNAP_EARLY=1,2,4) 14:54:21; load 1.81 1.74 1.49; ffmpeg 0
+  turn 1: 23107 prompt tokens (0 from the cache); first token after 4.0 s; 200 new tokens in 1.2 s; footprint peak 22.1, after the reply 17.9, settled 16.9 GB; reply a41349784f
+  turn 2: 36917 prompt tokens (23106 from the cache); first token after 2.9 s; 200 new tokens in 1.3 s; footprint peak 22.0, after the reply 16.9, settled 16.9 GB; reply 91db3ea09c
+  again : 36917 prompt tokens (36916 from the cache); first token after 0.2 s; 200 new tokens in 1.3 s; footprint peak 18.5, after the reply 16.9, settled 16.9 GB; reply 91db3ea09c; reply identical to the turn's own
+  branch (the last message edited): 23328 prompt tokens (23106 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 23328 prompt tokens (23327 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 13%): 3362 prompt tokens (0 from the cache, 3362 prefilled); first token after 0.7 s
+  turn 1: 18523 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.1 s; footprint peak 22.4, after the reply 18.3, settled 17.1 GB; reply ae700cd790
+  turn 2: 29918 prompt tokens (18522 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 22.0, after the reply 18.6, settled 17.1 GB; reply f6d9404743
+  again : 29918 prompt tokens (29917 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.8, after the reply 17.2, settled 17.1 GB; reply f6d9404743; reply identical to the turn's own
+  branch (the last message edited): 18743 prompt tokens (18522 from the cache, 221 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18743 prompt tokens (18742 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 27%): 4963 prompt tokens (0 from the cache, 4963 prefilled); first token after 0.9 s
+  turn 1: 18953 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.3, after the reply 18.1, settled 17.2 GB; reply 082af85fc7
+  turn 2: 29962 prompt tokens (18952 from the cache); first token after 2.2 s; 189 new tokens in 1.0 s; footprint peak 22.6, after the reply 19.3, settled 17.2 GB; reply fcddb7d64d
+  again : 29962 prompt tokens (29961 from the cache); first token after 0.1 s; 189 new tokens in 1.0 s; footprint peak 18.8, after the reply 18.8, settled 17.2 GB; reply fcddb7d64d; reply identical to the turn's own
+  branch (the last message edited): 19030 prompt tokens (18952 from the cache, 78 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19030 prompt tokens (19029 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 42%): 7984 prompt tokens (0 from the cache, 7984 prefilled); first token after 1.4 s
+  turn 1: 18224 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.2 s; footprint peak 22.9, after the reply 18.3, settled 17.2 GB; reply 2aed5fb7da
+  turn 2: 29386 prompt tokens (18223 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 22.8, after the reply 19.0, settled 17.2 GB; reply e62125b83c
+  again : 29386 prompt tokens (29385 from the cache); first token after 0.1 s; 200 new tokens in 1.2 s; footprint peak 18.1, after the reply 17.2, settled 17.2 GB; reply 50be77e7b0; reply differs from (first at character 689 of 832) the turn's own
+  branch (the last message edited): 18352 prompt tokens (18223 from the cache, 129 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18352 prompt tokens (18351 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 60%): 10760 prompt tokens (8192 from the cache, 2568 prefilled); first token after 0.6 s
+  turn 1: 19095 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.2 s; footprint peak 22.2, after the reply 18.4, settled 17.2 GB; reply 2dea13e61a
+  turn 2: 30637 prompt tokens (19094 from the cache); first token after 2.3 s; 195 new tokens in 1.1 s; footprint peak 22.5, after the reply 18.5, settled 17.3 GB; reply 6f60962d4f
+  again : 30637 prompt tokens (30636 from the cache); first token after 0.2 s; 195 new tokens in 1.1 s; footprint peak 19.1, after the reply 17.3, settled 17.3 GB; reply 6f60962d4f; reply identical to the turn's own
+  branch (the last message edited): 19316 prompt tokens (19094 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19316 prompt tokens (19315 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 69%): 13285 prompt tokens (8192 from the cache, 5093 prefilled); first token after 1.0 s
+  host at the arm's end: load 1.69 1.66 1.50; ffmpeg 0
+  server log: 15 requests of 100+ tokens; tokens per cycle 2.155, accepted 66.2%, backbone 12.03 ms per cycle, drafting 0.13
+  server log: errors 0; hook: 122 lines
+  disk: prompt cache 13.88 GB in 172 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### early1246 (tree -, ours, INKLING_SNAP_EARLY=1,2,4,6) 14:58:01; load 1.67 1.65 1.50; ffmpeg 0
+  turn 1: 23107 prompt tokens (0 from the cache); first token after 4.0 s; 200 new tokens in 1.2 s; footprint peak 21.9, after the reply 17.9, settled 16.9 GB; reply a41349784f
+  turn 2: 36917 prompt tokens (23106 from the cache); first token after 2.8 s; 200 new tokens in 1.3 s; footprint peak 22.1, after the reply 18.5, settled 16.9 GB; reply 91db3ea09c
+  again : 36917 prompt tokens (36916 from the cache); first token after 0.2 s; 200 new tokens in 1.3 s; footprint peak 18.5, after the reply 17.1, settled 16.9 GB; reply 91db3ea09c; reply identical to the turn's own
+  branch (the last message edited): 23328 prompt tokens (23106 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 23328 prompt tokens (23327 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 13%): 3362 prompt tokens (0 from the cache, 3362 prefilled); first token after 0.7 s
+  turn 1: 18523 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.1 s; footprint peak 22.1, after the reply 18.3, settled 17.1 GB; reply ae700cd790
+  turn 2: 29918 prompt tokens (18522 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 21.9, after the reply 18.5, settled 17.1 GB; reply f6d9404743
+  again : 29918 prompt tokens (29917 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.8, after the reply 17.2, settled 17.2 GB; reply f6d9404743; reply identical to the turn's own
+  branch (the last message edited): 18743 prompt tokens (18522 from the cache, 221 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18743 prompt tokens (18742 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 27%): 4963 prompt tokens (0 from the cache, 4963 prefilled); first token after 0.9 s
+  turn 1: 18953 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.3, after the reply 18.2, settled 17.2 GB; reply 082af85fc7
+  turn 2: 29962 prompt tokens (18952 from the cache); first token after 2.2 s; 189 new tokens in 1.0 s; footprint peak 22.6, after the reply 19.3, settled 17.2 GB; reply fcddb7d64d
+  again : 29962 prompt tokens (29961 from the cache); first token after 0.2 s; 189 new tokens in 1.0 s; footprint peak 18.8, after the reply 18.9, settled 17.2 GB; reply fcddb7d64d; reply identical to the turn's own
+  branch (the last message edited): 19030 prompt tokens (18952 from the cache, 78 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19030 prompt tokens (19029 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 42%): 7984 prompt tokens (0 from the cache, 7984 prefilled); first token after 1.4 s
+  turn 1: 18224 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.2 s; footprint peak 22.8, after the reply 18.5, settled 17.4 GB; reply 2aed5fb7da
+  turn 2: 29386 prompt tokens (18223 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 23.0, after the reply 19.1, settled 17.4 GB; reply e62125b83c
+  again : 29386 prompt tokens (29385 from the cache); first token after 0.1 s; 200 new tokens in 1.2 s; footprint peak 18.2, after the reply 17.4, settled 17.4 GB; reply 50be77e7b0; reply differs from (first at character 689 of 832) the turn's own
+  branch (the last message edited): 18352 prompt tokens (18223 from the cache, 129 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18352 prompt tokens (18351 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 60%): 10760 prompt tokens (8192 from the cache, 2568 prefilled); first token after 0.6 s
+  turn 1: 19095 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.2 s; footprint peak 22.4, after the reply 18.6, settled 17.4 GB; reply 2dea13e61a
+  turn 2: 30637 prompt tokens (19094 from the cache); first token after 2.3 s; 195 new tokens in 1.1 s; footprint peak 22.6, after the reply 18.6, settled 17.4 GB; reply 6f60962d4f
+  again : 30637 prompt tokens (30636 from the cache); first token after 0.2 s; 195 new tokens in 1.1 s; footprint peak 19.2, after the reply 17.4, settled 17.4 GB; reply 6f60962d4f; reply identical to the turn's own
+  branch (the last message edited): 19316 prompt tokens (19094 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19316 prompt tokens (19315 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 69%): 13285 prompt tokens (12288 from the cache, 997 prefilled); first token after 0.4 s
+  host at the arm's end: load 2.09 1.86 1.61; ffmpeg 0
+  server log: 15 requests of 100+ tokens; tokens per cycle 2.155, accepted 66.2%, backbone 12.05 ms per cycle, drafting 0.13
+  server log: errors 0; hook: 122 lines
+  disk: prompt cache 14.36 GB in 175 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### early1to7 (tree -, ours, INKLING_SNAP_EARLY=1,2,3,4,5,6,7) 15:01:41; load 1.92 1.84 1.61; ffmpeg 0
+  turn 1: 23107 prompt tokens (0 from the cache); first token after 4.0 s; 200 new tokens in 1.2 s; footprint peak 21.8, after the reply 17.9, settled 16.9 GB; reply a41349784f
+  turn 2: 36917 prompt tokens (23106 from the cache); first token after 2.8 s; 200 new tokens in 1.3 s; footprint peak 22.1, after the reply 18.5, settled 16.9 GB; reply 91db3ea09c
+  again : 36917 prompt tokens (36916 from the cache); first token after 0.2 s; 200 new tokens in 1.3 s; footprint peak 18.5, after the reply 17.8, settled 16.9 GB; reply 91db3ea09c; reply identical to the turn's own
+  branch (the last message edited): 23328 prompt tokens (23106 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 23328 prompt tokens (23327 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 13%): 3362 prompt tokens (0 from the cache, 3362 prefilled); first token after 0.7 s
+  turn 1: 18523 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.2, after the reply 18.3, settled 17.1 GB; reply ae700cd790
+  turn 2: 29918 prompt tokens (18522 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 22.1, after the reply 18.6, settled 17.1 GB; reply f6d9404743
+  again : 29918 prompt tokens (29917 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.8, after the reply 17.2, settled 17.2 GB; reply f6d9404743; reply identical to the turn's own
+  branch (the last message edited): 18743 prompt tokens (18522 from the cache, 221 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18743 prompt tokens (18742 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 27%): 4963 prompt tokens (0 from the cache, 4963 prefilled); first token after 0.9 s
+  turn 1: 18953 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.3, after the reply 18.1, settled 17.2 GB; reply 082af85fc7
+  turn 2: 29962 prompt tokens (18952 from the cache); first token after 2.2 s; 189 new tokens in 1.0 s; footprint peak 22.7, after the reply 19.3, settled 17.2 GB; reply fcddb7d64d
+  again : 29962 prompt tokens (29961 from the cache); first token after 0.2 s; 189 new tokens in 1.0 s; footprint peak 18.8, after the reply 17.2, settled 17.2 GB; reply fcddb7d64d; reply identical to the turn's own
+  branch (the last message edited): 19030 prompt tokens (18952 from the cache, 78 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19030 prompt tokens (19029 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 42%): 7984 prompt tokens (0 from the cache, 7984 prefilled); first token after 1.4 s
+  turn 1: 18224 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.2 s; footprint peak 22.7, after the reply 18.5, settled 17.3 GB; reply 2aed5fb7da
+  turn 2: 29386 prompt tokens (18223 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 22.9, after the reply 19.1, settled 17.4 GB; reply e62125b83c
+  again : 29386 prompt tokens (29385 from the cache); first token after 0.1 s; 200 new tokens in 1.2 s; footprint peak 18.2, after the reply 17.4, settled 17.4 GB; reply 50be77e7b0; reply differs from (first at character 689 of 832) the turn's own
+  branch (the last message edited): 18352 prompt tokens (18223 from the cache, 129 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18352 prompt tokens (18351 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 60%): 10760 prompt tokens (10240 from the cache, 520 prefilled); first token after 0.2 s
+  turn 1: 19095 prompt tokens (0 from the cache); first token after 3.3 s; 200 new tokens in 1.2 s; footprint peak 22.4, after the reply 18.6, settled 17.4 GB; reply 2dea13e61a
+  turn 2: 30637 prompt tokens (19094 from the cache); first token after 2.3 s; 195 new tokens in 1.1 s; footprint peak 22.6, after the reply 18.6, settled 17.4 GB; reply 6f60962d4f
+  again : 30637 prompt tokens (30636 from the cache); first token after 0.1 s; 195 new tokens in 1.1 s; footprint peak 19.2, after the reply 17.7, settled 17.4 GB; reply 6f60962d4f; reply identical to the turn's own
+  branch (the last message edited): 19316 prompt tokens (19094 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19316 prompt tokens (19315 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 69%): 13285 prompt tokens (12288 from the cache, 997 prefilled); first token after 0.3 s
+  host at the arm's end: load 1.35 1.61 1.56; ffmpeg 0
+  server log: 15 requests of 100+ tokens; tokens per cycle 2.155, accepted 66.2%, backbone 12.05 ms per cycle, drafting 0.13
+  server log: errors 0; hook: 122 lines
+  disk: prompt cache 16.23 GB in 186 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### nothin (tree -, ours, INKLING_SNAP_EVERY=) 15:05:21; load 1.30 1.59 1.55; ffmpeg 0
+  turn 1: 23107 prompt tokens (0 from the cache); first token after 4.0 s; 200 new tokens in 1.2 s; footprint peak 22.3, after the reply 17.9, settled 16.9 GB; reply a41349784f
+  turn 2: 36917 prompt tokens (23106 from the cache); first token after 2.8 s; 200 new tokens in 1.3 s; footprint peak 21.9, after the reply 17.2, settled 16.9 GB; reply 91db3ea09c
+  again : 36917 prompt tokens (36916 from the cache); first token after 0.2 s; 200 new tokens in 1.3 s; footprint peak 18.5, after the reply 17.1, settled 16.9 GB; reply 91db3ea09c; reply identical to the turn's own
+  branch (the last message edited): 23328 prompt tokens (23106 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 23328 prompt tokens (23327 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 13%): 3362 prompt tokens (0 from the cache, 3362 prefilled); first token after 0.7 s
+  turn 1: 18523 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.2 s; footprint peak 22.2, after the reply 18.3, settled 17.1 GB; reply ae700cd790
+  turn 2: 29918 prompt tokens (18522 from the cache); first token after 2.2 s; 200 new tokens in 1.2 s; footprint peak 21.7, after the reply 18.5, settled 17.1 GB; reply f6d9404743
+  again : 29918 prompt tokens (29917 from the cache); first token after 0.2 s; 200 new tokens in 1.2 s; footprint peak 18.8, after the reply 17.2, settled 17.1 GB; reply f6d9404743; reply identical to the turn's own
+  branch (the last message edited): 18743 prompt tokens (18522 from the cache, 221 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18743 prompt tokens (18742 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 27%): 4963 prompt tokens (0 from the cache, 4963 prefilled); first token after 0.9 s
+  turn 1: 18953 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.1 s; footprint peak 22.2, after the reply 18.1, settled 17.2 GB; reply 082af85fc7
+  turn 2: 29962 prompt tokens (18952 from the cache); first token after 2.2 s; 189 new tokens in 1.0 s; footprint peak 22.3, after the reply 19.3, settled 17.2 GB; reply fcddb7d64d
+  again : 29962 prompt tokens (29961 from the cache); first token after 0.2 s; 189 new tokens in 1.0 s; footprint peak 18.8, after the reply 18.8, settled 17.2 GB; reply fcddb7d64d; reply identical to the turn's own
+  branch (the last message edited): 19030 prompt tokens (18952 from the cache, 78 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19030 prompt tokens (19029 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 42%): 7984 prompt tokens (0 from the cache, 7984 prefilled); first token after 1.4 s
+  turn 1: 18224 prompt tokens (0 from the cache); first token after 3.1 s; 200 new tokens in 1.2 s; footprint peak 22.4, after the reply 18.3, settled 17.2 GB; reply 2aed5fb7da
+  turn 2: 29386 prompt tokens (18223 from the cache); first token after 2.3 s; 200 new tokens in 1.2 s; footprint peak 22.3, after the reply 19.0, settled 17.2 GB; reply e62125b83c
+  again : 29386 prompt tokens (29385 from the cache); first token after 0.1 s; 200 new tokens in 1.2 s; footprint peak 18.1, after the reply 17.6, settled 17.2 GB; reply 50be77e7b0; reply differs from (first at character 689 of 832) the turn's own
+  branch (the last message edited): 18352 prompt tokens (18223 from the cache, 129 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 18352 prompt tokens (18351 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 60%): 10760 prompt tokens (10240 from the cache, 520 prefilled); first token after 0.2 s
+  turn 1: 19095 prompt tokens (0 from the cache); first token after 3.2 s; 200 new tokens in 1.2 s; footprint peak 22.4, after the reply 18.5, settled 17.4 GB; reply 2dea13e61a
+  turn 2: 30637 prompt tokens (19094 from the cache); first token after 2.3 s; 195 new tokens in 1.1 s; footprint peak 22.7, after the reply 18.6, settled 17.4 GB; reply 6f60962d4f
+  again : 30637 prompt tokens (30636 from the cache); first token after 0.2 s; 195 new tokens in 1.1 s; footprint peak 19.2, after the reply 17.4, settled 17.4 GB; reply 6f60962d4f; reply identical to the turn's own
+  branch (the last message edited): 19316 prompt tokens (19094 from the cache, 222 prefilled); first token after 0.2 s
+  branch (a new message after turn 1): 19316 prompt tokens (19315 from the cache, 1 prefilled); first token after 0.1 s
+  branch (the first message cut at 69%): 13285 prompt tokens (12288 from the cache, 997 prefilled); first token after 0.4 s
+  host at the arm's end: load 1.28 1.44 1.49; ffmpeg 0
+  server log: 15 requests of 100+ tokens; tokens per cycle 2.155, accepted 66.2%, backbone 12.13 ms per cycle, drafting 0.13
+  server log: errors 0; hook: 119 lines
+  disk: prompt cache 18.46 GB in 200 files
+##### end 15:08:54; load 1.28 1.44 1.49

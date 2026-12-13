@@ -11,7 +11,12 @@ With this, a stored sequence keeps a snapshot
   - at the last INKLING_SNAP_RECENT block boundaries before its end (default 4: an edited last message still
     restores within 2,048 tokens of where it diverges, when the message is under ~8k tokens);
   - at every Nth block boundary before that (N = INKLING_SNAP_EVERY): a conversation that branches from an older
-    point restores at most N blocks earlier and prefills that much more.
+    point restores at most N blocks earlier and prefills that much more;
+  - at the block boundaries named in INKLING_SNAP_EARLY (block numbers; 4,5,6,7 are the boundaries at 8,192 to
+    14,336 tokens; default none). Before the first Nth boundary nothing else is kept, so a conversation that
+    branches there restores nothing and prefills from its first token; the ones named here bound that (with 4,5,6,7 a branch at 8k-16k tokens restores as without thinning, for 0.63 GB per long conversation).
+    Boundaries under the packed cache's threshold (INKLING_KV_PACK_MIN, 8,192 tokens: blocks 1-3) are not worth
+    naming with INKLING_KV_SHORT=exact: a request that short never restores from a packed conversation.
 The others are not captured during prefill (no 168 MB write on the inference thread for them), not committed at
 the store, and removed once a growing conversation's end has moved past them. Tails (shared system prefix, branch
 points) are never touched. Stock oMLX stops a store at a block that has no snapshot; here the store goes on, since
@@ -29,6 +34,7 @@ import weakref
 log = logging.getLogger("inkling_kernels")
 EVERY = int(os.environ.get("INKLING_SNAP_EVERY", "0") or 0)
 RECENT = int(os.environ.get("INKLING_SNAP_RECENT", "4") or 0)
+EARLY = frozenset(int(k) for k in os.environ.get("INKLING_SNAP_EARLY", "").split(",") if k.strip())
 STATS = {"not_captured": 0, "not_committed": 0, "removed": 0, "kept_going": 0, "stores": 0}
 _TLS = threading.local()
 _ORIG = {}
@@ -36,7 +42,7 @@ _CACHES = weakref.WeakSet()          # the prefix caches of Inkling schedulers
 _KNOWN = weakref.WeakKeyDictionary()  # scheduler -> bool
 
 
-def keep(tc: int, end: int, block: int, every: int = 0, recent: int = -1) -> bool:
+def keep(tc: int, end: int, block: int, every: int = 0, recent: int = -1, early=None) -> bool:
     """Whether the snapshot at `tc` tokens stays, in a stored sequence of `end` tokens."""
     every = every or EVERY
     recent = RECENT if recent < 0 else recent
@@ -44,7 +50,8 @@ def keep(tc: int, end: int, block: int, every: int = 0, recent: int = -1) -> boo
         return True                                  # off, or a tail
     if tc >= end - recent * block:
         return True                                  # the end and the boundaries just before it
-    return (tc // block) % every == 0
+    k = tc // block
+    return k % every == 0 or k in (EARLY if early is None else early)
 
 
 def _on(scheduler) -> bool:
@@ -164,5 +171,6 @@ def activate() -> bool:
     C._commit_split_gdn_checkpoint = _commit_split_gdn_checkpoint
     C.store_cache = store_cache
     log.warning("inkling-kernels: snapthin on: a stored conversation keeps its sliding-window snapshot at the end, at the last %d block "
-                "boundaries before it and at every %dth boundary further back", RECENT, EVERY)
+                "boundaries before it and at every %dth boundary further back%s", RECENT, EVERY,
+                (", and at boundaries " + ",".join(str(k) for k in sorted(EARLY))) if EARLY else "")
     return True

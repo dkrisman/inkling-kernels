@@ -60,7 +60,7 @@ export INKLING_NATIVE_PREDRAFT=1
 # what is stored. Uncomment the three lines to run them as the author does.
 # export INKLING_KERNELS="$INKLING_KERNELS,kvpack" INKLING_KV_FORMAT=fit4 INKLING_KV_PACK_MIN=8192
 # export INKLING_KV_SHORT=exact INKLING_KV_SPLIT=all INKLING_KV_CHUNK=auto
-# export INKLING_STORE_TAIL=1 INKLING_SNAP_EVERY=8
+# export INKLING_STORE_TAIL=1 INKLING_SNAP_EVERY=8 INKLING_SNAP_EARLY=4,5,6,7
 
 # MLX command-buffer sizes: fewer GPU idle gaps between buffers. 600 MB holds one layer visit's expert
 # weights; a larger cap decodes no faster and slows the prefill of long prompts.

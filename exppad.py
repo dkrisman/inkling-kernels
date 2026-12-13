@@ -19,6 +19,7 @@ import mlx.core as mx
 log = logging.getLogger("inkling_kernels")
 MIN_PAIRS = int(os.environ.get("INKLING_EXPERT_PAD", "0") or 0)
 STATS = {"padded": 0, "rows": 0}
+HINTS = frozenset(("batched", "s13"))   # keywords of oMLX's routes this replacement knows how to treat
 
 
 def install() -> bool:
@@ -30,9 +31,12 @@ def install() -> bool:
         return True
     orig = M.Inkling2Experts.routes
 
-    # oMLX 0.8.5: sorted_rows=True asks for (z, rows); the padded block is returned in route order (rows None)
-    def routes(self, x, inds, call=None, sorted_rows=False):
-        if call is None and inds.ndim == 2 and not M.is_row_exact_armed():
+    # oMLX 0.8.5: sorted_rows=True asks for (z, rows); the padded block is returned in route order (rows None).
+    # Keywords a later oMLX adds: `batched` (which of its kernels) goes on with the padded block; `s13` (the w13
+    # tensor scale per route, computed ahead) is per row, so the padded call leaves it out and oMLX computes it
+    # for the padded routes. Any other new keyword leaves the whole call to oMLX.
+    def routes(self, x, inds, call=None, sorted_rows=False, **kw):
+        if kw.keys() <= HINTS and call is None and inds.ndim == 2 and not M.is_row_exact_armed():
             rows, k = int(inds.shape[0]), int(inds.shape[1])
             target = VE.PAIRS_PER_EXPERT * int(self.w13.weight.shape[0])
             if MIN_PAIRS <= rows * k < target and x.shape[0] == rows:
@@ -42,9 +46,9 @@ def install() -> bool:
                 ip = mx.concatenate([inds] * (reps + 1), axis=0)[:rows + need]
                 STATS["padded"] += 1
                 STATS["rows"] += rows
-                z = orig(self, xp, ip)[:rows]
+                z = orig(self, xp, ip, **{name: v for name, v in kw.items() if name != "s13"})[:rows]
                 return (z, None) if sorted_rows else z
-        return orig(self, x, inds, call, **({"sorted_rows": True} if sorted_rows else {}))
+        return orig(self, x, inds, call, **(dict(kw, sorted_rows=True) if sorted_rows else kw))
 
     routes._ik_pad = True
     M.Inkling2Experts.routes = routes
