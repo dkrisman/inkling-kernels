@@ -5,12 +5,17 @@
 #   2  P2 minutes: after a restart: every conversation's next turn restores from the SSD cache
 #   3  P3 minutes: after a restart with the cache capped at CAP_PCT % of what the folder holds: eviction while in use
 # SET=VAR=VAL,... adds switches; UNSET=VAR,... drops some. SCALE=0.2 P1=2 P2=2 P3=2: a smoke run.
+# MODEL=name: that model alone on the server. Without it the model of tools/lab_env.sh where that file exists (the
+#   author's machine), else mlx-community--Inkling-2-Mini-oQ4e-mtp. The first line of the output names the model.
 # BURSTS=20: every 20 s a burst of two to six uncached prompts of 150-700 tokens started together (soak.py --bursts).
 #   OUT=dir tools/gpulock.py run --who lead --note soak --eta 70 -- research/small/memguard.sh -- research/kvcore/soak.sh
 cd "$(dirname "$0")/../.."; OUT=${OUT:?OUT=dir}; mkdir -p "$OUT"
 [ -f tools/lab_env.sh ] && . tools/lab_env.sh    # the author's machine only (not in the public repository)
 U=${MODEL:-${SIDE_MODEL:-mlx-community--Inkling-2-Mini-oQ4e-mtp}}; export SIDE_MODEL=$U; base=$OUT/base
 mkdir -m 700 "$base" && cp -p ~/.omlx/settings.json ~/.omlx/model_settings.json "$base/" || exit 1
+# MODEL given: the server loads that model alone (tools/side_only.py, as research/upstream-prs/prcmp.sh does)
+[ -n "${MODEL:-}" ] && { OMLX_MODEL_DIR=$(python3 tools/side_only.py "$base" "$U") && export OMLX_MODEL_DIR || exit 1; }
+echo "##### model $U${MODEL:+ (alone)}"
 stop() { local p; p=$(lsof -t -iTCP:8011 -sTCP:LISTEN); [ -n "$p" ] && kill $p; while lsof -t -iTCP:8011 -sTCP:LISTEN >/dev/null; do sleep 1; done; sleep 3; }
 start() {
   stop

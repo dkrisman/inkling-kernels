@@ -621,6 +621,11 @@ def install_cycles(n, k):
     from omlx.speculative.dflash import drafter as DR
 
     TLS = threading.local()
+    try:    # joinfast.py ('cycle'): while a request is arriving a step ends after the cycle it is in
+        import joinfast as _jf
+        JOIN = _jf.arriving if "cycle" in _jf.ON else None
+    except ImportError:
+        JOIN = None
 
     def init_lane(i):
         TLS.lane = i
@@ -856,6 +861,9 @@ def install_cycles(n, k):
                             break
                     if (stop or step + 1 >= it["k"] or not state.chain or state.next_main is None
                             or state.drafts is None or getattr(state, "boundary_emit_pending", False)):
+                        live.remove(it)
+                    elif JOIN is not None and JOIN():   # a request is arriving: the step ends after this cycle
+                        CYC_STATS["join_cut"] = CYC_STATS.get("join_cut", 0) + 1
                         live.remove(it)
                 step += 1
             d = bg._drafter_for(items[0]["row"].model)
@@ -1162,6 +1170,9 @@ def install_cycles(n, k):
         pend = [None] * len(groups)
         try:
             for rnd in range(k):
+                if rnd and JOIN is not None and JOIN():   # a request is arriving: no further round this step
+                    CYC_STATS["join_cut"] = CYC_STATS.get("join_cut", 0) + 1
+                    break
                 for g in range(len(groups)):
                     if pend[g] is not None:
                         tw = time.perf_counter()
@@ -1328,9 +1339,10 @@ def install_cycles(n, k):
         r = CYC_STATS["rounds"]
         if r % 500 == 0:
             log.warning("inkling-kernels: conc cycles: %d steps, %.2f requests and %.2f cycles per step; ms per step: "
-                        "lanes %.2f (busy %.2f summed), engine-side %.2f; fallback steps %d",
+                        "lanes %.2f (busy %.2f summed), engine-side %.2f; fallback steps %d%s",
                         r, CYC_STATS["rows"] / r, CYC_STATS["cycles"] / r, CYC_STATS["ms"] / r,
-                        CYC_STATS["lane_ms"] / r, CYC_STATS["host"] / r, CYC_STATS["fallback"])
+                        CYC_STATS["lane_ms"] / r, CYC_STATS["host"] / r, CYC_STATS["fallback"],
+                        f"; ended early for an arriving request {CYC_STATS['join_cut']}" if "join_cut" in CYC_STATS else "")
         return True
 
     CYCLES["run"] = run

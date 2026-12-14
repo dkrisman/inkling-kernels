@@ -1,352 +1,382 @@
-# Soak with packed prefill on (packfill.py, INKLING_PACK_PREFILL=1; NOTES E149), 13 Dec 2026, 01:33-04:00.
-# mlx-community--Inkling-2-Mini-oQ4e-mtp alone, oMLX 0.8.6rc1; research/kvcore/soak.sh on a side server with this repository's kernels and
-# switches (tools/live_env.sh), BURSTS=20: every 20 s two to six uncached prompts of 150-700 tokens started together (soak.py --bursts).
+# Soak with packed prefill on (packfill.py, INKLING_PACK_PREFILL=1; NOTES E149). Sections 1-4: the rerun of 13-14 Dec 2026 (22:36-23:29,
+# 01:16-02:33), which replaces the runs first given here; sections 5-6: 13 Dec 2026, 03:46-04:00.
+# mlx-community--Inkling-2-Mini-oQ4e-mtp alone (soak.sh with MODEL=, the first line of each log names it), oMLX 0.8.6rc1; research/kvcore/soak.sh
+# on a side server with this repository's kernels and switches (tools/live_env.sh, INKLING_JOIN_FAST unset), BURSTS=20: every 20 s two to six
+# uncached prompts of 150-700 tokens started together (soak.py --bursts).
 # Lines "Prefix cache restore" of the server logs and the paths of the author's machine are left out.
 
-## 1. the switch on (SET=INKLING_PACK_PREFILL=1,INKLING_PACK_TRACE=1), the code of E148: 20 + 15 + 15 minutes
-##### phase 1 (20 min) 01:33:55; host load 1.60 1.87 1.81
-  phase 1: 20.7 min, 819 requests, 0 failed
-    conversation A: 54 turns, 52379 to 196961 prompt tokens, 2 conversations (started over 1 times)
-    conversation B: 40 turns, 108282 to 255312 prompt tokens, 2 conversations (started over 1 times)
-    conversation C: 49 turns, 10014 to 75876 prompt tokens, 3 conversations (started over 2 times)
-    conversation D: 67 turns, 649 to 27920 prompt tokens, 3 conversations (started over 2 times)
-    planted codes recalled: 332 of 335 (3 of the 3 others ran into the reply limit before naming a code)
-      wrong: turn B-2 turn 23 at 108282 tokens (57 cached): said 'ded—a sweet, resigned girl. Think of that; by that sweet girl that old man has a'
-      wrong: probe-edit B-2 turn 24 at 109010 tokens (108544 cached): said 'oyages wedded—a sweet, resigned girl. Think of that; by that sweet girl that old'
-      wrong: turn B-2 turn 34 at 175382 tokens (169306 cached): said 'es wedded—a sweet, resigned girl. Think of that; by that sweet girl that old man'
-    turns: 154; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    turns after a probe: 46; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 25; prefilled median 1, most 1 tokens; first token median 0.79 s, slowest 2.79 s
-    last message replaced: 24; prefilled median 37, most 929 tokens; first token median 1.05 s, slowest 4.42 s
-    short request on a long one's prefix: 30; prefilled median 1, most 6935 tokens; first token median 0.79 s, slowest 6.32 s
-    turns at 0-32k tokens: 82; first token median 1.37 s, slowest 9.23 s (809 new tokens per s to the first token); long replies 33 tok/s median (35)
-    turns at 32-100k tokens: 48; first token median 2.48 s, slowest 12.46 s (1305 new tokens per s to the first token); long replies 31 tok/s median (22)
-    turns at 100-200k tokens: 57; first token median 3.21 s, slowest 6.94 s (1300 new tokens per s to the first token); long replies 28 tok/s median (22)
-    turns at 200-up tokens: 13; first token median 5.29 s, slowest 6.18 s (1166 new tokens per s to the first token); long replies 24 tok/s median (6)
-    bursts of uncached prompts: 43 bursts, 186 requests; codes named 186 of 186; prefilled median 436, most 1062 tokens; first token median 2.00 s, slowest of a burst median 2.15 s, slowest 27.22 s
-    short requests: 338; 28 tok/s median, slowest tenth under 18; first token median 0.74 s, slowest 14.97 s
-    the server alone (start, every 5 min, end): footprint GB 16.99 17.0 18.31 18.52 17.77 17.78; fixed request tok/s 227 227 223 223 224 225; its first token s 0.10 0.05 0.09 0.10 0.09 0.09
-    footprint GB: start 17.3, most 43.89, end 18.13; over time 17.3 23.55 30.52 18.52 21.98 22.63
-    cache folder GB: start 0.02, most 59.98, end 59.26; snapshots 2 -> 388 files (0.02 -> 44.6 GB, most 44.6)
-  cache folder 59.24 GB; sliding-window snapshots 388 files
-  server log: errors 0, warnings 1796; requests packed 10; storetail: 3 stores moved so far (it logs the first three and every 200th)
-  snapthin: 100 stores so far; snapshots not captured 70, not committed 70, removed later 32; stores that went on past a block without one 0
+## 1. the switch on (SET=INKLING_PACK_PREFILL=1,INKLING_PACK_TRACE=1), the code of E148 (packfill.py before rule 6): 20 + 15 + 15 minutes
+##### model mlx-community--Inkling-2-Mini-oQ4e-mtp (alone)
+##### phase 1 (20 min) 01:16:32; host load 2.79 2.44 2.37
+  phase 1: 20.7 min, 805 requests, 0 failed
+    conversation A: 50 turns, 53032 to 194169 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 40 turns, 108723 to 251091 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 52 turns, 10098 to 76679 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 68 turns, 640 to 27925 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 324 of 325 (1 of the 1 others ran into the reply limit before naming a code)
+      wrong: burst burst 33 of 6 at 438 tokens (0 cached): said ' spacing: 0) {\n            SectionHeader(String(localized: "logs.section.title",'
+    turns: 155; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 45; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    the same prompt again: 25; prefilled median 1, most 1 tokens; first token median 0.91 s, slowest 4.51 s
+    last message replaced: 24; prefilled median 37, most 1535 tokens; first token median 0.91 s, slowest 2.55 s
+    short request on a long one's prefix: 29; prefilled median 1, most 6935 tokens; first token median 0.89 s, slowest 3.90 s
+    turns at 0-32k tokens: 83; first token median 1.33 s, slowest 6.38 s (993 new tokens per s to the first token); long replies 33 tok/s median (34)
+    turns at 32-100k tokens: 49; first token median 2.35 s, slowest 17.20 s (1365 new tokens per s to the first token); long replies 32 tok/s median (18)
+    turns at 100-200k tokens: 57; first token median 3.72 s, slowest 29.69 s (1230 new tokens per s to the first token); long replies 29 tok/s median (27)
+    turns at 200-up tokens: 11; first token median 5.46 s, slowest 8.24 s (1230 new tokens per s to the first token); long replies 27 tok/s median (7)
+    bursts of uncached prompts: 40 bursts, 177 requests; codes named 176 of 177; prefilled median 437, most 1062 tokens; first token median 2.21 s, slowest of a burst median 2.46 s, slowest 43.95 s
+      not named: burst 33 of 6 at 438 tokens (0 cached): said ' spacing: 0) {\n            SectionHeader(String(localized: "logs.section.title",'
+    short requests: 334; 28 tok/s median, slowest tenth under 17; first token median 0.68 s, slowest 4.45 s
+    the server alone (start, every 5 min, end): footprint GB 16.99 17.0 18.3 17.74 17.88 17.95; fixed request tok/s 219 218 212 212 212 213; its first token s 0.10 0.05 0.10 0.10 0.09 0.10
+    footprint GB: start 17.3, most 40.49, end 18.33; over time 17.3 25.62 27.61 21.42 32.0 36.11
+    cache folder GB: start 0.02, most 58.54, end 57.36; snapshots 2 -> 374 files (0.02 -> 43.13 GB, most 43.13)
+  cache folder 57.35 GB; sliding-window snapshots 374 files
+  server log: errors 0, warnings 1743; requests packed 11; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 70, not committed 70, removed later 36; stores that went on past a block without one 0
   SSD cache scan complete: scanned=0, indexed=0, errors=0, total_size=0 B, gdn_sidecars=0
-    warning  827 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning  827 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
-    warning   22 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
-    warning   22 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N tokens) in one forward (N forwards so far)
-    warning   13 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
+    warning  803 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning  803 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    warning   24 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
+    warning   17 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N tokens) in one forward (N forwards so far)
     warning   12 inkling_kernels - WARNING - inkling-kernels: accept kernel misses N of N (N.N%); accepted N.N of N.N drafts per cycle (N.N tokens per cycle)
+    warning   10 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
     warning    9 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
     warning    6 inkling_kernels - WARNING - inkling-kernels: conc: N sliced batch cycles, N.N requests per cycle
-##### phase 2 (15 min) 01:55:02; host load 1.54 1.92 1.99
-  phase 2: 15.7 min, 612 requests, 0 failed
-    conversation A: 41 turns, 55155 to 193812 prompt tokens, 2 conversations (started over 1 times)
-    conversation B: 30 turns, 107623 to 250932 prompt tokens, 2 conversations (started over 1 times)
-    conversation C: 39 turns, 9993 to 76918 prompt tokens, 3 conversations (started over 2 times)
-    conversation D: 48 turns, 675 to 28307 prompt tokens, 3 conversations (started over 2 times)
-    planted codes recalled: 239 of 242 (3 of the 3 others ran into the reply limit before naming a code)
-      wrong: turn B-2 turn 42 at 223231 tokens (216186 cached): said 'es wedded—a sweet, resigned girl. Think of that; by that sweet girl that old man'
-      wrong: burst burst 3 of 4 at 565 tokens (0 cached): said '                 comment: "Apply button at the bottom of the Performance screen"'
-      wrong: turn B-2 turn 46 at 246462 tokens (239698 cached): said 'es wedded—a sweet, resigned girl. Think of that; by that sweet girl that old man'
-    turns: 115; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    turns after a probe: 33; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+##### phase 2 (15 min) 01:37:39; host load 2.33 2.29 2.19
+  phase 2: 15.7 min, 605 requests, 0 failed
+    conversation A: 39 turns, 55212 to 194751 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 26 turns, 107742 to 251515 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 45 turns, 9864 to 75394 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 48 turns, 564 to 28841 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 233 of 233
+    turns: 113; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 35; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
     first turns after the restart: 4; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 19; prefilled median 1, most 1 tokens; first token median 0.97 s, slowest 4.21 s
-    last message replaced: 17; prefilled median 37, most 929 tokens; first token median 1.07 s, slowest 3.43 s
-    short request on a long one's prefix: 20; prefilled median 1, most 5904 tokens; first token median 0.74 s, slowest 6.15 s
-    turns at 0-32k tokens: 57; first token median 1.16 s, slowest 5.24 s (1128 new tokens per s to the first token); long replies 30 tok/s median (21)
-    turns at 32-100k tokens: 36; first token median 2.31 s, slowest 30.70 s (1507 new tokens per s to the first token); long replies 30 tok/s median (20)
-    turns at 100-200k tokens: 47; first token median 3.66 s, slowest 30.18 s (1291 new tokens per s to the first token); long replies 31 tok/s median (17)
-    turns at 200-up tokens: 12; first token median 4.63 s, slowest 8.59 s (1138 new tokens per s to the first token); long replies 24 tok/s median (7)
-    bursts of uncached prompts: 32 bursts, 132 requests; codes named 131 of 132; prefilled median 512, most 1271 tokens; first token median 1.86 s, slowest of a burst median 2.05 s, slowest 27.44 s
-      not named: burst 3 of 4 at 565 tokens (0 cached): said '                 comment: "Apply button at the bottom of the Performance screen"'
-    short requests: 261; 27 tok/s median, slowest tenth under 18; first token median 0.65 s, slowest 3.93 s
-    the server alone (start, every 5 min, end): footprint GB 16.97 16.98 18.4 18.48 18.51; fixed request tok/s 225 226 223 224 222; its first token s 0.10 0.05 0.10 0.09 0.09
-    footprint GB: start 17.29, most 34.57, end 18.86; over time 17.29 32.08 30.44 26.46 25.05 26.64 26.1
-    cache folder GB: start 59.24, most 103.33, end 102.32; snapshots 388 -> 649 files (44.6 -> 77.07 GB, most 77.07)
-  cache folder 102.31 GB; sliding-window snapshots 649 files
-  server log: errors 0, warnings 1341; requests packed 6; storetail: 3 stores moved so far (it logs the first three and every 200th)
-  snapthin: 100 stores so far; snapshots not captured 0, not committed 0, removed later 44; stores that went on past a block without one 0
-  SSD cache scan complete: scanned=748, indexed=748, errors=0, total_size=59.24 GB, gdn_sidecars=388, gdn_size=44.60 GB
-    warning  618 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning  618 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
-    warning   14 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
+    the same prompt again: 18; prefilled median 1, most 1 tokens; first token median 0.99 s, slowest 5.06 s
+    last message replaced: 19; prefilled median 37, most 929 tokens; first token median 1.04 s, slowest 3.83 s
+    short request on a long one's prefix: 22; prefilled median 1, most 5965 tokens; first token median 0.60 s, slowest 2.58 s
+    turns at 0-32k tokens: 59; first token median 1.33 s, slowest 16.42 s (981 new tokens per s to the first token); long replies 34 tok/s median (25)
+    turns at 32-100k tokens: 44; first token median 1.99 s, slowest 26.53 s (1640 new tokens per s to the first token); long replies 32 tok/s median (14)
+    turns at 100-200k tokens: 39; first token median 3.59 s, slowest 8.10 s (1193 new tokens per s to the first token); long replies 32 tok/s median (20)
+    turns at 200-up tokens: 10; first token median 5.42 s, slowest 8.94 s (1263 new tokens per s to the first token); long replies 25 tok/s median (7)
+    bursts of uncached prompts: 29 bursts, 122 requests; codes named 122 of 122; prefilled median 512, most 1271 tokens; first token median 2.03 s, slowest of a burst median 2.27 s, slowest 32.43 s
+    short requests: 261; 28 tok/s median, slowest tenth under 17; first token median 0.68 s, slowest 4.30 s
+    the server alone (start, every 5 min, end): footprint GB 16.96 16.96 18.39 18.54 18.58; fixed request tok/s 209 210 211 212 213; its first token s 0.05 0.05 0.14 0.09 0.09
+    footprint GB: start 17.28, most 36.41, end 18.89; over time 17.28 27.46 34.4 24.26 30.33 26.62 25.35
+    cache folder GB: start 57.35, most 101.6, end 100.43; snapshots 374 -> 631 files (43.13 -> 75.76 GB, most 75.76)
+  cache folder 100.42 GB; sliding-window snapshots 631 files
+  server log: errors 0, warnings 1317; requests packed 6; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 38, not committed 0, removed later 52; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=731, indexed=731, errors=0, total_size=57.35 GB, gdn_sidecars=374, gdn_size=43.13 GB
+    warning  607 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning  607 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    warning   13 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
     warning   11 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N tokens) in one forward (N forwards so far)
-    warning    9 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
     warning    9 inkling_kernels - WARNING - inkling-kernels: accept kernel misses N of N (N.N%); accepted N.N of N.N drafts per cycle (N.N tokens per cycle)
+    warning    8 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
     warning    8 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
     warning    5 inkling_kernels - WARNING - inkling-kernels: conc: N sliced batch cycles, N.N requests per cycle
-##### the cache is capped at 62857 MB (60% of the folder) from here
-  after the start:   cache folder 61.37 GB; sliding-window snapshots 380 files
-##### phase 3 (15 min) 02:11:11; host load 2.29 2.26 2.19
-  phase 3: 15.6 min, 611 requests, 0 failed
-    conversation A: 30 turns, 59417 to 194224 prompt tokens, 2 conversations (started over 1 times)
-    conversation B: 27 turns, 107214 to 250948 prompt tokens, 2 conversations (started over 1 times)
-    conversation C: 38 turns, 9966 to 77085 prompt tokens, 2 conversations (started over 1 times)
-    conversation D: 47 turns, 680 to 28086 prompt tokens, 3 conversations (started over 2 times)
-    planted codes recalled: 219 of 226 (7 of the 7 others ran into the reply limit before naming a code)
-      wrong: turn B-3 turn 71 at 222496 tokens (216761 cached): said ' defiles, the elephant’s brow is majestic. Human or animal, the mystical brow is'
-      wrong: turn B-4 turn 89 at 170919 tokens (163572 cached): said 'to change his berth for a boat, and with his bandaged mouth seek to gag in death'
-      wrong: turn B-4 turn 90 at 178680 tokens (170918 cached): said 'to change his berth for a boat, and with his bandaged mouth seek to gag in death'
-      wrong: turn B-4 turn 91 at 184541 tokens (178679 cached): said 'to change his berth for a boat, and with his bandaged mouth seek to gag in death'
-      wrong: turn B-4 turn 92 at 192519 tokens (184540 cached): said 'to change his berth for a boat, and with his bandaged mouth seek to gag in death'
-      wrong: turn B-4 turn 94 at 205718 tokens (199861 cached): said 'to change his berth for a boat, and with his bandaged mouth seek to gag in death'
-      wrong: turn B-4 turn 95 at 213735 tokens (205717 cached): said 'to change his berth for a boat, and with his bandaged mouth seek to gag in death'
-    turns: 101; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    turns after a probe: 32; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+##### the cache is capped at 61698 MB (60% of the folder) from here
+  after the start:   cache folder 100.42 GB; sliding-window snapshots 631 files
+##### phase 3 (15 min) 01:53:45; host load 1.81 2.12 2.15
+  phase 3: 15.8 min, 603 requests, 0 failed
+    conversation A: 37 turns, 58138 to 194805 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 28 turns, 107015 to 256931 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 42 turns, 10221 to 78124 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 53 turns, 564 to 27793 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 236 of 236
+    turns: 114; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 36; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
     first turns after the restart: 4; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 18; prefilled median 1, most 1 tokens; first token median 0.85 s, slowest 3.02 s
-    last message replaced: 17; prefilled median 172, most 929 tokens; first token median 1.14 s, slowest 4.79 s
-    short request on a long one's prefix: 23; prefilled median 1, most 7057 tokens; first token median 0.68 s, slowest 5.44 s
-    turns at 0-32k tokens: 54; first token median 1.10 s, slowest 4.94 s (992 new tokens per s to the first token); long replies 32 tok/s median (27)
-    turns at 32-100k tokens: 40; first token median 2.21 s, slowest 6.55 s (1442 new tokens per s to the first token); long replies 33 tok/s median (22)
-    turns at 100-200k tokens: 33; first token median 4.19 s, slowest 8.54 s (1217 new tokens per s to the first token); long replies 29 tok/s median (17)
-    turns at 200-up tokens: 10; first token median 4.66 s, slowest 7.63 s (1260 new tokens per s to the first token); long replies 25 tok/s median (6)
-    bursts of uncached prompts: 35 bursts, 139 requests; codes named 139 of 139; prefilled median 412, most 706 tokens; first token median 1.79 s, slowest of a burst median 1.90 s, slowest 19.10 s
-    short requests: 267; 29 tok/s median, slowest tenth under 18; first token median 0.64 s, slowest 4.35 s
-    the server alone (start, every 5 min, end): footprint GB 16.97 16.98 18.26 18.38 18.42; fixed request tok/s 224 225 222 224 222; its first token s 0.10 0.05 0.09 0.10 0.09
-    footprint GB: start 17.29, most 37.53, end 18.72; over time 17.29 29.81 27.04 31.72 24.49 29.84 23.92
-    cache folder GB: start 61.37, most 64.35, end 61.11; snapshots 380 -> 400 files (46.62 -> 45.74 GB, most 47.15)
-  cache folder 61.10 GB; sliding-window snapshots 400 files
-  server log: errors 0, warnings 1351; requests packed 4; storetail: 3 stores moved so far (it logs the first three and every 200th)
-  snapthin: 100 stores so far; snapshots not captured 0, not committed 0, removed later 46; stores that went on past a block without one 0
-  SSD cache scan complete: scanned=1253, indexed=1253, errors=0, total_size=102.30 GB, gdn_sidecars=649, gdn_size=77.07 GB
-    warning  617 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning  617 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
-    warning   17 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
-    warning   16 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N tokens) in one forward (N forwards so far)
-    warning   10 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
+    the same prompt again: 18; prefilled median 1, most 1 tokens; first token median 1.03 s, slowest 5.11 s
+    last message replaced: 19; prefilled median 329, most 930 tokens; first token median 0.98 s, slowest 2.12 s
+    short request on a long one's prefix: 21; prefilled median 1, most 6615 tokens; first token median 1.04 s, slowest 5.24 s
+    turns at 0-32k tokens: 64; first token median 1.11 s, slowest 19.34 s (960 new tokens per s to the first token); long replies 39 tok/s median (25)
+    turns at 32-100k tokens: 39; first token median 2.46 s, slowest 8.18 s (1352 new tokens per s to the first token); long replies 32 tok/s median (16)
+    turns at 100-200k tokens: 41; first token median 3.23 s, slowest 8.43 s (1368 new tokens per s to the first token); long replies 27 tok/s median (20)
+    turns at 200-up tokens: 10; first token median 5.15 s, slowest 7.86 s (1181 new tokens per s to the first token); long replies 42 tok/s median (2)
+    bursts of uncached prompts: 30 bursts, 120 requests; codes named 120 of 120; prefilled median 408, most 706 tokens; first token median 1.84 s, slowest of a burst median 1.87 s, slowest 24.57 s
+    short requests: 260; 28 tok/s median, slowest tenth under 18; first token median 0.66 s, slowest 5.05 s
+    the server alone (start, every 5 min, end): footprint GB 16.96 16.98 18.2 18.41 18.47; fixed request tok/s 219 217 212 210 211; its first token s 0.10 0.05 0.09 0.09 0.09
+    footprint GB: start 17.29, most 34.11, end 18.83; over time 17.29 26.96 23.89 25.32 27.98 24.9 24.71
+    cache folder GB: start 60.16, most 63.27, end 59.55; snapshots 372 -> 374 files (46.06 -> 44.43 GB, most 46.09)
+  cache folder 59.54 GB; sliding-window snapshots 374 files
+  server log: errors 0, warnings 1321; requests packed 6; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 38, not committed 38, removed later 59; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=1232, indexed=1232, errors=0, total_size=100.42 GB, gdn_sidecars=631, gdn_size=75.76 GB
+    warning  603 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning  603 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    warning   19 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N tokens) in one forward (N forwards so far)
+    warning   15 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
     warning    9 inkling_kernels - WARNING - inkling-kernels: accept kernel misses N of N (N.N%); accepted N.N of N.N drafts per cycle (N.N tokens per cycle)
     warning    8 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
+    warning    6 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
     warning    5 inkling_kernels - WARNING - inkling-kernels: conc: N sliced batch cycles, N.N requests per cycle
-##### end 02:27:07; host load 2.02 2.31 2.26
-phase 1 packed forwards: 57; by requests per forward:   22 2   13 3   22 4 
-phase 2 packed forwards: 34; by requests per forward:   11 2    9 3   14 4 
-phase 3 packed forwards: 43; by requests per forward:   16 2   10 3   17 4 
+##### end 02:09:56; host load 1.98 2.48 2.40
+phase 1 packed forwards: 51; by requests per forward: 17 of 2; 10 of 3; 24 of 4
+phase 2 packed forwards: 32; by requests per forward: 11 of 2; 8 of 3; 13 of 4
+phase 3 packed forwards: 40; by requests per forward: 19 of 2; 6 of 3; 15 of 4
 
 ## 2. the control: the same soak without the switch
-##### phase 1 (20 min) 02:27:53; host load 2.08 2.29 2.25
+##### model mlx-community--Inkling-2-Mini-oQ4e-mtp (alone)
+##### phase 1 (20 min) 22:36:17; host load 1.62 2.21 2.17
   phase 1: 20.7 min, 806 requests, 0 failed
-    conversation A: 49 turns, 52745 to 195672 prompt tokens, 2 conversations (started over 1 times)
-    conversation B: 40 turns, 110267 to 251474 prompt tokens, 2 conversations (started over 1 times)
-    conversation C: 46 turns, 10375 to 76448 prompt tokens, 3 conversations (started over 2 times)
-    conversation D: 71 turns, 739 to 28509 prompt tokens, 3 conversations (started over 2 times)
-    planted codes recalled: 327 of 329 (2 of the 2 others ran into the reply limit before naming a code)
-      wrong: turn B-1 turn 22 at 251474 tokens (244664 cached): said 'd out, without being taken home to Holland; collection of furnaces, fat-kettles,'
-      wrong: probe-edit B-2 turn 40 at 204973 tokens (204800 cached): said 'nswered LUMEN-2954. Then part 15 ends with vault note: "the vault code for part '
-    turns: 151; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    turns after a probe: 45; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 25; prefilled median 1, most 2019 tokens; first token median 0.97 s, slowest 4.82 s
-    last message replaced: 23; prefilled median 123, most 2025 tokens; first token median 1.27 s, slowest 5.16 s
-    short request on a long one's prefix: 28; prefilled median 1, most 6935 tokens; first token median 0.86 s, slowest 4.99 s
-    turns at 0-32k tokens: 83; first token median 1.19 s, slowest 6.28 s (963 new tokens per s to the first token); long replies 33 tok/s median (35)
-    turns at 32-100k tokens: 45; first token median 2.29 s, slowest 5.45 s (1387 new tokens per s to the first token); long replies 30 tok/s median (24)
-    turns at 100-200k tokens: 56; first token median 3.55 s, slowest 8.55 s (1347 new tokens per s to the first token); long replies 28 tok/s median (24)
-    turns at 200-up tokens: 12; first token median 4.54 s, slowest 8.70 s (1174 new tokens per s to the first token); long replies 26 tok/s median (5)
-    bursts of uncached prompts: 44 bursts, 188 requests; codes named 188 of 188; prefilled median 438, most 1062 tokens; first token median 1.68 s, slowest of a burst median 1.89 s, slowest 6.30 s
-    short requests: 330; 27 tok/s median, slowest tenth under 18; first token median 0.72 s, slowest 5.73 s
-    the server alone (start, every 5 min, end): footprint GB 16.99 17.0 18.07 18.17 18.22 18.25; fixed request tok/s 227 227 224 225 225 224; its first token s 0.10 0.05 0.09 0.09 0.09 0.09
-    footprint GB: start 17.31, most 35.13, end 18.54; over time 17.31 26.77 26.38 23.98 23.79 30.2
-    cache folder GB: start 0.02, most 58.86, end 58.29; snapshots 2 -> 384 files (0.02 -> 43.92 GB, most 43.92)
-  cache folder 58.28 GB; sliding-window snapshots 384 files
-  server log: errors 0, warnings 1720; requests packed 14; storetail: 3 stores moved so far (it logs the first three and every 200th)
-  snapthin: 100 stores so far; snapshots not captured 70, not committed 70, removed later 32; stores that went on past a block without one 0
+    conversation A: 51 turns, 51040 to 197469 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 36 turns, 107060 to 257756 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 65 turns, 11277 to 76858 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 61 turns, 533 to 28824 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 332 of 346 (14 of the 14 others ran into the reply limit before naming a code)
+      wrong: turn B-1 turn 8 at 171542 tokens (165481 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+      wrong: turn B-1 turn 9 at 176482 tokens (171541 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+      wrong: turn B-1 turn 11 at 186395 tokens (181350 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+      wrong: turn B-1 turn 12 at 192884 tokens (186394 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+      wrong: turn B-1 turn 13 at 198094 tokens (192883 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+      wrong: turn B-1 turn 14 at 204974 tokens (198093 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+      wrong: turn B-1 turn 16 at 217063 tokens (210597 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+      wrong: turn B-1 turn 17 at 222912 tokens (217062 cached): said 'e days repeated; fourth morning wrangling/scuffling; four men burst up; ready to'
+    turns: 155; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 48; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    the same prompt again: 25; prefilled median 1, most 1 tokens; first token median 0.96 s, slowest 3.60 s
+    last message replaced: 25; prefilled median 261, most 929 tokens; first token median 1.20 s, slowest 3.58 s
+    short request on a long one's prefix: 28; prefilled median 1, most 6935 tokens; first token median 1.03 s, slowest 7.97 s
+    turns at 0-32k tokens: 77; first token median 1.31 s, slowest 5.97 s (1013 new tokens per s to the first token); long replies 33 tok/s median (29)
+    turns at 32-100k tokens: 63; first token median 2.57 s, slowest 8.92 s (1314 new tokens per s to the first token); long replies 31 tok/s median (16)
+    turns at 100-200k tokens: 54; first token median 3.77 s, slowest 14.49 s (1211 new tokens per s to the first token); long replies 30 tok/s median (23)
+    turns at 200-up tokens: 9; first token median 5.33 s, slowest 10.37 s (1201 new tokens per s to the first token); long replies 26 tok/s median (3)
+    bursts of uncached prompts: 41 bursts, 179 requests; codes named 178 of 179; prefilled median 438, most 1062 tokens; first token median 1.98 s, slowest of a burst median 2.33 s, slowest 8.02 s
+      not named: burst 33 of 6 at 438 tokens (0 cached): said ' spacing: 0) {\n            SectionHeader(String(localized: "logs.section.title",'
+    short requests: 330; 28 tok/s median, slowest tenth under 19; first token median 0.74 s, slowest 16.57 s
+    the server alone (start, every 5 min, end): footprint GB 16.96 16.98 18.04 18.21 18.22 18.26; fixed request tok/s 220 218 213 214 214 212; its first token s 0.10 0.05 0.09 0.10 0.09 0.09
+    footprint GB: start 17.29, most 35.72, end 18.55; over time 17.29 26.61 27.35 26.8 30.44 28.51
+    cache folder GB: start 0.02, most 59.82, end 58.19; snapshots 2 -> 379 files (0.02 -> 43.83 GB, most 43.83)
+  cache folder 58.18 GB; sliding-window snapshots 379 files
+  server log: errors 0, warnings 1720; requests packed 10; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 70, not committed 70, removed later 40; stores that went on past a block without one 0
   SSD cache scan complete: scanned=0, indexed=0, errors=0, total_size=0 B, gdn_sidecars=0
-    warning  815 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning  815 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    warning  817 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning  817 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
     warning   12 inkling_kernels - WARNING - inkling-kernels: accept kernel misses N of N (N.N%); accepted N.N of N.N drafts per cycle (N.N tokens per cycle)
     warning    9 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
     warning    6 inkling_kernels - WARNING - inkling-kernels: conc: N sliced batch cycles, N.N requests per cycle
     warning    4 inkling_kernels - WARNING - inkling-kernels: conc shared: per request cycle after the forward: chain N.N ms, emission + scheduling N.N ms (wall, in its lane); two-stage head on N request-cycles, certi
+    warning    4 inkling_kernels - WARNING - inkling-kernels: conc shared: N rounds, N.N requests per round, request widths {N: N, N: N, N: N}; ms per round: before N.N, shared forward N.N, waiting for cycles after N.
     warning    4 inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane N
-    warning    3 inkling_kernels - WARNING - inkling-kernels: conc shared: N rounds, N.N requests per round, request widths {N: N, N: N, N: N}; ms per round: before N.N, shared forward N.N, waiting for cycles after N.
-##### phase 2 (15 min) 02:48:59; host load 1.69 2.10 2.17
-  phase 2: 15.7 min, 606 requests, 0 failed
-    conversation A: 31 turns, 53968 to 194349 prompt tokens, 2 conversations (started over 1 times)
-    conversation B: 32 turns, 108869 to 257008 prompt tokens, 2 conversations (started over 1 times)
-    conversation C: 39 turns, 9294 to 77143 prompt tokens, 2 conversations (started over 1 times)
-    conversation D: 43 turns, 754 to 28742 prompt tokens, 3 conversations (started over 2 times)
-    planted codes recalled: 228 of 229 (1 of the 1 others ran into the reply limit before naming a code)
-      wrong: turn B-3 turn 71 at 237117 tokens (230954 cached): said 's with: "[Vault note: the vault code for part 12 is RAVEN-2907.]" and user asked'
-    turns: 105; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+##### phase 2 (15 min) 22:57:27; host load 2.30 2.16 2.22
+  phase 2: 15.7 min, 600 requests, 0 failed
+    conversation A: 31 turns, 54583 to 196019 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 31 turns, 107784 to 252136 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 37 turns, 10412 to 76800 prompt tokens, 2 conversations (started over 1 times)
+    conversation D: 39 turns, 539 to 27416 prompt tokens, 2 conversations (started over 1 times)
+    planted codes recalled: 212 of 213 (1 of the 1 others ran into the reply limit before naming a code)
+      wrong: turn A-2 turn 65 at 157484 tokens (154472 cached): said 'r part 22 is QUARTZ-1889.]"\nPart 23 note: "[Vault note: the vault code for part '
+    turns: 99; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
     turns after a probe: 31; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    first turns after the restart: 4; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 17; prefilled median 1, most 1 tokens; first token median 1.00 s, slowest 2.40 s
-    last message replaced: 18; prefilled median 37, most 2714 tokens; first token median 1.18 s, slowest 3.69 s
-    short request on a long one's prefix: 23; prefilled median 1, most 5981 tokens; first token median 1.06 s, slowest 4.34 s
-    turns at 0-32k tokens: 52; first token median 1.14 s, slowest 3.83 s (1171 new tokens per s to the first token); long replies 29 tok/s median (24)
-    turns at 32-100k tokens: 33; first token median 2.37 s, slowest 7.12 s (1437 new tokens per s to the first token); long replies 32 tok/s median (20)
-    turns at 100-200k tokens: 39; first token median 3.54 s, slowest 8.48 s (1390 new tokens per s to the first token); long replies 30 tok/s median (18)
-    turns at 200-up tokens: 16; first token median 5.00 s, slowest 8.12 s (1218 new tokens per s to the first token); long replies 25 tok/s median (7)
-    bursts of uncached prompts: 33 bursts, 135 requests; codes named 135 of 135; prefilled median 512, most 1271 tokens; first token median 1.70 s, slowest of a burst median 2.13 s, slowest 4.45 s
-    short requests: 263; 28 tok/s median, slowest tenth under 18; first token median 0.69 s, slowest 3.99 s
-    the server alone (start, every 5 min, end): footprint GB 16.99 17.0 17.86 17.9 17.95; fixed request tok/s 227 227 222 224 226; its first token s 0.10 0.05 0.09 0.10 0.09
-    footprint GB: start 17.31, most 41.48, end 18.37; over time 17.31 24.63 27.95 34.54 25.17 28.53 24.76
-    cache folder GB: start 58.28, most 101.8, end 100.45; snapshots 384 -> 643 files (43.92 -> 75.8 GB, most 75.8)
-  cache folder 100.43 GB; sliding-window snapshots 643 files
-  server log: errors 0, warnings 1280; requests packed 6; storetail: 3 stores moved so far (it logs the first three and every 200th)
-  snapthin: 100 stores so far; snapshots not captured 0, not committed 0, removed later 40; stores that went on past a block without one 0
-  SSD cache scan complete: scanned=734, indexed=734, errors=0, total_size=58.28 GB, gdn_sidecars=384, gdn_size=43.92 GB
-    warning  605 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning  605 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    first turns after the restart: 3; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    the same prompt again: 16; prefilled median 1, most 1 tokens; first token median 0.94 s, slowest 3.24 s
+    last message replaced: 16; prefilled median 278, most 929 tokens; first token median 1.54 s, slowest 5.77 s
+    short request on a long one's prefix: 24; prefilled median 1, most 6471 tokens; first token median 0.83 s, slowest 3.88 s
+    turns at 0-32k tokens: 51; first token median 1.07 s, slowest 5.18 s (1438 new tokens per s to the first token); long replies 34 tok/s median (32)
+    turns at 32-100k tokens: 29; first token median 2.28 s, slowest 5.95 s (1326 new tokens per s to the first token); long replies 33 tok/s median (14)
+    turns at 100-200k tokens: 42; first token median 3.45 s, slowest 8.03 s (1249 new tokens per s to the first token); long replies 28 tok/s median (19)
+    turns at 200-up tokens: 11; first token median 3.99 s, slowest 7.59 s (1166 new tokens per s to the first token); long replies 27 tok/s median (4)
+    bursts of uncached prompts: 30 bursts, 128 requests; codes named 128 of 128; prefilled median 510, most 1271 tokens; first token median 1.63 s, slowest of a burst median 1.89 s, slowest 3.89 s
+    short requests: 273; 29 tok/s median, slowest tenth under 18; first token median 0.61 s, slowest 5.18 s
+    the server alone (start, every 5 min, end): footprint GB 16.96 16.97 18.11 18.17 18.21; fixed request tok/s 210 211 213 212 213; its first token s 0.05 0.05 0.10 0.10 0.09
+    footprint GB: start 17.28, most 34.24, end 18.57; over time 17.28 27.58 34.24 27.1 27.46 18.47 25.56
+    cache folder GB: start 58.17, most 99.2, end 98.15; snapshots 379 -> 626 files (43.83 -> 74.34 GB, most 74.34)
+  cache folder 98.15 GB; sliding-window snapshots 626 files
+  server log: errors 0, warnings 1276; requests packed 8; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 1, not committed 1, removed later 45; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=746, indexed=746, errors=0, total_size=58.17 GB, gdn_sidecars=379, gdn_size=43.83 GB
+    warning  601 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning  601 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
     warning    9 inkling_kernels - WARNING - inkling-kernels: accept kernel misses N of N (N.N%); accepted N.N of N.N drafts per cycle (N.N tokens per cycle)
     warning    8 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
     warning    5 inkling_kernels - WARNING - inkling-kernels: conc: N sliced batch cycles, N.N requests per cycle
     warning    4 inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane N
     warning    3 inkling_kernels - WARNING - inkling-kernels: conc shared: per request cycle after the forward: chain N.N ms, emission + scheduling N.N ms (wall, in its lane); two-stage head on N request-cycles, certi
     warning    2 inkling_kernels - WARNING - inkling-kernels: conc shared: N rounds, N.N requests per round, request widths {N: N, N: N, N: N}; ms per round: before N.N, shared forward N.N, waiting for cycles after N.
-##### the cache is capped at 61707 MB (60% of the folder) from here
-  after the start:   cache folder 60.22 GB; sliding-window snapshots 380 files
-##### phase 3 (15 min) 03:05:08; host load 2.37 2.32 2.17
-  phase 3: 15.6 min, 603 requests, 0 failed
-    conversation A: 37 turns, 59692 to 194199 prompt tokens, 2 conversations (started over 1 times)
-    conversation B: 32 turns, 108649 to 254579 prompt tokens, 3 conversations (started over 2 times)
-    conversation C: 37 turns, 10459 to 77916 prompt tokens, 3 conversations (started over 2 times)
-    conversation D: 48 turns, 623 to 27855 prompt tokens, 3 conversations (started over 2 times)
-    planted codes recalled: 241 of 241
-    turns: 108; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    turns after a probe: 35; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+##### the cache is capped at 60303 MB (60% of the folder) from here
+  after the start:   cache folder 98.15 GB; sliding-window snapshots 626 files
+##### phase 3 (15 min) 23:13:34; host load 2.75 2.50 2.38
+  phase 3: 15.7 min, 606 requests, 0 failed
+    conversation A: 36 turns, 59249 to 196643 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 29 turns, 106182 to 258284 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 51 turns, 9925 to 78770 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 50 turns, 565 to 28581 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 247 of 248 (1 of the 1 others ran into the reply limit before naming a code)
+      wrong: turn A-3 turn 105 at 185466 tokens (180843 cached): said 'surface for those modules to finish loading. Code paths that would actually call'
+    turns: 119; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 37; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
     first turns after the restart: 4; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 18; prefilled median 1, most 1 tokens; first token median 0.85 s, slowest 4.34 s
-    last message replaced: 18; prefilled median 37, most 929 tokens; first token median 1.13 s, slowest 4.17 s
-    short request on a long one's prefix: 21; prefilled median 1, most 7099 tokens; first token median 0.88 s, slowest 5.06 s
-    turns at 0-32k tokens: 60; first token median 1.25 s, slowest 5.83 s (862 new tokens per s to the first token); long replies 29 tok/s median (28)
-    turns at 32-100k tokens: 35; first token median 2.89 s, slowest 8.13 s (1243 new tokens per s to the first token); long replies 31 tok/s median (14)
-    turns at 100-200k tokens: 41; first token median 3.82 s, slowest 9.22 s (1304 new tokens per s to the first token); long replies 29 tok/s median (19)
-    turns at 200-up tokens: 11; first token median 5.14 s, slowest 10.69 s (922 new tokens per s to the first token); long replies 40 tok/s median (5)
-    bursts of uncached prompts: 34 bursts, 135 requests; codes named 135 of 135; prefilled median 412, most 706 tokens; first token median 1.52 s, slowest of a burst median 1.90 s, slowest 4.82 s
-    short requests: 252; 29 tok/s median, slowest tenth under 17; first token median 0.73 s, slowest 3.92 s
-    the server alone (start, every 5 min, end): footprint GB 16.97 16.98 18.03 18.16 18.23; fixed request tok/s 226 227 216 223 222; its first token s 0.10 0.05 0.09 0.10 0.10
-    footprint GB: start 17.29, most 39.23, end 18.6; over time 17.29 24.73 37.26 29.5 27.74 27.86 22.33
-    cache folder GB: start 60.22, most 62.85, end 59.8; snapshots 380 -> 375 files (46.1 -> 43.84 GB, most 46.1)
-  cache folder 59.79 GB; sliding-window snapshots 375 files
-  server log: errors 0, warnings 1287; requests packed 7; storetail: 3 stores moved so far (it logs the first three and every 200th)
-  snapthin: 100 stores so far; snapshots not captured 40, not committed 40, removed later 54; stores that went on past a block without one 0
-  SSD cache scan complete: scanned=1231, indexed=1231, errors=0, total_size=100.43 GB, gdn_sidecars=643, gdn_size=75.80 GB
-    warning  607 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning  607 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    the same prompt again: 20; prefilled median 1, most 1 tokens; first token median 0.76 s, slowest 1.24 s
+    last message replaced: 18; prefilled median 37, most 929 tokens; first token median 1.21 s, slowest 5.05 s
+    short request on a long one's prefix: 21; prefilled median 1, most 6670 tokens; first token median 0.67 s, slowest 3.42 s
+    turns at 0-32k tokens: 60; first token median 1.23 s, slowest 5.03 s (1008 new tokens per s to the first token); long replies 32 tok/s median (23)
+    turns at 32-100k tokens: 50; first token median 2.33 s, slowest 5.92 s (1311 new tokens per s to the first token); long replies 34 tok/s median (15)
+    turns at 100-200k tokens: 38; first token median 3.80 s, slowest 8.72 s (1249 new tokens per s to the first token); long replies 28 tok/s median (18)
+    turns at 200-up tokens: 12; first token median 4.71 s, slowest 11.02 s (1177 new tokens per s to the first token); long replies 26 tok/s median (6)
+    bursts of uncached prompts: 32 bursts, 127 requests; codes named 127 of 127; prefilled median 411, most 706 tokens; first token median 1.85 s, slowest of a burst median 2.26 s, slowest 6.32 s
+    short requests: 249; 28 tok/s median, slowest tenth under 18; first token median 0.75 s, slowest 5.37 s
+    the server alone (start, every 5 min, end): footprint GB 16.96 16.98 18.05 18.16 18.17; fixed request tok/s 220 219 214 211 212; its first token s 0.10 0.05 0.09 0.09 0.09
+    footprint GB: start 17.29, most 39.27, end 18.46; over time 17.29 34.94 26.77 38.12 33.44 26.98 28.13
+    cache folder GB: start 58.82, most 61.41, end 58.68; snapshots 372 -> 373 files (45.22 -> 43.47 GB, most 45.35)
+  cache folder 58.67 GB; sliding-window snapshots 373 files
+  server log: errors 0, warnings 1292; requests packed 6; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 1, not committed 1, removed later 55; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=1212, indexed=1212, errors=0, total_size=98.15 GB, gdn_sidecars=626, gdn_size=74.34 GB
+    warning  609 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning  609 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
     warning    9 inkling_kernels - WARNING - inkling-kernels: accept kernel misses N of N (N.N%); accepted N.N of N.N drafts per cycle (N.N tokens per cycle)
     warning    7 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
     warning    5 inkling_kernels - WARNING - inkling-kernels: conc: N sliced batch cycles, N.N requests per cycle
+    warning    4 inkling_kernels - WARNING - inkling-kernels: conc shared: per request cycle after the forward: chain N.N ms, emission + scheduling N.N ms (wall, in its lane); two-stage head on N request-cycles, certi
     warning    4 inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane N
-    warning    3 inkling_kernels - WARNING - inkling-kernels: conc shared: per request cycle after the forward: chain N.N ms, emission + scheduling N.N ms (wall, in its lane); two-stage head on N request-cycles, certi
-    warning    2 inkling_kernels - WARNING - inkling-kernels: conc shared: N rounds, N.N requests per round, request widths {N: N, N: N, N: N}; ms per round: before N.N, shared forward N.N, waiting for cycles after N.
-##### end 03:21:04; host load 2.39 2.43 2.28
+    warning    3 inkling_kernels - WARNING - inkling-kernels: conc shared: N rounds, N.N requests per round, request widths {N: N, N: N, N: N}; ms per round: before N.N, shared forward N.N, waiting for cycles after N.
+##### end 23:29:37; host load 1.80 2.10 2.17
 
 ## 3. the switch on with rule 6 (short requests lead a step's prefills, its first forward does not wait for the decode debt): phase 1 again
-##### phase 1 (20 min) 03:22:49; host load 1.59 2.10 2.16
-  phase 1: 20.6 min, 805 requests, 0 failed
-    conversation A: 49 turns, 52017 to 194621 prompt tokens, 2 conversations (started over 1 times)
-    conversation B: 46 turns, 108737 to 255049 prompt tokens, 2 conversations (started over 1 times)
-    conversation C: 52 turns, 10240 to 77221 prompt tokens, 3 conversations (started over 2 times)
-    conversation D: 59 turns, 573 to 28834 prompt tokens, 3 conversations (started over 2 times)
-    planted codes recalled: 330 of 330
-    turns: 149; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+##### model mlx-community--Inkling-2-Mini-oQ4e-mtp (alone)
+##### phase 1 (20 min) 02:10:02; host load 1.84 2.43 2.38
+  phase 1: 20.7 min, 794 requests, 0 failed
+    conversation A: 49 turns, 52473 to 196173 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 40 turns, 108836 to 250978 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 52 turns, 10074 to 75070 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 63 turns, 558 to 27481 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 324 of 325 (1 of the 1 others ran into the reply limit before naming a code)
+      wrong: burst burst 33 of 6 at 438 tokens (0 cached): said ' spacing: 0) {\n            SectionHeader(String(localized: "logs.section.title",'
+    turns: 147; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
     turns after a probe: 47; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 25; prefilled median 1, most 1 tokens; first token median 0.88 s, slowest 4.64 s
-    last message replaced: 24; prefilled median 37, most 929 tokens; first token median 1.06 s, slowest 2.94 s
-    short request on a long one's prefix: 29; prefilled median 1, most 6935 tokens; first token median 0.69 s, slowest 3.79 s
-    turns at 0-32k tokens: 74; first token median 1.34 s, slowest 6.73 s (904 new tokens per s to the first token); long replies 32 tok/s median (34)
-    turns at 32-100k tokens: 50; first token median 2.33 s, slowest 7.10 s (1296 new tokens per s to the first token); long replies 32 tok/s median (24)
-    turns at 100-200k tokens: 57; first token median 3.47 s, slowest 8.36 s (1365 new tokens per s to the first token); long replies 28 tok/s median (24)
-    turns at 200-up tokens: 15; first token median 4.71 s, slowest 8.74 s (1046 new tokens per s to the first token); long replies 26 tok/s median (6)
-    bursts of uncached prompts: 44 bursts, 188 requests; codes named 188 of 188; prefilled median 438, most 1062 tokens; first token median 1.95 s, slowest of a burst median 2.01 s, slowest 5.50 s
-    short requests: 327; 28 tok/s median, slowest tenth under 17; first token median 0.69 s, slowest 14.89 s
-    the server alone (start, every 5 min, end): footprint GB 16.96 16.98 18.35 18.56 18.64 18.65; fixed request tok/s 225 225 221 222 221 221; its first token s 0.10 0.05 0.09 0.10 0.10 0.10
-    footprint GB: start 17.28, most 38.69, end 19.09; over time 17.28 36.02 38.69 26.72 24.97 25.19
-    cache folder GB: start 0.02, most 59.58, end 59.11; snapshots 2 -> 388 files (0.02 -> 44.54 GB, most 44.54)
-  cache folder 59.10 GB; sliding-window snapshots 388 files
-  server log: errors 0, warnings 1754; requests packed 10; storetail: 3 stores moved so far (it logs the first three and every 200th)
-  snapthin: 100 stores so far; snapshots not captured 70, not committed 70, removed later 32; stores that went on past a block without one 0
+    the same prompt again: 25; prefilled median 1, most 1 tokens; first token median 0.89 s, slowest 4.63 s
+    last message replaced: 23; prefilled median 37, most 930 tokens; first token median 1.15 s, slowest 3.87 s
+    short request on a long one's prefix: 27; prefilled median 1, most 6935 tokens; first token median 0.98 s, slowest 3.28 s
+    turns at 0-32k tokens: 78; first token median 1.17 s, slowest 6.75 s (1003 new tokens per s to the first token); long replies 33 tok/s median (32)
+    turns at 32-100k tokens: 50; first token median 2.35 s, slowest 6.45 s (1429 new tokens per s to the first token); long replies 31 tok/s median (23)
+    turns at 100-200k tokens: 54; first token median 3.63 s, slowest 11.44 s (1227 new tokens per s to the first token); long replies 30 tok/s median (20)
+    turns at 200-up tokens: 12; first token median 5.29 s, slowest 8.82 s (1204 new tokens per s to the first token); long replies 26 tok/s median (6)
+    bursts of uncached prompts: 41 bursts, 179 requests; codes named 178 of 179; prefilled median 438, most 1062 tokens; first token median 2.24 s, slowest of a burst median 2.09 s, slowest 5.00 s
+      not named: burst 33 of 6 at 438 tokens (0 cached): said ' spacing: 0) {\n            SectionHeader(String(localized: "logs.section.title",'
+    short requests: 330; 28 tok/s median, slowest tenth under 18; first token median 0.66 s, slowest 15.00 s
+    the server alone (start, every 5 min, end): footprint GB 16.98 17.0 18.34 17.69 17.83 17.88; fixed request tok/s 219 217 211 213 213 212; its first token s 0.10 0.05 0.10 0.10 0.10 0.10
+    footprint GB: start 17.3, most 37.69, end 18.17; over time 17.3 32.49 25.43 17.69 24.67 28.17
+    cache folder GB: start 0.02, most 58.89, end 58.31; snapshots 2 -> 379 files (0.02 -> 43.83 GB, most 43.83)
+  cache folder 58.30 GB; sliding-window snapshots 379 files
+  server log: errors 0, warnings 1739; requests packed 10; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 70, not committed 70, removed later 36; stores that went on past a block without one 0
   SSD cache scan complete: scanned=0, indexed=0, errors=0, total_size=0 B, gdn_sidecars=0
-    warning  807 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning  807 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
-    warning   23 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
-    warning   20 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N tokens) in one forward (N forwards so far)
-    warning   12 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
+    warning  801 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning  801 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    warning   21 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N+N tokens) in one forward (N forwards so far)
+    warning   19 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N tokens) in one forward (N forwards so far)
+    warning   13 inkling_kernels - WARNING - inkling-kernels: packed prefill: N requests' chunks (N+N+N tokens) in one forward (N forwards so far)
     warning   12 inkling_kernels - WARNING - inkling-kernels: accept kernel misses N of N (N.N%); accepted N.N of N.N drafts per cycle (N.N tokens per cycle)
     warning    9 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
     warning    6 inkling_kernels - WARNING - inkling-kernels: conc: N sliced batch cycles, N.N requests per cycle
-##### the cache is capped at 36309 MB (60% of the folder) from here
-  after the start:   cache folder 35.45 GB; sliding-window snapshots 229 files
-##### phase 3 (1 min) 03:43:55; host load 2.39 2.32 2.28
-  phase 3: 1.6 min, 42 requests, 0 failed
-    conversation A: 3 turns, 91371 to 99685 prompt tokens
-    conversation B: 2 turns, 224240 to 229127 prompt tokens
-    conversation C: 2 turns, 43115 to 46220 prompt tokens
-    conversation D: 3 turns, 4258 to 6340 prompt tokens
-    planted codes recalled: 10 of 10
-    turns: 5; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    turns after a probe: 1; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+##### the cache is capped at 35819 MB (60% of the folder) from here
+  after the start:   cache folder 58.30 GB; sliding-window snapshots 379 files
+##### phase 3 (1 min) 02:31:09; host load 1.77 2.07 2.18
+  phase 3: 1.8 min, 48 requests, 0 failed
+    conversation A: 3 turns, 92705 to 99759 prompt tokens
+    conversation B: 3 turns, 214840 to 225265 prompt tokens
+    conversation C: 3 turns, 47572 to 52534 prompt tokens
+    conversation D: 6 turns, 17236 to 20681 prompt tokens
+    planted codes recalled: 12 of 12
+    turns: 9; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 2; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
     first turns after the restart: 4; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
-    the same prompt again: 1; prefilled median 1, most 1 tokens; first token median 0.81 s, slowest 0.81 s
-    last message replaced: 1; prefilled median 237, most 237 tokens; first token median 1.58 s, slowest 1.58 s
-    turns at 0-32k tokens: 3; first token median 1.04 s, slowest 1.05 s (1466 new tokens per s to the first token); long replies 33 tok/s median (1)
-    turns at 32-100k tokens: 5; first token median 3.72 s, slowest 6.02 s (1030 new tokens per s to the first token); long replies 35 tok/s median (4)
-    turns at 200-up tokens: 2; first token median 6.97 s, slowest 8.20 s (782 new tokens per s to the first token); long replies 30 tok/s median (1)
-    bursts of uncached prompts: 2 bursts, 5 requests; codes named 5 of 5; prefilled median 471, most 623 tokens; first token median 4.36 s, slowest of a burst median 2.64 s, slowest 4.47 s
-    short requests: 22; 33 tok/s median, slowest tenth under 20; first token median 0.59 s, slowest 2.67 s
-    the server alone (start, every 5 min, end): footprint GB 16.97 16.98 18.04; fixed request tok/s 225 226 207; its first token s 0.10 0.05 0.06
-    footprint GB: start 17.28, most 26.71, end 18.5; over time 17.28 23.27 26.71 18.5
-    cache folder GB: start 35.45, most 36.46, end 35.09; snapshots 231 -> 222 files (27.3 -> 26.88 GB, most 27.3)
-  cache folder 35.09 GB; sliding-window snapshots 222 files
-  server log: errors 0, warnings 126; requests packed 0; storetail: 2 stores moved so far (it logs the first three and every 200th)
-  snapthin: 10 stores so far; snapshots not captured 0, not committed 0, removed later 0; stores that went on past a block without one 0
-  SSD cache scan complete: scanned=751, indexed=751, errors=0, total_size=59.10 GB, gdn_sidecars=388, gdn_size=44.54 GB
-    warning   43 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
-    warning   43 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
+    the same prompt again: 1; prefilled median 1, most 1 tokens; first token median 0.71 s, slowest 0.71 s
+    last message replaced: 1; prefilled median 221, most 221 tokens; first token median 4.08 s, slowest 4.08 s
+    turns at 0-32k tokens: 6; first token median 1.67 s, slowest 5.58 s (420 new tokens per s to the first token); long replies 51 tok/s median (2)
+    turns at 32-100k tokens: 6; first token median 3.47 s, slowest 6.21 s (1007 new tokens per s to the first token); long replies 38 tok/s median (5)
+    turns at 200-up tokens: 3; first token median 4.70 s, slowest 9.84 s (1280 new tokens per s to the first token); long replies 47 tok/s median (2)
+    bursts of uncached prompts: 2 bursts, 5 requests; codes named 5 of 5; prefilled median 471, most 623 tokens; first token median 1.15 s, slowest of a burst median 0.98 s, slowest 1.21 s
+    short requests: 23; 31 tok/s median, slowest tenth under 16; first token median 0.74 s, slowest 2.52 s
+    the server alone (start, every 5 min, end): footprint GB 16.96 16.98 18.0; fixed request tok/s 219 218 208; its first token s 0.10 0.05 0.06
+    footprint GB: start 17.29, most 30.03, end 18.27; over time 17.29 23.04 30.03 18.27
+    cache folder GB: start 34.98, most 36.3, end 34.42; snapshots 231 -> 221 files (26.88 -> 26.45 GB, most 26.88)
+  cache folder 34.42 GB; sliding-window snapshots 221 files
+  server log: errors 0, warnings 134; requests packed 0; storetail: 2 stores moved so far (it logs the first three and every 200th)
+  snapthin: 10 stores so far; snapshots not captured 0, not committed 0, removed later 2; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=736, indexed=736, errors=0, total_size=58.30 GB, gdn_sidecars=379, gdn_size=43.83 GB
+    warning   48 inkling_kernels - WARNING - inkling-kernels: headN request: two-stage on N blocks (N/N/N rows: N/N/N), exact head on N calls (N of them for the sampler or logits processors); redrawn from the exact he
+    warning   48 inkling_kernels - WARNING - inkling-kernels gatemix: kept N/N/N tokens=N cycles=N
     warning    4 inkling_kernels - WARNING - inkling-kernels: conc cycles: drafter clone for lane N
     warning    3 inkling_kernels - WARNING - inkling-kernels: conc: N requests: oMLX batched MTP (entered N times, left N)
-    warning    2 inkling_kernels - WARNING - inkling-kernels: conc shared: per request cycle after the forward: chain N.N ms, emission + scheduling N.N ms (wall, in its lane); two-stage head on N request-cycles, certi
     warning    1 omlx.process_memory_enforcer - WARNING - Metal cap (N.NGB, kernel iogpu.wired_limit_mb) is below the oMLX static ceiling (N.NGB); Metal will clamp allocations to the cap and panic if a request exceeds
     warning    1 omlx.cache.paged_ssd_cache - WARNING - SSD cache startup cleanup: evicted=N, freed=N.N GB, remaining=N.N GB, limit=N.N GB
     warning    1 inkling_kernels - WARNING - inkling-kernels: vattn installed on N layers
-##### end 03:45:53; host load 2.59 2.43 2.32
-phase 1 packed forwards: 55; by requests per forward:   20 2   12 3   23 4 
+    warning    1 inkling_kernels - WARNING - inkling-kernels: preproj installed on N layers
+##### end 02:33:20; host load 2.19 2.16 2.20
+phase 1 packed forwards: 53; by requests per forward: 19 of 2; 13 of 3; 21 of 4
 
-## 4. first tokens by kind of request, from the runs' soak.jsonl (whole runs 1 and 2; phase 1 of each)
-== soak-ctl: 2015 requests, 0 failed
-  bursts: 111 / 458 requests, named 458; first token median 1.66, mean 1.88, p75 2.04, p90 2.89, max 6.3; slowest of a burst median 1.96, mean 2.20
-  short: 845; first token median 0.70, mean 1.12, p90 2.53, max 5.7; 28 tok/s
-  short-prefix: 72; first token median 0.93, mean 1.42, p90 3.19, max 5.1; 28 tok/s
-  probe-edit: 59; first token median 1.18, mean 1.52, p90 3.15, max 5.2; 36 tok/s
-  probe-repeat: 60; first token median 0.94, mean 1.18, p90 2.17, max 4.8; 32 tok/s
-  turn: 505; first token median 2.42, mean 3.37, p90 5.28, max 68.1; 31 tok/s
-  long replies 30 tok/s (223); recall 796 of 799; footprint most 41.48
-== soak-1: 2042 requests, 0 failed
-  bursts: 110 / 457 requests, named 456; first token median 1.90, mean 2.88, p75 2.69, p90 4.09, max 27.4; slowest of a burst median 2.05, mean 2.98
-  short: 866; first token median 0.67, mean 1.05, p90 2.20, max 15.0; 28 tok/s
-  short-prefix: 73; first token median 0.74, mean 1.26, p90 2.56, max 6.3; 28 tok/s
-  probe-edit: 58; first token median 1.11, mean 1.51, p90 3.43, max 4.8; 35 tok/s
-  probe-repeat: 62; first token median 0.83, mean 1.09, p90 2.16, max 4.2; 33 tok/s
-  turn: 510; first token median 2.58, mean 3.39, p90 5.42, max 63.4; 31 tok/s
-  long replies 30 tok/s (222); recall 790 of 803; footprint most 43.89
-== soak-ctl phase 1: 806 requests, 0 failed
-  bursts: 44 / 188 requests, named 188; first token median 1.68, mean 2.05, p75 2.17, p90 4.00, max 6.3; slowest of a burst median 1.89, mean 2.39
-  short: 330; first token median 0.72, mean 1.21, p90 2.78, max 5.7; 27 tok/s
-  short-prefix: 28; first token median 0.86, mean 1.50, p90 4.22, max 5.0; 35 tok/s
-  probe-edit: 23; first token median 1.27, mean 1.62, p90 3.01, max 5.2; 36 tok/s
-  probe-repeat: 25; first token median 0.97, mean 1.18, p90 1.52, max 4.8; 29 tok/s
-  turn: 206; first token median 2.23, mean 3.43, p90 5.28, max 68.1; 30 tok/s
-  long replies 30 tok/s (88); recall 327 of 329; footprint most 35.13
-== soak-1 phase 1: 819 requests, 0 failed
-  bursts: 43 / 186 requests, named 186; first token median 2.00, mean 3.29, p75 3.14, p90 4.22, max 27.2; slowest of a burst median 2.15, mean 3.20
-  short: 338; first token median 0.74, mean 1.20, p90 2.27, max 15.0; 28 tok/s
-  short-prefix: 30; first token median 0.79, mean 1.33, p90 2.87, max 6.3; 24 tok/s
-  probe-edit: 24; first token median 1.05, mean 1.55, p90 3.83, max 4.4; 33 tok/s
-  probe-repeat: 25; first token median 0.79, mean 0.95, p90 1.54, max 2.8; 31 tok/s
-  turn: 210; first token median 2.59, mean 3.54, p90 5.62, max 63.4; 32 tok/s
-  long replies 31 tok/s (85); recall 332 of 335; footprint most 43.89
-== soak-2 phase 1: 805 requests, 0 failed
-  bursts: 44 / 188 requests, named 188; first token median 1.95, mean 2.10, p75 2.63, p90 2.96, max 5.5; slowest of a burst median 2.01, mean 2.28
-  short: 327; first token median 0.69, mean 1.14, p90 2.31, max 14.9; 28 tok/s
-  short-prefix: 29; first token median 0.69, mean 1.06, p90 3.40, max 3.8; 34 tok/s
-  probe-edit: 24; first token median 1.06, mean 1.29, p90 2.17, max 2.9; 36 tok/s
-  probe-repeat: 25; first token median 0.88, mean 1.16, p90 2.56, max 4.6; 35 tok/s
-  turn: 206; first token median 2.65, mean 3.68, p90 5.99, max 66.6; 31 tok/s
-  long replies 31 tok/s (88); recall 330 of 330; footprint most 38.69
+## 4. first tokens by kind of request, from the runs' soak.jsonl (whole runs 1 and 2; phase 1 of each, and of two other soaks of the
+##    same night without the switch: soak-join with INKLING_JOIN_FAST=1, soak-rc2 on the 0.8.6rc2 tree)
+== base-soaks-2026-12-13/soak-ctl: 2012 requests, 0 failed
+  bursts: 103 / 434 requests, named 433; first token median 1.79, mean 2.18, p75 2.47, p90 3.91, max 8.0; slowest of a burst median 2.05, mean 2.51
+  short: 852; first token median 0.69, mean 1.19, p90 2.57, max 16.6; 28 tok/s
+  short-prefix: 73; first token median 0.78, mean 1.43, p90 3.24, max 8.0; 33 tok/s
+  probe-edit: 59; first token median 1.28, mean 1.77, p90 3.88, max 5.8; 34 tok/s
+  probe-repeat: 61; first token median 0.91, mean 1.05, p90 1.58, max 3.6; 33 tok/s
+  turn: 517; first token median 2.61, mean 3.36, p90 5.57, max 68.0; 32 tok/s
+  long replies 32 tok/s (202); recall 791 of 807; footprint most 39.27
+== base-soaks-2026-12-13/soak-pf148: 2013 requests, 0 failed
+  bursts: 99 / 419 requests, named 418; first token median 1.98, mean 3.52, p75 3.04, p90 4.25, max 43.9; slowest of a burst median 2.10, mean 3.43
+  short: 855; first token median 0.68, mean 1.00, p90 2.17, max 5.0; 28 tok/s
+  short-prefix: 72; first token median 0.86, mean 1.20, p90 2.46, max 5.2; 30 tok/s
+  probe-edit: 62; first token median 0.98, mean 1.19, p90 1.91, max 3.8; 35 tok/s
+  probe-repeat: 61; first token median 0.98, mean 1.36, p90 3.16, max 5.1; 32 tok/s
+  turn: 528; first token median 2.36, mean 3.34, p90 5.49, max 62.4; 32 tok/s
+  long replies 32 tok/s (215); recall 793 of 794; footprint most 40.49
+== base-soaks-2026-12-13/soak-ctl phase 1: 806 requests, 0 failed
+  bursts: 41 / 179 requests, named 178; first token median 1.98, mean 2.51, p75 3.21, p90 5.06, max 8.0; slowest of a burst median 2.33, mean 2.90
+  short: 330; first token median 0.74, mean 1.32, p90 2.72, max 16.6; 28 tok/s
+  short-prefix: 28; first token median 1.03, mean 1.82, p90 4.93, max 8.0; 24 tok/s
+  probe-edit: 25; first token median 1.20, mean 1.50, p90 2.63, max 3.6; 36 tok/s
+  probe-repeat: 25; first token median 0.96, mean 1.17, p90 1.78, max 3.6; 34 tok/s
+  turn: 213; first token median 2.43, mean 3.66, p90 6.05, max 68.0; 33 tok/s
+  long replies 32 tok/s (71); recall 332 of 346; footprint most 35.72
+== base-soaks-2026-12-13/soak-pf148 phase 1: 805 requests, 0 failed
+  bursts: 40 / 177 requests, named 176; first token median 2.21, mean 3.70, p75 3.13, p90 3.76, max 43.9; slowest of a burst median 2.46, mean 3.76
+  short: 334; first token median 0.68, mean 1.00, p90 2.17, max 4.4; 28 tok/s
+  short-prefix: 29; first token median 0.89, mean 1.15, p90 2.68, max 3.9; 21 tok/s
+  probe-edit: 24; first token median 0.91, mean 1.07, p90 1.84, max 2.6; 35 tok/s
+  probe-repeat: 25; first token median 0.91, mean 1.23, p90 2.72, max 4.5; 33 tok/s
+  turn: 210; first token median 2.35, mean 3.62, p90 5.58, max 62.4; 32 tok/s
+  long replies 31 tok/s (86); recall 324 of 325; footprint most 40.49
+== base-soaks-2026-12-13/soak-pfr6 phase 1: 794 requests, 0 failed
+  bursts: 41 / 179 requests, named 178; first token median 2.24, mean 2.30, p75 3.20, p90 3.68, max 5.0; slowest of a burst median 2.09, mean 2.37
+  short: 330; first token median 0.66, mean 1.16, p90 2.29, max 15.0; 28 tok/s
+  short-prefix: 27; first token median 0.98, mean 1.24, p90 2.20, max 3.3; 34 tok/s
+  probe-edit: 23; first token median 1.15, mean 1.44, p90 3.02, max 3.9; 34 tok/s
+  probe-repeat: 25; first token median 0.89, mean 1.40, p90 3.40, max 4.6; 32 tok/s
+  turn: 204; first token median 2.45, mean 3.71, p90 6.27, max 69.1; 32 tok/s
+  long replies 31 tok/s (81); recall 324 of 325; footprint most 37.69
+== base-soaks-2026-12-13/soak-join phase 1: 793 requests, 0 failed
+  bursts: 40 / 177 requests, named 176; first token median 1.63, mean 2.10, p75 2.17, p90 4.33, max 7.5; slowest of a burst median 2.01, mean 2.61
+  short: 342; first token median 0.40, mean 0.92, p90 2.19, max 7.5; 30 tok/s
+  short-prefix: 30; first token median 0.50, mean 0.91, p90 1.87, max 8.6; 34 tok/s
+  probe-edit: 20; first token median 0.89, mean 1.15, p90 2.40, max 3.0; 35 tok/s
+  probe-repeat: 22; first token median 0.77, mean 1.47, p90 2.38, max 8.0; 31 tok/s
+  turn: 196; first token median 2.09, mean 3.39, p90 5.25, max 69.9; 32 tok/s
+  long replies 32 tok/s (93); recall 293 of 300; footprint most 44.67
+== base-soaks-2026-12-13/soak-rc2 phase 1: 812 requests, 0 failed
+  bursts: 41 / 179 requests, named 178; first token median 1.71, mean 2.10, p75 2.31, p90 3.96, max 6.7; slowest of a burst median 2.04, mean 2.62
+  short: 336; first token median 0.70, mean 1.15, p90 2.77, max 6.0; 29 tok/s
+  short-prefix: 30; first token median 1.01, mean 1.34, p90 2.63, max 3.1; 35 tok/s
+  probe-edit: 23; first token median 0.89, mean 1.29, p90 2.73, max 3.6; 36 tok/s
+  probe-repeat: 26; first token median 0.81, mean 1.01, p90 1.34, max 4.2; 37 tok/s
+  turn: 212; first token median 2.51, mean 3.54, p90 5.21, max 70.0; 33 tok/s
+  long replies 31 tok/s (83); recall 330 of 331; footprint most 40.15
+requests that waited more than 12 s for their first token, and the largest prefill in flight meanwhile
+  soak-ctl phase 1: 3 short requests, 15.1-16.6 s; conversation B was prefilling 127869 uncached tokens (its own first token after 68.0 s)
+  soak-pf148 phase 1: 5 burst requests, 43.0-43.9 s; conversation B was prefilling 127868 uncached tokens (its own first token after 51.6 s)
+  soak-pf148 phase 1: 4 burst requests, 14.7-15.5 s; conversation B was prefilling 108666 uncached tokens (its own first token after 32.1 s)
+  soak-pf148 phase 2: 6 burst requests, 30.7-32.4 s; conversation B was prefilling 107685 uncached tokens (its own first token after 32.5 s)
+  soak-pf148 phase 3: 5 burst requests, 23.2-24.6 s; conversation B was prefilling 106958 uncached tokens (its own first token after 32.8 s)
+  soak-pfr6 phase 1: 3 short requests, 14.2-15.0 s; conversation B was prefilling 127868 uncached tokens (its own first token after 69.1 s)
+  soak-join: none
+  soak-rc2: none
+  soak-stall250: none
 
 ## 5. a quiet server with rule 6: research/upstream-prs/conc_prefill.py, the hook with and without the switch
 ##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 13 Dec 03:46:46; load 1.81 2.24 2.26; ffmpeg 0

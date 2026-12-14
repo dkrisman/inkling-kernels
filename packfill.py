@@ -515,8 +515,8 @@ def activate() -> bool:
     # Without this module a short prompt is prefilled at admission, at once: before the next chunk of a long
     # prompt in prefill and without waiting for the decode time that prefill owes. On the resumable path, which a
     # request must take to share a forward, oMLX runs prefills in arrival order and one forward per step behind
-    # that debt; under a mixed load (growing conversations, a 108k-token cold prompt) the short requests' first
-    # token came later than without the switch (median 1.90 s against 1.66 s, the worst 27 s against 6 s). So
+    # that debt; under a mixed load (growing conversations, cold prompts of 107k-128k tokens) the short requests'
+    # first token came later than without the switch (median 1.98 s against 1.79 s, the worst 44 s against 8 s). So
     # the requests that can share a forward lead the step, and its first forward does not wait for the debt.
     def advance(self, scheduled, rejected, *args, **kwargs):
         if ours(self.model) and self.prefilling:

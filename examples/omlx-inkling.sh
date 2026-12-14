@@ -74,6 +74,11 @@ export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
 # on a server doing little else: beside long conversations in prefill it costs a few tenths of a second per
 # request instead, so leave it off for a mixed load.
 # export INKLING_PACK_PREFILL=1
+# Optional, off here: a chat request joins the scheduler step that is about to start instead of waiting out a
+# whole one. First token of a cached request beside two to four running ones 0.19-0.27 s instead of
+# 0.32-0.49 s, throughput unchanged. It checks oMLX's request path at start and stays off if a
+# release changed it.
+# export INKLING_JOIN_FAST=1
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
 # (oMLX's default is 8; the flag is saved to oMLX's settings).

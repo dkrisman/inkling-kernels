@@ -11,7 +11,7 @@
 #         ours  this repository's kernels and switches as the author runs them (tools/live_env.sh, tools/side.sh);
 #               with a TREE the hook runs on top of that tree
 #   SET   key=json;key=json   model settings written for the model in the arm's data folder (a pull request's switch)
-#   ENV   VAR=VAL;VAR=VAL     environment for the server
+#   ENV   VAR=VAL;VAR=VAL     environment for the server (a ':' inside a value is written '@': the arm's fields are split at ':')
 #   GSET  a.b=json;a.c=json   server settings written into the arm's settings.json (a pull request's switch)
 # Steps per arm, each optional:
 #   CHAT=N        chat bench, N runs of code / prose / explain / longctx (single requests, temperature of the bench)
@@ -54,18 +54,21 @@ EOF
   stop
   if [ "$tree" != - ]; then
     git -C "$PRTREE" checkout -q --detach "$tree" || exit 1
-    find "$PRTREE/omlx" -name __pycache__ -prune -exec rm -r {} + 2>/dev/null
-    echo "  tree: $tree = $(git -C "$PRTREE" log --oneline -1 | cut -c1-90); imports $(cd "$OUT" && PYTHONPATH=$PRTREE "$PY" -c 'import omlx; print(omlx.__file__)')"
+    # the tree's bytecode goes to the arm's own folder, so no arm reads another checkout's and nothing is removed
+    export PYTHONPYCACHEPREFIX=$OUT/pyc-$name
+    echo "  tree: $tree = $(git -C "$PRTREE" log --oneline -1 | cut -c1-90); imports $(cd "$OUT" && PYTHONPATH=$PRTREE "$PY" -c 'import omlx; print(omlx.__file__, omlx.__version__)')"
+  else
+    unset PYTHONPYCACHEPREFIX
   fi
   if [ "$mode" = ours ]; then
     (export OMLX_BIN=$BIN; source tools/live_env.sh; export INKLING_DSPARK_LONG_WEIGHTS=
-     for kv in ${envs//;/ }; do export "$kv"; done
+     for kv in ${envs//;/ }; do export "${kv//@/:}"; done
      [ "$tree" != - ] && export SIDE_PYPATH=$PRTREE
      OMLX_MODEL_DIR=$empty OMLX_BASE="$base" nohup tools/side.sh "$LIVE_KERNELS" > "$OUT/side-$name.log" 2>&1 &)
   else
     (for v in $(env | grep -o -E '^(INKLING|MLX)_[A-Za-z0-9_]*'); do unset "$v"; done; unset PYTHONPATH
      [ "$tree" != - ] && export PYTHONPATH=$PRTREE
-     for kv in ${envs//;/ }; do export "$kv"; done
+     for kv in ${envs//;/ }; do export "${kv//@/:}"; done
      nohup "$BIN" serve --host 127.0.0.1 --port 8011 --model-dir "$empty" --memory-guard-gb 470 --base-path "$base" > "$OUT/side-$name.log" 2>&1 &)
   fi
   up=0; for i in $(seq 1 150); do curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8011/health 2>/dev/null | grep -q 200 && { up=1; break; }; sleep 2; done

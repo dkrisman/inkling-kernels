@@ -131,7 +131,7 @@ def activate_long(spec: str | None = None) -> None:
 
     orig_db = DR.DFlashDrafter._draft_batched
 
-    def _draft_batched(self, rows, counts=None, commit=True):
+    def _draft_batched(self, rows, counts=None, commit=True, **kw):   # kw: head_rows from oMLX 0.8.6rc2
         trunks = getattr(self, "_ik_trunks", None)
         if trunks is None or len(rows) != 1 or not getattr(rows[0][1], "_ik_long", False):
             if _DBG:
@@ -139,7 +139,7 @@ def activate_long(spec: str | None = None) -> None:
                 LONG_STATS[k] = LONG_STATS.get(k, 0) + 1
                 if sum(LONG_STATS.values()) % 100 == 1:
                     log.warning("inkling-kernels: long-trunk debug %s row type %s", LONG_STATS, type(rows[0][1]).__name__ if rows else None)
-            return orig_db(self, rows, counts=counts, commit=commit)
+            return orig_db(self, rows, counts=counts, commit=commit, **kw)
         if _DBG:
             LONG_STATS["routed"] = LONG_STATS.get("routed", 0) + 1
             if LONG_STATS["routed"] % 100 == 1:
@@ -148,7 +148,7 @@ def activate_long(spec: str | None = None) -> None:
         m = self.model
         m.layers, m.norm, self.mask_embedding, m.markov_head._alpha = long_t
         try:
-            return orig_db(self, rows, counts=counts, commit=commit)
+            return orig_db(self, rows, counts=counts, commit=commit, **kw)
         finally:
             m.layers, m.norm, self.mask_embedding, m.markov_head._alpha = base_t
 

@@ -6,7 +6,8 @@ and one value scatter per request (at 32 requests and 4 layers ~290 small ops an
 left ~20 ms of drafting per 32-request step). Here the same function is rebuilt from oMLX's source with those loops
 replaced by one scatter each over flat (request, slot, source row) index arrays: the same slots get the same values
 (a request's new rows never share a slot: n <= ring_slots < capacity), so the rings, positions and drafts are
-unchanged. The source substitutions are asserted, so another oMLX version fails loudly at install.
+unchanged. The source substitutions are asserted, so another oMLX version fails loudly at install (0.8.6rc2 moved
+the block size and the attention call into methods of their own: both forms are listed).
 
 Installed at interpreter start from omlx_hook/sitecustomize.py, before draftw.py and draftbatch.py wrap the method.
 bpredraft.py's adopt also commits all requests' drafts with one async_eval when this is on. With INKLING_DRAFT_ATTN=1
@@ -67,7 +68,9 @@ _SUBS = [
                 _ik_ck.append(ctx_keys)
                 _ik_cv.append(ctx_values)
 """),
-    ("""            keys = mx.concatenate([ring_keys, prop_keys], axis=2)
+    # the block attention: oMLX up to 0.8.6rc1 concatenates and calls MLX's SDPA in place; from 0.8.6rc2 the same
+    # call sits in DFlashDrafter._block_attention (a fused kernel there for blocks wider than the fixed one)
+    [("""            keys = mx.concatenate([ring_keys, prop_keys], axis=2)
             values = mx.concatenate([ring_values, prop_values], axis=2)
             attended = mx.fast.scaled_dot_product_attention(
                 queries,
@@ -97,7 +100,25 @@ _SUBS = [
                     mask=mask,
                     sinks=getattr(attn, "attention_sink_bias", None),
                 )
-"""),
+"""), ("""            attended = self._block_attention(
+                attn, queries, ring_keys, ring_values, prop_keys, prop_values, mask
+            )
+""", """            # draftattn.py, INKLING_DRAFT_ATTN: the ring and block keys read in place, one K/V tile per KV head;
+            # a block wider than the fixed one (a drafter that sizes its verifies) stays with oMLX's own kernel
+            if (_IK_ATTN and not self.causal and not self.query_windows and queries.dtype == mx.bfloat16
+                    and block <= getattr(self, "fixed_block", block)):
+                if _ik_defer:
+                    attended = _ik_attend(queries, ring_keys, ring_values, prop_keys, prop_values, float(attn.scale),
+                                          _ik_ring_ok, getattr(attn, "attention_sink_bias", None), None, None,
+                                          ctx_keys, ctx_values, _ik_ovalid)
+                else:
+                    attended = _ik_attend(queries, ring_keys, ring_values, prop_keys, prop_values, float(attn.scale),
+                                          ring_valid, getattr(attn, "attention_sink_bias", None))
+            else:
+                attended = self._block_attention(
+                    attn, queries, ring_keys, ring_values, prop_keys, prop_values, mask
+                )
+""")],
     ("""        new_keys, new_values = [], []
 """, """        # INKLING_DRAFT_DEFER: a predraft leaves the rings alone; adopt writes its rows in place
         _ik_defer = bool(_IK_DEFER and _IK_ATTN and not commit and _wr and not self.causal
@@ -120,11 +141,15 @@ _SUBS = [
             if _ik_defer:
                 self._predraft._ik_rows = (_ik_ck, _ik_cv, _wf_a, _wr_a, _wj_a)
 """),
-    ("""        block = self.block_size
-""", """        # INKLING_DRAFT_BLOCK: batched drafts run a shorter block (anchor + fewer masks; the rings and capacity
-        # keep the drafter's block_size)
-        block = min(self.block_size, _IK_BLOCK) if (_IK_BLOCK and len(rows) > 1) else self.block_size
-"""),
+    # INKLING_DRAFT_BLOCK: batched drafts run a shorter block (anchor + fewer masks; the rings and capacity keep
+    # the drafter's block_size). From 0.8.6rc2 oMLX picks the block in DFlashDrafter._next_block.
+    [("""        block = self.block_size
+""", """        block = min(self.block_size, _IK_BLOCK) if (_IK_BLOCK and len(rows) > 1) else self.block_size
+"""), ("""        block = self._next_block([state for state, *_ in rows])
+""", """        block = self._next_block([state for state, *_ in rows])
+        if _IK_BLOCK and len(rows) > 1:
+            block = min(block, _IK_BLOCK)
+""")],
 ]
 
 
@@ -141,9 +166,11 @@ def build(DR=None):
                 if isinstance(item, ast.FunctionDef) and item.name == "_draft_batched":
                     fn = ast.get_source_segment(src, item, padded=True)
     assert fn is not None, "DFlashDrafter._draft_batched not found"
-    for old, new in _SUBS:
-        assert fn.count(old) == 1, old
-        fn = fn.replace(old, new)
+    for sub in _SUBS:
+        forms = sub if isinstance(sub, list) else [sub]   # a list: the same step as oMLX's versions write it
+        hits = [(old, new) for old, new in forms if fn.count(old) == 1]
+        assert len(hits) == 1, forms[0][0]
+        fn = fn.replace(*hits[0])
     assert "write_slots" not in fn.replace("write_slots = None", ""), "write_slots still used"
     import draftattn
     DR.__dict__["_ik_attend"] = draftattn.attend

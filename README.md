@@ -48,7 +48,7 @@ takes 11.1 ms (stock: 14.3 ms), drafting the next block takes 2.5 ms, and each c
 batched steps at 8, 16, or 32 requests, the costs are 39, 49, and 67 ms, respectively. At 32 requests, the [32, 3] verify
 forward takes 52.5 ms, acceptance takes 3.5 ms, drafting the next blocks takes 9.0 ms, and the per-request cycle
 code, rollback, and adoption take 2.0 ms. Each request commits about 2.06 tokens per step. `NOTES.md` contains the full
-record, with 123 numbered entries for every A/B test, including unsuccessful attempts.
+record, with 127 numbered entries for every A/B test, including unsuccessful attempts.
 
 ## Fidelity
 
@@ -228,6 +228,8 @@ ends in NOTES seemed promising in isolation but didn't hold up.
 | Prompt cache (optional) | `storetail.py`, `snapthin.py` | A stored conversation that ends at the prompt; fewer sliding-window snapshots on disk |
 | Prefill (optional) | `prefillbuf.py` | `INKLING_PREFILL_BUF_MB=50`: a prompt's prefill evaluated visit by visit under MLX's own command-buffer cap, so the raised caps apply to decoding only |
 | Prefill (optional) | `packfill.py` | `INKLING_PACK_PREFILL=1`: requests that wait together with 64 to 768 uncached tokens each share one prefill forward (oMLX's packed prefill, which the release does not have for this model); each request's cache is bit-identical to its own prefill. For bursts on an otherwise quiet server; beside long conversations in prefill it costs a few tenths of a second per request |
+| Prefill (optional) | `stallcap.py` | `INKLING_STALL_MS=250`: while requests decode, a prefill chunk is sized for that pause at the rate measured at the request's own context. Running streams stall less and short requests start sooner during a long prefill; the long prompt itself starts 12-32% later |
+| Requests (optional) | `joinfast.py` | `INKLING_JOIN_FAST=1`: a chat request joins the scheduler step that is about to start instead of waiting out a whole one, a chain of decode steps ends for an arriving request, and the lanes run one cycle per step while one arrives. First token of a cached request beside 1 / 2 / 4 / 8 running ones 0.14 / 0.19 / 0.27 / 0.30 s instead of 0.30 / 0.32 / 0.49 / 0.38 s, throughput unchanged; it checks oMLX's request path at start and stays off on a release that changed it |
 
 The other top-level modules are optional pieces the hook can load (off by default) and helpers of the live ones.
 Parked experiments are in `experiments/`; NOTES' "Tried, no gain" table says which, and why.

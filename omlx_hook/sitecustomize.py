@@ -33,6 +33,32 @@ if os.environ.get("INKLING_PACK_PREFILL", "") not in ("", "0"):   # waiting requ
 
         print(f"[inkling-kernels] packed prefill disabled: {exc!r}", file=sys.stderr)
 
+if os.environ.get("INKLING_STALL_MS"):   # contended prefill chunks sized by the rate at the request's own context (stallcap.py)
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import stallcap
+
+        stallcap.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] stallcap disabled: {exc!r}", file=sys.stderr)
+
+if os.environ.get("INKLING_JOIN_FAST", "") not in ("", "0"):   # a chat request joins the step about to start (joinfast.py); before conc
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import joinfast
+
+        joinfast.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] joinfast disabled: {exc!r}", file=sys.stderr)
+
 if os.environ.get("INKLING_PREFILL_BUF_MB"):   # prefill under MLX's own command-buffer cap (prefillbuf.py); innermost: before the kernels' first forward
     try:
         import sys
@@ -51,7 +77,7 @@ if os.environ.get("INKLING_PROBE"):
         import cycle_probe
 
         {"2": cycle_probe.activate_light, "3": cycle_probe.activate_timeline,
-         "4": cycle_probe.activate_events, "5": cycle_probe.activate_batched}.get(
+         "4": cycle_probe.activate_events, "5": cycle_probe.activate_batched, "6": cycle_probe.activate_join}.get(
             os.environ["INKLING_PROBE"], cycle_probe.activate)()
     except Exception as exc:
         import sys

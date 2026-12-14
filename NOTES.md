@@ -4829,19 +4829,21 @@ and more, single requests and decode read as without the switch.** (12-13 Dec, 2
   - Where oMLX packs this model itself (`Inkling2Layer._packed_call`, or the family in oMLX's registry) the
     module does nothing and says so in the log.
   - Not in production: one launcher line (`export INKLING_PACK_PREFILL=1`) and a restart, on the owner's word.
-    The soak that followed (E149) says not to: under a mixed load with long conversations the switch costs
-    more than it gives.
+    The soak that followed (E149) says not to: under a mixed load with long conversations the switch gives
+    nothing in the mean and delays the typical request it is for.
 
 
-**E149: soak with packed prefill on (E148): 2,042 requests in 52 minutes, two restarts and a capped cache, none
-failed, no error in the server logs, every turn reusing its whole previous prompt, 134 packed forwards. But under
+**E149: soak with packed prefill on (E148): 2,013 requests in 52 minutes, two restarts and a capped cache, none
+failed, no error in the server logs, every turn reusing its whole previous prompt, 123 packed forwards. But under
 that load the switch does not pay: against the same soak without it, the requests it is for got their first token
-later (median 1.90 s against 1.66 s, the worst 27 s against 6 s). After a change that lets them lead a step's
-prefills the long waits are gone and the mean is level (2.10 s against 2.05 s), the median still 0.3 s later, and
-long conversations' turns start 0.4 s later. On a quiet server the gain of E148 stands. Left off.** (13 Dec,
-01:33-04:00; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, this repository's switches as
-production runs them, no ffmpeg, load 1.5-2.6 from the runs themselves.) Raw:
-`research/results/packfill-soak-e149.txt`; data `~/src/inkling-research/packfill-soak-2026-12-13/`.
+later (median 1.98 s against 1.79 s, mean 3.52 s against 2.18 s, the worst 44 s against 8 s). After a change that
+lets them lead a step's prefills the long waits are gone and the mean is level (2.30 s against 2.10-2.51 s in
+three runs without the switch), the median still 0.3-0.6 s later. On a quiet server the gain of E148 stands. Left
+off.** (The soaks: 13-14 Dec, 22:36-23:29 and 01:16-02:33, a rerun whose figures replace the ones first given
+here; those runs, of 13 Dec 01:33-03:46, were not under the conditions stated. The quiet-server runs: 13 Dec,
+03:46-04:00. oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, this repository's switches as
+production ran them on 13 Dec, no ffmpeg, load 1.5-2.9 from the runs themselves.) Raw:
+`research/results/packfill-soak-e149.txt`; data `~/src/inkling-research/base-soaks-2026-12-13/`.
 
 - **The load.** E123's soak (`research/kvcore/soak.sh`: four conversations growing to 76k-255k tokens and
   starting over, three threads of short requests, probes, the server restarted between three phases, the last
@@ -4849,45 +4851,50 @@ production runs them, no ffmpeg, load 1.5-2.6 from the runs themselves.) Raw:
   uncached tokens and its turns add 2,000 tokens and more. `soak.py --bursts 20` (`BURSTS=20` for `soak.sh`)
   adds what it is for: every 20 s two to six requests started together, each with 150 to 700 tokens of text
   nothing has seen (every other burst behind the cached system prompt) and a planted code to name.
-- **Stable.** With the switch on (the code of E148): 819 + 612 + 611 requests, 0 failed; server logs 0 errors
-  in all three phases; 134 packed forwards (49 of two requests, 32 of three, 53 of four); every turn that had a
+- **Stable.** With the switch on (the code of E148): 805 + 605 + 603 requests, 0 failed; server logs 0 errors
+  in all three phases; 123 packed forwards (47 of two requests, 24 of three, 52 of four); every turn that had a
   previous prompt took all of it from the cache (1 token short), after probes, after both restarts and at the
-  cap; the bursts named 456 of 457 codes and the conversations 334 of 346 (all 13 others ran into the reply
-  limit while still quoting, none named a wrong code); the server alone between the phases 222-227 tok/s
-  throughout; footprint at most 43.9 GB, cache folder at most 103 GB. The control without the switch: 2,015
-  requests, 0 failed, 0 errors, 796 of 799 codes, 216-227 tok/s, 41.5 GB, 102 GB.
+  cap; the bursts named 418 of 419 codes and the conversations 375 of 375 (the one other ran into the reply
+  limit, none named a wrong code); the server alone between the phases 209-219 tok/s throughout; footprint at
+  most 40.5 GB, cache folder at most 102 GB. The control without the switch: 2,012 requests, 0 failed, 0
+  errors, 791 of 807 codes (all 16 others ran into the reply limit while still quoting, 15 of them turns of the
+  two longest conversations at 157k-258k tokens), 210-220 tok/s, 39.3 GB, 99 GB.
 - **Slower for the requests it is for** (first token, s; the whole run):
 
   | | Without the switch | With it (E148's code) |
   |---|---|---|
-  | Burst requests: median / mean / 90th percentile / worst | 1.66 / 1.88 / 2.89 / 6.3 | 1.90 / 2.88 / 4.09 / 27.4 |
-  | Slowest of a burst: median / mean | 1.96 / 2.20 | 2.05 / 2.98 |
-  | Conversation turns: median / mean | 2.42 / 3.37 | 2.58 / 3.39 |
-  | Short requests: median / mean | 0.70 / 1.12 | 0.67 / 1.05 |
+  | Burst requests: median / mean / 90th percentile / worst | 1.79 / 2.18 / 3.91 / 8.0 | 1.98 / 3.52 / 4.25 / 43.9 |
+  | Slowest of a burst: median / mean | 2.05 / 2.51 | 2.10 / 3.43 |
+  | Conversation turns: median / mean | 2.61 / 3.36 | 2.36 / 3.34 |
+  | Short requests: median / mean | 0.69 / 1.19 | 0.68 / 1.00 |
 
 - **Why.** Without the switch a short prompt is prefilled when it is admitted, at once: before the next chunk
   of a long prompt that is in prefill, and without waiting for the decode time that prefill owes
   (`_prefill_gate_open`). A request that may share a forward has to take oMLX's resumable path, and there the
   scheduler advances prefills in arrival order, one forward per step, behind that debt. A burst that arrived
-  while a conversation started over (a cold prompt of 108k tokens) waited for all of its chunks: 27 s. On a
-  quiet server none of this shows, which is why E148's runs did not find it.
+  while a conversation started cold (a prompt of 128k tokens at the start of the run, 107k-109k each time the
+  conversation started over) waited for all of its chunks: 20 of the 419 burst requests, in four such moments,
+  waited 15-44 s. On a quiet server none of this shows, which is why E148's runs did not find it.
 - **Rule 6** (`packfill.py`, `advance` and `gate`): the requests that can share a forward lead the step's
   prefills, and that step's first forward does not wait for the decode debt, as a short prompt at admission
   does not. Phase 1 of the soak again (20 minutes, the same load; first token, s):
 
   | Phase 1 | Without the switch | E148's code | With rule 6 |
   |---|---|---|---|
-  | Burst requests: median / mean / 90th percentile / worst | 1.68 / 2.05 / 4.00 / 6.3 | 2.00 / 3.29 / 4.22 / 27.2 | 1.95 / 2.10 / 2.96 / 5.5 |
-  | Slowest of a burst: median / mean | 1.89 / 2.39 | 2.15 / 3.20 | 2.01 / 2.28 |
-  | Conversation turns: median / mean / 90th percentile | 2.23 / 3.43 / 5.28 | 2.59 / 3.54 / 5.62 | 2.65 / 3.68 / 5.99 |
-  | Short requests: median | 0.72 | 0.74 | 0.69 |
-  | Packed forwards | | 57 | 55 |
+  | Burst requests: median / mean / 90th percentile / worst | 1.98 / 2.51 / 5.06 / 8.0 | 2.21 / 3.70 / 3.76 / 43.9 | 2.24 / 2.30 / 3.68 / 5.0 |
+  | Slowest of a burst: median / mean | 2.33 / 2.90 | 2.46 / 3.76 | 2.09 / 2.37 |
+  | Conversation turns: median / mean / 90th percentile | 2.43 / 3.66 / 6.05 | 2.35 / 3.62 / 5.58 | 2.45 / 3.71 / 6.27 |
+  | Short requests: median | 0.74 | 0.68 | 0.66 |
+  | Packed forwards | | 51 | 53 |
 
-  805 requests, 0 failed, 0 errors, 330 of 330 codes. The long waits are gone and the tail is better than
-  without the switch; the typical burst request is still 0.3 s later, and the conversations' turns 0.4 s later
-  at the median (a long prompt with a short request around stays on the resumable path, rule 5's exception,
-  and short requests are around most of the time in this load). One run per column, each with its own timing
-  of bursts against turns: differences of a tenth of a second are not resolved.
+  794 requests, 0 failed, 0 errors, 324 of 325 codes. The long waits are gone. This control's phase 1 was a
+  slow one for bursts: the same phase of two other soaks of that night without the switch read 1.63 / 2.10 /
+  4.33 / 7.5 (with E153's module, which lets a request join a step sooner) and 1.71 / 2.10 / 3.96 / 6.7 (the
+  hook on the 0.8.6rc2 tree, E152). Against the three, with rule 6 the typical burst request is 0.3-0.6 s
+  later, the mean is inside their range, and the tail and the slowest of a burst are a little better (90th
+  percentile 3.68 s against 3.96-5.06; mean slowest of a burst 2.37 s against 2.61-2.90). The conversations'
+  turns are level with the control. One run per column, each with its own timing of bursts against turns:
+  differences of a tenth of a second are not resolved.
 - **A quiet server, rule 6 included** (`conc_prefill.py` as in E148; mean / slowest, s; the hook without the
   switch in brackets): 4 of 500 tokens 0.67 / 0.82 (0.69 / 0.98), 8 of 500 1.19 / 1.46 (1.24 / 1.68), 1 of
   4,000 with 3 of 500 0.99 / 1.48 (0.92 / 1.63), 4 of 200 0.48 / 0.58 (0.55 / 0.64), 8 of 200 0.89 / 1.07
@@ -4895,13 +4902,338 @@ production runs them, no ffmpeg, load 1.5-2.6 from the runs themselves.) Raw:
   7.66 (5.06 / 7.63). As E148. `tests/test_packfill.py` passes as before; `tests/test_packfill_sched.py` has
   24 checks with the order and the gate.
 - **What it means.** The switch helps a burst of short uncached prompts on a server that is doing little else
-  (the slowest of a burst 13% sooner) and costs a few tenths of a second per request when long conversations
-  are being prefilled at the same time. Which of the two a server sees decides it; production serves long
+  (the slowest of a burst 13% sooner). When long conversations are being prefilled at the same time it makes
+  the typical burst request a few tenths of a second later, for a slightly shorter tail and no gain in the
+  mean. Which of the two a server sees decides it; production serves long
   conversations, so the switch stays off there. The scheduler path it uses is oMLX's own packed-prefill path,
   so an oMLX that packs this model itself may show the same under such a load: not measured.
-- **Not done.** No second run per arm. The remaining 0.3 s at the median is not traced further (candidates:
-  the forward a group waits for is longer than a single request's own; a second forward for a burst of more
-  than four). No soak of the quiet-server case alone, which the short runs of E148 cover.
+- **Not done.** One run per arm on this model. The remaining 0.3 s at the median is not traced further
+  (candidates: the forward a group waits for is longer than a single request's own; a second forward for a
+  burst of more than four). No soak of the quiet-server case alone, which the short runs of E148 cover.
+
+
+**E150: where the first token of a short request goes when others are decoding. A fully cached request answers
+after 0.07 s on an idle server and after 0.30-0.47 s beside two to four running requests (0.51 s median in the
+soak; 1.6 s when a long prompt is in prefill). It waits in whole scheduler steps: about one and a half before it
+is even admitted (two hand-offs to the model thread, each queued behind a running step), then a step that admits
+it and copies every running request's window state, then one more. oMLX as released behaves the same. Three
+levers measured: Python's thread switch interval (nothing), one decode cycle per step instead of two for up to
+four requests (first token 20% sooner, 2-5% less throughput), and prefill chunks sized for a shorter pause
+(`stallcap.py`: short arrivals 35% sooner during a long prefill, long prompts 12-32% later). None is switched
+on.** (13 Dec, 04:15-06:30; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone, no ffmpeg, load
+1.5-2.7 from the runs themselves. The two soak figures, in the first bullet and under lever 3, are from a rerun
+of 13-14 Dec, 22:36-23:29 and 02:33-02:57, and replace the ones first given here, whose runs were not under the
+conditions stated.) Raw: `research/results/first-token-load-e150.txt`; data
+`~/src/inkling-research/join-ttft-2026-12-13/` and, for the soaks, `~/src/inkling-research/base-soaks-2026-12-13/`.
+
+- **In the soak** (E149's control run, 852 short requests of one uncached token, from its request log): with no
+  other request in prefill the first token came after a median 0.51 s (0.29 s at best, whether two or six
+  requests were decoding), against 0.05-0.10 s for the server alone. With a prefill of 1,000 tokens or more in
+  flight (45% of them; such a prefill was running 53% of the time): 1.63 s, and 2.3 s behind one of 8,000 or
+  more.
+- **Measured alone** (`research/kvcore/join_ttft.py`: N requests write long replies, then short requests
+  arrive one at a time; first token, s; this repository's hook / oMLX as released):
+
+  | Running requests | Same prompt again (1 token) | Cached system prompt, new question (12) | New prompt (34) |
+  |---|---|---|---|
+  | 0 | 0.07 / 0.07 | 0.10 / 0.11 | 0.10 / 0.14 |
+  | 2 | 0.30 / 0.30 | 0.36 / 0.35 | 0.36 / 0.37 |
+  | 4 | 0.48 / 0.33 | 0.52 / 0.38 | 0.55 / 0.40 |
+  | 8 | 0.39 / 0.51 | 0.41 / 0.54 | 0.43 / 0.59 |
+  | 4, each after 20k tokens of context | 0.50 / 0.35 | 0.56 / 0.39 | 0.57 / 0.41 |
+
+  The arrival costs the running requests about one extra pause (2 running: 134 ms against their usual 69 ms
+  between deltas; 4: 236 against 133). The hook is slower than the release at four and faster at eight because
+  its step is longer up to four requests (two decode cycles per step on the lanes) and shorter from five (the
+  batched forward).
+- **Step by step** (`INKLING_PROBE=6`, `omlx_hook/cycle_probe.py`: from `Scheduler.add_request` to the first
+  text, with the admission step's pieces timed). Two running requests, a fully cached prompt: the step that
+  admits it takes 89-99 ms where a step otherwise takes 33-38 (`_schedule_waiting` 3 ms of it: the prompt cache
+  restore), and the next step returns its first token: 130 ms after `add_request`, of the 300 ms the client
+  sees. Four running: 128-185 ms and 44-59 ms. A prompt with 12-34 uncached tokens adds 45-60 ms of prefill
+  (`_do_external_prefill`: one forward's fixed cost, E148) and three pool clears.
+  - *Before `add_request`* (the other 130-200 ms): oMLX renders the chat template on the model thread
+    (`stream_chat` -> `_process_chat_messages`, because image requests encode there) and then adds the request
+    on the model thread too (`engine_core.add_request`, so the prompt-cache restore cannot race a step). The
+    thread runs one job at a time and the engine queues the next step as soon as one returns, so the first
+    hand-off waits for the rest of the running step and the second for a whole one.
+  - *The admission step*: mlx-lm's `BatchGenerator._next` runs the decode step for the running requests, then
+    the new request's last prompt token alone, then extends the running batch's caches with the new row, which
+    copies every row's state (a sliding-window state is 168 MB per request). 55 ms beyond a plain step with two
+    running requests, 80-125 ms with four.
+  - Read from the code and the step times, not separated further by measurement.
+- **Behind a long prefill** (`research/kvcore/stall_prefill.py`: four requests decoding, one conversation
+  prefills 95k tokens cold, then 5.9k on top): the running requests' pauses reach 0.78-0.81 s with the hook
+  (0.15-0.22 s before it; 0.80-0.86 s on the release) and they get 3.1 deltas a second each instead of 7; short requests sent meanwhile get
+  their first token after 1.6-1.7 s (slowest 1.9-2.2 s). A chunk of 2,048 tokens takes 0.5 s at that context
+  (4,000 tok/s measured), which is oMLX's own target for the pause; a short arrival waits for about two of
+  them (the two hand-offs) and the decode steps between.
+- **Lever 1: the thread switch interval** (`INKLING_SWITCH_US`, 5 ms by default; 0.5 and 0.1 ms): first token
+  at 2 / 4 / 8 running 0.30 / 0.47 / 0.36 s by default, 0.31 / 0.50 / 0.36 and 0.31 / 0.52 / 0.39 s; decode
+  unchanged. The wait is for the model thread's job to end, not for the interpreter lock. Closed.
+- **Lever 2: one decode cycle per step** (`INKLING_CONC=cycles:8:1`; production runs `cycles:8:2`, which only
+  matters up to four requests):
+
+  | | Two cycles per step | One |
+  |---|---|---|
+  | First token, same prompt again, 1 / 2 / 4 running | 0.28 / 0.31 / 0.47 s | 0.26 / 0.25 / 0.37 s |
+  | ... cached system prompt, new question | 0.32 / 0.35 / 0.50 s | 0.31 / 0.29 / 0.39 s |
+  | Running requests' pause between deltas, 2 / 4 running | 68 / 132 ms | 53 / 71 ms |
+  | 2 / 4 / 8 requests at once, tok/s (two rounds) | 233 / 235 / 429 | 221 / 231 / 431 |
+  | Single requests: code / prose / explain / ~11k context | 203 / 179 / 179 / 170 | 203 / 174 / 179 / 167 |
+
+  A second pass in the other order, twelve probes and three rounds: first token 0.26 / 0.24 / 0.35 s against
+  0.27 / 0.32 / 0.49 s (same prompt again; 0.29 / 0.28 / 0.42 against 0.33 / 0.37 / 0.53 for the cached system
+  prompt); pause between deltas 53 / 70 ms against 68 / 133 ms; 2 / 3 / 4 / 8 at once 220 / 223 / 232 / 423
+  tok/s against 232 / 232 / 239 / 425; single requests alike (code 208 / 207, prose 177 / 174, explain 172 /
+  172, ~11k context 168 / 167). So both passes: a fifth to a quarter of the wait at two to four running
+  requests and twice as smooth a stream at four, for 3-5% of the throughput at two to four, nothing at one or
+  from five. A production setting: the owner's call.
+- **Lever 3: `stallcap.py`** (`INKLING_STALL_MS`, default off). While requests decode, oMLX cuts a prefill into
+  chunks sized for a 500 ms pause at the best prefill rate it has measured. The module sizes a chunk from the
+  rate measured at the request's own context (per power-of-two range), for the pause given. At 500 ms it changes
+  almost nothing: with the packed KV cache a chunk at 100k tokens runs at 4,000 tok/s, so oMLX's 2,048 tokens
+  already cost 0.5 s. At 250 ms (`stall_prefill.py`, 95k cold / 5.9k on top / 29k cold / 6.2k on top):
+
+  | | As it is | 250 ms |
+  |---|---|---|
+  | Short requests sent during the prefill, first token | 1.62 / 1.58 / 1.53 / 1.90 s | 1.06 / 1.37 / 1.10 / 1.30 s |
+  | Running requests' longest pause | 807 / 625 / 587 / 632 ms | 538 / 543 / 488 / 421 ms |
+  | ... 90th percentile | 634 / 607 / 489 / 632 ms | 380 / 522 / 408 / 404 ms |
+  | The long prompt's own first token | 30.7 / 3.4 / 7.2 / 2.3 s | 39.6 / 4.1 / 9.5 / 2.7 s |
+
+  Twice the chunks means twice the decode steps in between, and a step is longer than the share of time oMLX
+  owes the running requests, so they get more of the machine and the prefill less. On the soak's mix (phase 1,
+  20 minutes, 762 requests, none failed, against E149's control): short requests' mean first token 0.92 s
+  against 1.32 (1.19 without three that waited 15-17 s behind the first cold prompt) and their 90th percentile
+  1.53 s against 2.72, the median level (0.68 s against 0.74; 151 of 328 met a prefill of 1,000 tokens or more
+  against 153 of 330), and the conversations' turns later: 2.73 s against 2.43 at the median (+12%), 4.41 s
+  against 3.66 in the mean (+20%), 7.81 s against 6.05 at the 90th percentile. A knob for a server where a
+  stalled stream matters more than a long prompt's start; not for production's mix. `tests/test_stallcap.py`
+  (CPU, 11 checks).
+  - In that run's short last phase (a restart with the cache capped at 60% of the folder after one phase only)
+    one conversation's turn found nothing cached and prefilled 192k tokens cold (101 s): the cap's clean-up at
+    start removed 459 blocks (21 GB), the least recently used first, and that conversation was the one that had
+    not started over in the phase, so its first blocks were the longest untouched (read from the logs, not
+    traced block by block). A correct answer, and what a cap that size does; the three-phase soaks, whose cap
+    comes after more turnover, did not meet it, and neither did the other phase-1 run of that night.
+- **What would move the rest**, none of it tried: the chat template rendered off the model thread for requests
+  without images (saves the first hand-off: up to a step, or a prefill chunk when one is running); the two
+  hand-offs as one; a batch that keeps its rows' window states apart, as `INKLING_KV_SPLIT=all` already does for
+  the full-attention caches (saves the copy at every join and every finish). The first two are in oMLX's
+  request path, the third in its cache classes.
+- **Tools.** `research/kvcore/join_ttft.py`, `research/kvcore/stall_prefill.py`, `INKLING_PROBE=6`;
+  `research/upstream-prs/prcmp.sh` takes `@` for a `:` inside an environment value.
+
+
+**E152: oMLX 0.8.6rc2 with the hook. It runs after one port (`draftvec.py`), every test passes, and nothing
+measurable changes for this model, with the hook or without it: single requests 201 / 177 / 164 / 171 tok/s on
+rc2 against 202 / 173 / 165 / 171 on rc1 (code / explain / ~11k context / prose), 8 at once 422 against 419,
+16 at once 620 against 624, a soak of 2,005 requests with none failed.** (13 Dec, 12:11-13:50; the soak 14 Dec,
+00:23-01:16, a rerun whose figures replace the ones first given here, whose run was not under the conditions
+stated. The tag's source tree on rc1's interpreter and compiled kernels, since the release changes no
+dependency and none of the compiled kernel sources; `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side
+server.) Raw: `research/results/omlx-086rc2-e152.txt`. Production was not touched and stays on rc1.
+
+- **What the release has** (104 commits since rc1): a new family of quantized weights with their own kernels,
+  block drafts whose verify width follows the drafter's confidence, `logit_bias`, a few prompt-cache changes
+  (a store can be skipped per request, block tables detached from the cache they index), no realign of a mixed
+  batch on plain KV caches. This model's own block drafter is built without the new drafting options, so those
+  apply to external drafters only.
+- **The hook on it.** `tools/omlx_compat.py`: `storetail`, `snapthin` and `kvpack` find their watched functions
+  as on the verified versions. One module refused at start, as it is built to: `draftvec.py` rebuilds
+  `DFlashDrafter._draft_batched` from oMLX's source by substitutions that must each match once, and rc2 moved
+  the block size and the attention call into methods. A substitution can now have several forms, of which
+  exactly one must match; the function builds on both releases. `draftw.py` passes on keyword arguments it does
+  not know (rc2 calls with one more). The hook's log has the same 54 kinds of lines on both.
+- **Tests on the rc2 tree** (`OMLX_TREE=dir tests/run_all.sh`): 67 passed, 0 failed, 5 skipped or tools, the
+  same five as on rc1.
+- **Four arms, interleaved** (the hook on rc2, the hook on rc1, oMLX alone on rc2, oMLX alone on rc1):
+
+  | | Hook, rc2 | Hook, rc1 | Alone, rc2 | Alone, rc1 |
+  |---|---|---|---|---|
+  | Single requests: code / explain / ~11k context / prose, tok/s | 201 / 177 / 164 / 171 | 202 / 173 / 165 / 171 | 134 / 118 / 108 / 107 | 131 / 114 / 111 / 116 |
+  | 2 / 4 / 8 / 16 / 32 at once, tok/s (two rounds) | 227 / 238 / 422 / 620 / 747 | 231 / 236 / 419 / 624 / 763 | 143 / 212 / 247 / 289 / 427 | 142 / 205 / 247 / 287 / 418 |
+  | First token of a cached request, 2 / 4 running | 0.32 / 0.49 s | 0.32 / 0.48 s | 0.28 / 0.33 s | 0.29 / 0.33 s |
+  | Uncached prompts together, mean: 4 of 500 / 8 of 500 / 4,000 and 500 mixed | 0.69 / 1.31 / 0.93 s | 0.70 / 1.30 / 0.88 s | 0.69 / 1.41 / 0.88 s | 0.70 / 1.40 / 0.87 s |
+  | 8 short requests beside one at 60k, tok/s | 351 | 344 | 149 | 149 |
+  | 23k prompt: cold first token / restored | 4.0 / 0.1 s | 4.0 / 0.1 s | 4.2 / 0.2 s | 4.2 / 0.2 s |
+  | Peak footprint | 23.3 GB | 23.4 GB | 20.4 GB | 20.8 GB |
+
+  No error in any arm. The 2% at 32 requests showed in both rounds and is not separated from noise.
+- **The soak** (`BURSTS=20 research/kvcore/soak.sh`, three phases, two restarts, the capped cache; against
+  the control of the packed-prefill soak on rc1, E149, the same night): 2,005 requests against 2,012, none
+  failed, no error in the logs, 768 of 774 planted codes named (791 of 807; the others ran into the reply
+  limit, turns of the two longest conversations above 157k tokens and one burst prompt each), every turn took
+  its previous prompt from the cache, the server alone between the phases 205-221 tok/s (210-220).
+
+  | First token | rc2 | rc1 |
+  |---|---|---|
+  | Conversations' turns: median / mean / 90th percentile | 2.37 / 3.26 / 5.23 s | 2.61 / 3.36 / 5.57 s |
+  | Short requests | 0.69 / 1.08 / 2.43 s | 0.69 / 1.19 / 2.57 s |
+  | Bursts of uncached prompts | 1.69 / 1.95 / 3.17 s | 1.79 / 2.18 / 3.91 s |
+  | ... phase 1 alone | 1.71 / 2.10 / 3.96 s | 1.98 / 2.51 / 5.06 s |
+  | ... phases 2 and 3 | 1.71 / 1.84 / 2.69 and 1.68 / 1.84 / 3.17 s | 1.63 / 1.69 / 2.24 and 1.85 / 2.22 / 4.28 s |
+  | Peak footprint | 40.2 GB | 39.3 GB |
+
+  Nothing separates the two. The bursts' 90th percentile runs from 2.2 to 5.1 s over the six phases with no
+  pattern by release: a burst's tail depends on which long turn is in prefill when it lands, and that differs
+  from phase to phase and from soak to soak. One soak each.
+- Three short requests waited 15.1-16.6 s at the very start of the control's phase 1 (6.0 s at most on rc2).
+  They were sent together with the conversations' first turns and admitted after a cold prompt of 69k tokens
+  (13.8 s of prefill with nothing decoding, so nothing cut it into chunks); on rc2 the two short first turns
+  went before it. The order of the first requests, not the release. Read from the request log, not traced.
+- **Harness.** `research/upstream-prs/prcmp.sh` gives each arm on a source tree its own bytecode folder
+  (`PYTHONPYCACHEPREFIX`) instead of clearing the tree's, and prints the version it imports;
+  `tests/run_all.sh` takes `OMLX_TREE` (and `OMLX_PYC`) to run the tests against a source tree.
+- So: nothing to gain for this model from rc2, nothing lost, one port needed and made. Production moves with
+  the release, not the candidate.
+
+
+**E153: a chat request joins the scheduler step that is about to start (`joinfast.py`, `INKLING_JOIN_FAST`,
+default off). A fully cached request beside 1 / 2 / 4 / 8 running ones gets its first token after 0.14 / 0.19 /
+0.27 / 0.30 s instead of 0.30 / 0.32 / 0.49 / 0.38 s, with throughput, single requests and the running streams
+unchanged; on the soak's mix short requests start after a median 0.40 s instead of 0.74 s (mean 0.92 against
+1.32 s), bursts and long turns no later, none of 793 requests failed.** (13 Dec, 12:33-15:27; the soak 13 Dec,
+23:29, a rerun whose figures replace the ones first given here, whose run was not under the conditions stated.
+oMLX 0.8.6rc1 and the 0.8.6rc2 tree, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server.) Raw:
+`research/results/join-fast-e153.txt`. In production since 13 Dec 20:16 (owner's word).
+
+- **What it acts on** (E150 found where the wait is; this is that path read again, more closely). The server
+  renders the prompt off the event loop; the engine then hands two jobs to the model thread, each queued behind
+  whatever runs there: `_process_chat_messages` (the prompt again, through the vision path; 0.6 ms for a short
+  prompt, 2.6 ms on average on the soak, 19 ms at most) and `add_request`. The engine loop submits the next
+  step the moment one returns, so the second job lands behind a step that started while the request's
+  coroutine had not yet run on from the first: a whole step between the two. oMLX closes that gap after a
+  prefill chunk (an empty job it waits for before the next chunk), not after a decode step. And with one
+  request running it chains decode steps for 100 ms per hand-off, which the first job waits out.
+- **The module** replaces the engine's executor with a pass-through that tells those jobs apart by the
+  function submitted, and does three things, each a word of the switch:
+  - `gate`: a step submitted while a rendered request's `add_request` has not come waits for it on the model
+    thread (at most `INKLING_JOIN_GATE_MS`, 20 by default, from the end of the render), runs it there, then
+    runs the step. Measured wait 0.1-0.4 ms per step that waited; 1 render of about 2,000 on the soak had no
+    `add_request` after it and cost a step 20 ms.
+  - `burst`: a chain of decode steps ends at the next step once a prompt is waiting for the thread (the
+    scheduler's `has_requests`, which the chain asks between steps, answers no for that one question).
+  - `cycle`: the lanes of `INKLING_CONC=cycles:8:2` end a step after the cycle they are in while a request is
+    arriving (its prompt is queued or rendered, or it was added less than `INKLING_JOIN_HOLD_MS` = 300 ms ago
+    and has shown no text). The steps a new request waits for are half as long and the others stay as they
+    are, which is the first-token side of one cycle per step without its 3-5% of throughput.
+  Nothing changes in what a request computes: the same calls on the same thread, an `add_request` before a
+  step instead of after it. At start the module checks in oMLX's source that the three hand-offs are written
+  as it expects and stays off otherwise; rc1 and rc2 both pass.
+- **First token of a short request, by part** (`research/kvcore/join_ttft.py`, the same prompt again, 1 / 2 /
+  4 / 8 requests running; first pass, twelve probes each):
+
+  | | 1 | 2 | 4 | 8 |
+  |---|---|---|---|---|
+  | The hook as it is | 0.29 s | 0.31 s | 0.50 s | 0.37 s |
+  | `gate` | 0.19 s | 0.27 s | 0.37 s | 0.32 s |
+  | `gate,burst` | 0.15 s | 0.22 s | 0.31 s | 0.30 s |
+  | `gate,burst,cycle` | 0.16 s | 0.21 s | 0.28 s | 0.31 s |
+
+- **Second pass** (the module first this time, twelve probes, three rounds; all three words against none, on
+  rc1 and on the rc2 tree):
+
+  | | As it is, rc1 | All three, rc1 | As it is, rc2 | All three, rc2 |
+  |---|---|---|---|---|
+  | First token, same prompt again, 1 / 2 / 4 / 8 running | 0.30 / 0.32 / 0.49 / 0.38 s | 0.14 / 0.19 / 0.27 / 0.30 s | 0.31 / 0.30 / 0.50 / 0.40 s | 0.14 / 0.20 / 0.28 / 0.29 s |
+  | ... cached system prompt, new question | 0.33 / 0.36 / 0.54 / 0.45 s | 0.19 / 0.25 / 0.32 / 0.34 s | 0.32 / 0.35 / 0.52 / 0.44 s | 0.19 / 0.26 / 0.30 / 0.35 s |
+  | Running requests' longest pause while it joins | 162 / 145 / 248 / 223 ms | 162 / 113 / 202 / 218 ms | 162 / 134 / 232 / 219 ms | 164 / 117 / 203 / 218 ms |
+  | Their pause between deltas otherwise | 108 / 69 / 134 / 67 ms | 108 / 69 / 132 / 67 ms | 109 / 69 / 134 / 67 ms | 107 / 69 / 133 / 67 ms |
+  | 2 / 3 / 4 / 8 / 16 at once, tok/s | 231 / 228 / 239 / 420 / 622 | 220 / 236 / 237 / 420 / 617 | 228 / 229 / 237 / 427 / 622 | 230 / 233 / 239 / 425 / 631 |
+  | Short requests sent during a 95k prefill, first token | 1.69 s | 1.65 s | 1.73 s | 1.54 s |
+
+  Single requests in the first pass: code 203 / 205, explain 169 / 182, ~11k context 171 / 169, prose 174 /
+  175 tok/s. The 220 at two requests on rc1 was in all three rounds (219-222 against 226-241); the first pass
+  read 229 against 220 the other way and rc2 230 against 228, so no cost shows across the passes. Behind a long
+  prefill nothing moves: oMLX already lets an arrival in between chunks there, and the chunk is the wait.
+- **The soak, phase 1** (`BURSTS=20`, 20 minutes, all three words; against the same phase of the control on
+  rc1 and of the soak on rc2 in the entry before this one, all three of the same night): 793 requests, none
+  failed, no error in the logs, every turn took its previous prompt from the cache.
+
+  | First token: median / mean / 90th percentile | With the module | Control, rc1 | rc2 |
+  |---|---|---|---|
+  | Short requests (342 / 330 / 336) | 0.40 / 0.92 / 2.19 s | 0.74 / 1.32 / 2.72 s | 0.70 / 1.15 / 2.77 s |
+  | The same prompt again | 0.77 / 1.47 / 2.38 s | 0.96 / 1.17 / 1.78 s | 0.81 / 1.01 / 1.34 s |
+  | Last message replaced | 0.89 / 1.15 / 2.40 s | 1.20 / 1.50 / 2.63 s | 0.89 / 1.29 / 2.73 s |
+  | Short request on a long one's prefix | 0.50 / 0.91 / 1.87 s | 1.03 / 1.82 / 4.93 s | 1.01 / 1.34 / 2.63 s |
+  | Conversations' turns | 2.09 / 3.39 / 5.25 s | 2.43 / 3.66 / 6.05 s | 2.51 / 3.54 / 5.21 s |
+  | Bursts of uncached prompts | 1.63 / 2.10 / 4.33 s | 1.98 / 2.51 / 5.06 s | 1.71 / 2.10 / 3.96 s |
+
+  Short requests decode at 30 tok/s (28 and 29), long replies at 32 (32 and 31), the server alone 209-221 tok/s
+  as before, peak footprint 44.7 GB (35.7 and 40.2; 32.9-39.3 in the later phases of all three). Of 750
+  requests 442 had their `add_request` run before the step it would have queued behind; 428 chains ended for an
+  arrival; 749 lane steps ended a cycle early. The probe rows are 20 to 30 requests each: the same prompt again
+  has one of 8.0 s with the module, which is its mean. The phase is the first of a three-phase soak; the rest
+  is E154.
+- **Planted codes**: 293 of 300 named; the 7 others ran into the reply limit: one burst prompt, and six turns
+  of the conversation that runs from 107k to 256k tokens, at 201k-251k (the model goes on with the book
+  instead of answering, and the next turns follow the one before). The control has 14 of them in the same
+  phase, 13 on such turns, and the rc2 soak 1, neither with this module, so the count says nothing about it;
+  it is not a wrong code and not a cache miss.
+- **What is left of the wait** at four running requests: the admission step itself (the copy of every row's
+  window state when a row joins, 55-125 ms over a plain step) and the step after it. Those are in mlx-lm's
+  batch and oMLX's cache classes.
+- **Limits.** The module depends on how oMLX 0.8.6 writes three call sites; a release that changes them turns
+  it off with a line in the log (as `draftvec.py` did on rc2). It keys on the chat path's prompt step: a
+  request that reaches `add_request` another way queues as before. Without `INKLING_CONC=cycles` the word
+  `cycle` does nothing.
+- **Tests.** `tests/test_joinfast.py` (CPU, 24 checks on a stand-in engine: the order step / prompt / add /
+  step, a render without an add holds one step once, a refused add raises at its caller, a cancelled one does
+  not run, the arriving states, the chain's end, pass-through). `tests/run_all.sh` on the release with the
+  module in the tree: 68 passed, 0 failed,
+  5 skipped or tools.
+- **In production since 13 Dec 20:16 (owner's word).** Off by default; `INKLING_JOIN_FAST=1` in the launcher
+  (all three parts). Back: drop the line and restart.
+
+
+**E154: the soak's three phases with `INKLING_JOIN_FAST=1` (E153). 2,000 requests over two restarts and a
+capped cache, none failed, no error in the logs; short requests start after a median 0.40 s against 0.69 s
+without the module (mean 0.84 against 1.19 s), the same in each phase, and nothing else is later.** (13-14 Dec,
+22:36-01:16; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server,
+`research/kvcore/soak.sh` with `BURSTS=20`, no ffmpeg, load 1.6-2.9 from the runs themselves.) Raw:
+`research/results/join-soak3-e154.txt`; data `~/src/inkling-research/base-soaks-2026-12-13/`.
+
+- **Runs.** The module on (`SET=INKLING_JOIN_FAST=1`), against the control of E149 (`UNSET=INKLING_JOIN_FAST`,
+  since `tools/live_env.sh` now carries the switch) and the hook on the 0.8.6rc2 tree without the module
+  (E152), all three of the same night. All three: 0 failed, 0 errors, every turn took its previous prompt from
+  the cache.
+- **First token**, median / mean / 90th percentile over the three phases:
+
+  | | Module | Control | rc2, no module |
+  |---|---|---|---|
+  | Requests | 2,000 | 2,012 | 2,005 |
+  | Short requests | 0.40 / 0.84 / 2.09 s | 0.69 / 1.19 / 2.57 s | 0.69 / 1.08 / 2.43 s |
+  | The same prompt again | 0.72 / 1.18 / 1.89 s | 0.91 / 1.05 / 1.58 s | 0.81 / 1.03 / 2.00 s |
+  | Last message replaced | 0.93 / 1.07 / 1.75 s | 1.28 / 1.77 / 3.88 s | 1.22 / 1.40 / 2.77 s |
+  | Short request on a long one's prefix | 0.53 / 1.07 / 2.38 s | 0.78 / 1.43 / 3.24 s | 0.80 / 1.19 / 2.57 s |
+  | Conversations' turns | 2.17 / 3.16 / 5.29 s | 2.61 / 3.36 / 5.57 s | 2.37 / 3.26 / 5.23 s |
+  | Bursts of uncached prompts | 1.66 / 1.99 / 3.77 s | 1.79 / 2.18 / 3.91 s | 1.69 / 1.95 / 3.17 s |
+  | Peak footprint | 44.7 GB | 39.3 GB | 40.2 GB |
+
+  Short requests' median by phase: 0.40 / 0.37 / 0.43 s with the module; 0.74 / 0.61 / 0.75 and 0.70 / 0.66 /
+  0.71 s without. Short requests decode at 28-29 tok/s and long replies at 31-32 in all three. The gain is in
+  the median and the mean; the 90th percentile moves less (a short request behind a prefill chunk waits as
+  before, E153). The same prompt again is sooner at the median only (57 to 61 probes a run). The rows of longer
+  prompts are inside what two runs without the module differ by.
+- **The module's counters** per phase: `add_request` run before the step it would have queued behind for 442
+  of 750, 365 of 600 and 369 of 600 requests; the steps that waited did so 0.3-0.4 ms each; 1 render in the
+  three phases had no add within 20 ms. After a restart and with the cache capped it behaves as in phase 1.
+- **Bursts.** 90th percentile by phase (mean): module 4.33 / 3.62 / 3.36 s (2.10 / 1.93 / 1.91); control 5.06 /
+  2.24 / 4.28 (2.51 / 1.69 / 2.22); rc2 3.96 / 2.69 / 3.17 (2.10 / 1.84 / 1.84). The control alone spans 2.2 to
+  5.1 s, so a burst's tail is spread between phases and soaks, and the module's is inside it. What it depends
+  on (which long turn is in prefill when a burst lands) was not looked into.
+- **Planted codes.** Module 735 of 744, control 791 of 807, rc2 768 of 774. Every one not named ran into the
+  700-token reply limit; none is a wrong code. Apart from one burst prompt in each run they are turns of the
+  two longest conversations above 157k tokens, in streaks (8 turns with the module; 15 and 5 without). The
+  streaks come with and without the module; E153's count for phase 1 is the same thing.
+- **The peak footprint** is the module run's phase 1 (38.9 and 32.9 GB in its other phases; the two other runs
+  32.9-40.2 GB by phase). One phase; not looked into, and not seen where a peak would come from in what the
+  module does (an `add_request` before a step instead of after it).
+- So: the module holds over restarts and a capped cache, its gain for short requests is the same there, and
+  nothing else moves outside the spread of the runs without it.
+
 
 ## Next candidates
 

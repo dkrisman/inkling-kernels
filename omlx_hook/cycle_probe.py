@@ -348,6 +348,91 @@ def activate_batched() -> None:
     log.warning("inkling-kernels: batched step probe on (INKLING_PROBE=5, synced phases)")
 
 
+
+def activate_join() -> None:
+    """INKLING_PROBE=6: a request's way from arrival to its first visible text, in scheduler steps. One log line per
+    request: how long it waited for the step in progress, then every step until its first text (ms, how many
+    requests were running, whether the step scheduled it, how many of its tokens the step returned)."""
+    import logging
+    import time
+
+    import omlx.scheduler as SCH
+
+    log = logging.getLogger("inkling_kernels")
+    add0, step0 = SCH.Scheduler.add_request, SCH.Scheduler.step
+    arrived, trail, state = {}, {}, {"busy_since": None}
+    parts = {}                                  # this step's time inside the admission pieces, ms
+
+    def timed(name):
+        orig = getattr(SCH.Scheduler, name, None)
+        if orig is None:
+            return
+
+        def wrapper(self, *args, **kwargs):
+            t = time.perf_counter()
+            try:
+                return orig(self, *args, **kwargs)
+            finally:
+                parts[name] = parts.get(name, 0.0) + 1000 * (time.perf_counter() - t)
+                parts[name + "#"] = parts.get(name + "#", 0) + 1
+
+        setattr(SCH.Scheduler, name, wrapper)
+
+    for name in ("_schedule_waiting", "_prepare_prefix_cache_for_request", "_do_external_prefill", "_insert_prefilled_request",
+                 "_clear_cache", "_advance_chunked_prefills", "_process_batch_responses"):
+        timed(name)
+
+    def add_request(self, request):
+        now = time.perf_counter()
+        arrived[request.request_id] = (now, state["busy_since"], len(getattr(self, "running", ())),
+                                       len(getattr(self, "prefilling", ())))
+        return add0(self, request)
+
+    def step(self):
+        t0 = time.perf_counter()
+        state["busy_since"] = t0
+        parts.clear()
+        running = len(getattr(self, "running", ()))
+        try:
+            out = step0(self)
+        finally:
+            state["busy_since"] = None
+        t1 = time.perf_counter()
+        got = {o.request_id: o for o in getattr(out, "outputs", ())}
+        sched = set(getattr(out, "scheduled_request_ids", ()) or ())
+        for rid in list(arrived):
+            at, busy, run0, pre0 = arrived[rid]
+            if at > t1:
+                continue
+            o = got.get(rid)
+            steps = trail.setdefault(rid, [])
+            steps.append((1000 * (t1 - t0), running, rid in sched, len(o.new_token_ids or ()) if o is not None else 0,
+                          bool(o is not None and (o.new_text or "").strip())))
+            if rid in sched:
+                trail[rid + ":parts"] = "; admission step: " + ", ".join(
+                    f"{k.lstrip('_')} {v:.0f} ms" + (f" x{parts[k + '#']}" if parts.get(k + "#", 1) > 1 else "")
+                    for k, v in parts.items() if not k.endswith("#"))
+            if (o is not None and (o.new_text or "").strip()) or len(steps) >= 40 or (o is not None and o.finished):
+                first = max(0.0, t0 - at) if len(steps) == 1 else None
+                wait = 1000 * (trail[rid + ":t0"] - at) if (rid + ":t0") in trail else 1000 * max(0.0, t0 - at)
+                log.warning("inkling-kernels: join: %s arrived with %d running, %d in prefill%s; first step began %.0f ms later; "
+                            "first text %.0f ms after arrival; steps (ms/running/scheduled/tokens/text): %s",
+                            rid[:8], run0, pre0, "" if busy is None else f", {1000 * (at - busy):.0f} ms into a step", wait,
+                            1000 * (t1 - at), " ".join(f"{d:.0f}/{r}/{'s' if sc else '-'}/{n}/{'T' if tx else '-'}" for d, r, sc, n, tx in steps)
+                            + trail.get(rid + ":parts", ""))
+                arrived.pop(rid, None)
+                trail.pop(rid, None)
+                trail.pop(rid + ":t0", None)
+                trail.pop(rid + ":parts", None)
+            elif len(steps) == 1:
+                trail[rid + ":t0"] = t0
+        return out
+
+    SCH.Scheduler.add_request = add_request
+    SCH.Scheduler.step = step
+    log.warning("inkling-kernels: join probe on (INKLING_PROBE=6)")
+
+
 def activate() -> None:
     import mlx.core as mx
     from omlx.patches.mlx_lm_mtp import batch_generator as bg
