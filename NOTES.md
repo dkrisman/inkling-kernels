@@ -4961,7 +4961,10 @@ conditions stated.) Raw: `research/results/first-token-load-e150.txt`; data
     the new request's last prompt token alone, then extends the running batch's caches with the new row, which
     copies every row's state (a sliding-window state is 168 MB per request). 55 ms beyond a plain step with two
     running requests, 80-125 ms with four.
-  - Read from the code and the step times, not separated further by measurement.
+  - Read from the code and the step times, not separated further by measurement. E156 separated it: most of
+    it is a batched forward of the running rows that oMLX runs before a row is added (24-38 ms) and the extend
+    (21-52 ms), and the step after it is another batched forward of all rows; the copies alone are worth
+    0.02 s at four running requests.
 - **Behind a long prefill** (`research/kvcore/stall_prefill.py`: four requests decoding, one conversation
   prefills 95k tokens cold, then 5.9k on top): the running requests' pauses reach 0.78-0.81 s with the hook
   (0.15-0.22 s before it; 0.80-0.86 s on the release) and they get 3.1 deltas a second each instead of 7; short requests sent meanwhile get
@@ -5174,7 +5177,8 @@ oMLX 0.8.6rc1 and the 0.8.6rc2 tree, `mlx-community--Inkling-2-Mini-oQ4e-mtp` al
   it is not a wrong code and not a cache miss.
 - **What is left of the wait** at four running requests: the admission step itself (the copy of every row's
   window state when a row joins, 55-125 ms over a plain step) and the step after it. Those are in mlx-lm's
-  batch and oMLX's cache classes.
+  batch and oMLX's cache classes. (E156 timed the pieces: a forward of the running rows before the row is
+  added, the extend, and a forward of all rows after it; keeping the states apart gets 0.02 s of it.)
 - **Limits.** The module depends on how oMLX 0.8.6 writes three call sites; a release that changes them turns
   it off with a line in the log (as `draftvec.py` did on rc2). It keys on the chat path's prompt step: a
   request that reaches `add_request` another way queues as before. Without `INKLING_CONC=cycles` the word
@@ -5229,11 +5233,168 @@ without the module (mean 0.84 against 1.19 s), the same in each phase, and nothi
   two longest conversations above 157k tokens, in streaks (8 turns with the module; 15 and 5 without). The
   streaks come with and without the module; E153's count for phase 1 is the same thing.
 - **The peak footprint** is the module run's phase 1 (38.9 and 32.9 GB in its other phases; the two other runs
-  32.9-40.2 GB by phase). One phase; not looked into, and not seen where a peak would come from in what the
-  module does (an `add_request` before a step instead of after it).
+  32.9-40.2 GB by phase). One phase, and not seen where a peak would come from in what the module does (an
+  `add_request` before a step instead of after it). Looked into in E155: sampled every second the module does
+  not move the peak (42.0 GB with it, 43.9 GB without); a sample every 30 seconds sees a peak or not by chance.
 - So: the module holds over restarts and a capped cache, its gain for short requests is the same there, and
   nothing else moves outside the spread of the runs without it.
 
+
+**E155: the soak's memory peak with the footprint sampled every second, with and without `INKLING_JOIN_FAST=1`
+(E153). The module does not move it: the highest second is 42.0 GB with it and 43.9 GB without, and second by
+second the two runs read alike (median 27.2 / 27.4 GB, 99th percentile 38.9 / 38.4 GB, 7 seconds above 40 GB in
+each). E154's 44.7 GB against 39.3 GB was what a sample every 30 seconds happens to catch.** (14 Dec,
+03:55-05:31; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server,
+`research/kvcore/soak.sh` with `BURSTS=20 P2=0 P3=1`, no ffmpeg, load 1.6-2.3.) Raw:
+`research/results/mem-peak-e155.txt`; data `~/src/inkling-research/mem-soaks-2026-12-14/`.
+
+- **Why.** E154 ended with one open point: the module's soak peaked at 44.7 GB in phase 1, the control at 39.3
+  and the hook on rc2 at 40.2, and nothing the module does (an `add_request` before a step instead of after it)
+  says where a peak would come from.
+- **The 30-second samples of the six soaks of 13-14 Dec, read again.** Each run's highest samples sit at the
+  same kind of moment. The 44.7 GB one: 814 s into phase 1, 13 requests in flight, two long conversations before
+  their first token (148k tokens, and 108k cold after starting over). The other runs' highest (34.6-40.5 GB) are
+  at moments like it. With one sample in 30 seconds a peak is seen or not by chance, so the soaks' "peak" could
+  not answer the question.
+- **Two phase-1 soaks with a sampler beside them** (the module, then the control; `footprint` on the server's
+  process once a second; 798 and 809 requests, none failed, one error line each, the known one at shutdown):
+
+  | Footprint, GB | Module | Control |
+  |---|---|---|
+  | One-second samples | 1,246 | 1,252 |
+  | Median / mean | 27.2 / 27.3 | 27.4 / 27.4 |
+  | 90th / 99th percentile | 32.7 / 38.9 | 32.9 / 38.4 |
+  | Highest second | 42.0 | 43.9 |
+  | Seconds above 30 / 33 / 36 / 38 / 40 GB | 302 / 107 / 25 / 17 / 7 | 320 / 116 / 32 / 16 / 7 |
+  | The process's own peak (the kernel's `phys_footprint_peak`) | 42.9 | 46.8 |
+  | Highest of the soak's 30-second samples | 38.8 | 43.9 |
+
+  The module's run would have been reported 5 GB under the control by the 30-second samples and is 2 GB under
+  it by the seconds; in E154 the same sampling put it 5 GB over. The kernel's own peak is above every second
+  sampled (by 0.9 and 2.9 GB), so there are spikes shorter than a second on top.
+- **What a peak is.** The six highest separate peaks of each run (40.0-43.9 GB) last a few seconds each. In 11
+  of the 12 a turn of one of the two long conversations (155k-255k tokens, all but 2k-8k of them cached) is
+  before its first token, that is, its state is being read back from the SSD cache and the new tokens
+  prefilled, while the other long conversation holds its own state; in the twelfth it is a 46k turn. Eight of
+  the twelve have burst requests in flight as well (9-13 requests in all). Grouped by what is in flight, the
+  median second is 20-23 GB with up to four requests and no long prompt before its first token, 27 GB with
+  five to nine and 30 GB with ten or more; while a prompt of 100k tokens or more is before its first token it
+  is 26-27, 28-30 and 30 GB. The groups read alike in the two runs.
+- **So** the peak belongs to the load (a long conversation restored while another is held and a burst runs),
+  not to the module, and it is 42-47 GB for this mix, not the 39-45 GB the soaks reported. E154's line on it is
+  answered. Not looked into: what the restore of a 200k-token state holds for those seconds beyond the state
+  itself (the peaks are 13-16 GB over the median).
+- **The requests of the two runs**, a third reading of the module on this mix (first token, median / mean /
+  90th percentile, module against control): short requests 0.42 / 0.97 / 2.12 s against 0.71 / 1.18 / 2.33;
+  short requests on a long one's prefix 0.48 / 1.04 / 2.30 against 1.18 / 1.60 / 3.72; conversations' turns
+  2.17 / 3.12 / 4.91 against 2.37 / 3.37 / 4.94; bursts 1.78 / 2.10 / 4.09 against 1.88 / 2.19 / 3.86. Codes
+  named 309 of 313 and 326 of 335.
+- **Tool.** `research/kvcore/soak.py` now records the process's own peak with every sample and prints it beside
+  the highest sample, with the caveat. For a comparison of peaks between runs that is the figure to read (per
+  phase: the server restarts between phases).
+
+
+**E156: what the step that admits a request is made of, and a batch's sliding-window states held apart per
+request (`winapart.py`, `INKLING_WIN_APART`, default off, parked). E150 and E153 read the admitting step as the
+copy of every row's window state; timed piece by piece it is one forward of the running rows inside oMLX's batch
+reconcile (24 ms with two running requests, 38-41 with four), the batch's caches extended with the new row
+(21 and 46-52 ms), and the new row's own start (7-13 ms), after the running rows' decode. Holding the states
+apart takes the extend to 5 ms, but oMLX's next forward of all rows joins them anyway: a short request's first
+token comes 0.02 s sooner beside four or eight running requests (about 7%) and no sooner beside one or two,
+throughput and single requests level. It holds on the soak's phase 1 (813 requests, none failed). Parked; not
+switched on anywhere.** (14 Dec, 04:19-07:13; oMLX 0.8.6rc1,
+`mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server, no ffmpeg, load 1.8-3.0 from the runs
+themselves.) Raw: `research/results/win-apart-e156.txt`; data `~/src/inkling-research/winapart-2026-12-14/`.
+
+- **The idea** (E150's third lever, E153's "what is left"). With the lanes every request of a batch of up to
+  four decodes from its own cache, so a joined window state (168 MB per request over the sliding visits) is
+  only built at a join to be cut apart again. `winapart.py` patches oMLX's inkling2 state class: a merge of
+  single-row states, or an extend with one, yields a state that holds its pieces by reference; `extract` hands
+  a single row back as it is; the first read of the slots joins the pieces with oMLX's own `_join` and the
+  object is an ordinary state from then on. What a forward computes does not change.
+- **First version: nothing** (rows by reference only; two passes in both orders, twelve probes each). First
+  token of the same prompt again beside 1 / 2 / 4 / 8 running requests 0.14 / 0.19 / 0.27 / 0.30 s against 0.15
+  / 0.20 / 0.28 / 0.31 s, then 0.15 / 0.20 / 0.27 / 0.29 against 0.14 / 0.20 / 0.27 / 0.30 s the other way round;
+  2-16 requests at once and single requests level. Its counters said why: every state held apart was joined at
+  once, none handed out by reference. The callers, logged: oMLX evaluates each layer right after an extend
+  (`scheduler._eval_cache_layer`, there so that old and joined banks do not pile up in the lazy graph), and that
+  evaluation reads the slots.
+- **The admitting step, timed** (`INKLING_PROBE=6`, now with the pieces inside mlx-lm's batch step; a fully
+  cached request, medians of eight, the hook as it is; two runs agree to 2 ms):
+
+  | Beside | The step in all | Reconcile | New row's batch | Extend | The rest (the running rows' decode, scheduling) | The next step | First text after `add_request` |
+  |---|---|---|---|---|---|---|---|
+  | 2 running | 76-78 ms | 24 ms | 11 ms | 21 ms | 20-22 ms | 33 ms | 109-110 ms |
+  | 4 running | 140-142 ms | 38 ms | 11 ms | 51-52 ms | 40-41 ms | 53-54 ms | 192-196 ms |
+
+  With 12-34 tokens to prefill the step has 52-54 ms more (`_do_external_prefill`) and the extend reads 21 and
+  46 ms. "Reconcile" is `_reconcile_mtp_batch_to_standard`: the hook merges its per-request caches back into the
+  batch, and oMLX feeds every running row's last token through the model in one batched forward
+  (`_feed_batch_mains_to_standard`) so that the batch is in mlx-lm's plain form when a row is added. The step
+  after it starts every row again with one batched forward (`_initial_batch_forward`), which returns the new
+  request's first token, and the lanes then cut the rows apart. So a join costs the running requests two plain
+  batched steps in place of their own cycles, and the window states are concatenated twice and cut apart once.
+  E150's and E153's "copy of every row's window state, 55-125 ms" was read from the code and the step times; the
+  copies are the extend's part of it, and a share of that is the evaluation of what the reconcile's forward left
+  lazy.
+- **Second version** (the module as it is): an extend of a batch a forward has joined keeps that joined state
+  as one piece beside the new row, and oMLX's evaluation after a join evaluates the pieces instead of reading
+  the slots. The extend falls to 5 ms (5-28 ms beside four); the reconcile reads 4-6 ms more and the next step
+  up to 13 ms more, because `_initial_batch_forward` reads the slots and the join happens there. Both orders,
+  twelve probes each (hook as it is / with the switch; first run, then the other order):
+
+  | First token, 1 / 2 / 4 / 8 running | As it is | With the switch | With the switch (second pair, run first) | As it is (second pair) |
+  |---|---|---|---|---|
+  | Same prompt again | 0.14 / 0.19 / 0.26 / 0.30 s | 0.15 / 0.19 / 0.26 / 0.29 s | 0.13 / 0.18 / 0.24 / 0.28 s | 0.15 / 0.20 / 0.28 / 0.31 s |
+  | Cached system prompt, new question | 0.18 / 0.24 / 0.31 / 0.35 s | 0.19 / 0.25 / 0.28 / 0.32 s | 0.17 / 0.23 / 0.28 / 0.32 s | 0.19 / 0.26 / 0.29 / 0.34 s |
+  | New prompt | 0.19 / 0.26 / 0.31 / 0.35 s | 0.19 / 0.25 / 0.29 / 0.33 s | 0.19 / 0.24 / 0.28 / 0.33 s | 0.20 / 0.26 / 0.30 / 0.35 s |
+  | Running requests' longest pause while it joins (new prompt), 2 / 4 / 8 | 175 / 230 / 267 ms | 169 / 218 / 252 ms | 160 / 209 / 245 ms | 180 / 233 / 271 ms |
+  | 2 / 4 / 8 at once, tok/s (two rounds) | 234 / 239 / 433 | 227 / 236 / 418 | 230 / 240 / 425 | 229 / 239 / 422 |
+  | Single: code / explain / ~11k context / prose, tok/s | 209 / 169 / 167 / 180 | 216 / 186 / 173 / 173 | 204 / 170 / 177 / 178 | 209 / 172 / 172 / 175 |
+
+  Over the two pairs: 0.00-0.01 s at one and two running requests, 0.02 s at four and at eight (7% of 0.30 s),
+  the running requests' pause while a request joins 10-25 ms shorter at four and eight, nothing else moved. No
+  error in any log.
+- **The soak, phase 1, with the switch** (`BURSTS=20`, 20 minutes, against the run of the same morning without
+  it, E155's): 813 requests, none failed, no error in the log but the known one at shutdown, planted codes
+  named 308 of 309 (the other ran into the reply limit, the burst prompt that does so in every run), every turn
+  took its previous prompt from the cache. First token, median / mean / 90th percentile: short requests 0.36 /
+  0.90 / 1.98 s against 0.42 / 0.97 / 2.12; bursts 1.64 / 2.06 / 3.97 against 1.78 / 2.10 / 4.09; turns 2.23 /
+  3.24 / 5.44 against 2.17 / 3.12 / 4.91; short requests on a long one's prefix 0.57 / 1.42 / 3.72 against 0.48
+  / 1.04 / 2.30 (30 requests each). Footprint by the second: median 26.9 GB against 27.2, highest 42.9 against
+  42.0. 32,000 extends by reference in the run, each evaluated in pieces. So it is correct on this mix and
+  moves nothing there beyond what two runs differ by (short requests' median was 0.40-0.42 s in three runs
+  without it).
+- **Why it stops there.** The two batched forwards around a join are oMLX's way of adding a row to a batch that
+  runs MTP: they need the joined state, and they are where the admitting step and the one after it go (24-38 ms
+  and 33-54 ms). Taking a row into the lanes without them (the running rows keep their own states and cycles,
+  the new row starts beside them) would remove the reconcile, the extend and most of the pause the running
+  requests see at a join; that is a change to how oMLX's batch generator admits a row, not a cache trick, and it
+  was not tried.
+- **Parked.** `winapart.py` is in `experiments/`, the switch stays in `omlx_hook/sitecustomize.py` (off unless
+  `INKLING_WIN_APART=1`), `tests/test_winapart.py` (CPU, 34 checks: every result against oMLX's own merge,
+  extend, filter and extract for the same rows) runs with the suite; `tests/run_all.sh`: 69 passed, 0 failed, 5
+  skipped or tools. `INKLING_WIN_APART_TRACE=N` logs the callers of the first N merges, extends and joins. Not
+  in the launcher, not in production: 0.02 s at four or more running requests does not pay for a patch on three
+  of oMLX's internals (the state class's merge, extend and extract, the scheduler's evaluation after a join,
+  the batch reconcile).
+- **The join module alone on oMLX as released** (for a report to oMLX; `PYTHONPATH=omlx_hook` with
+  `INKLING_JOIN_FAST=gate,burst` and nothing else of the hook; twelve probes; with the module / the release):
+
+  | Running requests | Same prompt again | Cached system prompt, new question | New prompt |
+  |---|---|---|---|
+  | 1 | 0.13 / 0.33 s | 0.18 / 0.33 s | 0.20 / 0.37 s |
+  | 2 | 0.18 / 0.28 s | 0.22 / 0.31 s | 0.25 / 0.36 s |
+  | 4 | 0.24 / 0.31 s | 0.28 / 0.37 s | 0.32 / 0.39 s |
+  | 8 | 0.36 / 0.49 s | 0.40 / 0.54 s | 0.43 / 0.57 s |
+
+  Single requests 138 / 117 / 111 / 111 tok/s against 138 / 117 / 108 / 110 (code, explain, ~11k context,
+  prose); 2 / 3 / 4 / 8 / 16 at once 145 / 179 / 208 / 247 / 289 against 147 / 182 / 206 / 249 / 287; the
+  running requests' longest pause at a join 347 ms at most against 617. So the gate and the chain's end are
+  worth the same on the release as with the hook, and they do not depend on the rest of it. oMLX's main
+  (ac1c1889, 14 Dec) has the same request path as rc1 and rc2 and no open issue or pull request on it.
+- **Tools.** `INKLING_PROBE=6` times `reconcile`, `prepare_next`, `prompt_split`, `prompt_generate` and
+  `extend_cache` inside the batch step (wrapped at the first step, so every patch is in place).
 
 ## Next candidates
 
@@ -5255,6 +5416,11 @@ Open (after E87; each well under 2%):
   offline model (E110), so the whole gain has to come from training. E111: a run with the loss weighted to count
   cycles gave +0.5%; the drafter is at its capacity on this data (no gap between training and held-out text). Closed
   unless the drafter itself changes.
+- **A request joining a running batch** (E156): the step that admits it is a batched forward of the running
+  rows, the caches extended with the new row and, one step on, a batched forward of all rows; 110 ms from
+  `add_request` to the first text beside two running requests, 190 ms beside four. Holding the window states
+  apart gets 0.02 s of it (`winapart.py`, parked). What is left is to take a row into the lanes without
+  reconciling the batch, a change to how oMLX's batch generator admits a row; not tried.
 Closed (measured, no gain or no headroom): a second candidate in the verify block for single requests (E138: at most +2% with a perfect gate), compiling or trimming the batched forward's graph build (E91: GPU-bound,
 host has slack), the draft's remaining GPU work (E89: count trim and a shorter block, noise), a real third draft in batched steps (E87: -2% at 32 requests),
 deferred ring writes (E87, noise), sliding-attention chunk and stager knobs (E82), a concurrency cap above

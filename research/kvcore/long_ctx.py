@@ -30,9 +30,10 @@ PID = subprocess.run(["lsof", "-t", f"-iTCP:{URL.rsplit(':', 1)[1]}", "-sTCP:LIS
 CORPORA = os.path.expanduser("~/.local/share/uv/tools/omlx/lib/python3.12/site-packages/omlx/admin/bench_corpora")
 
 
-def footprint():
+def footprint(peak=False):
+    """The server's footprint in GB; with peak, the highest the kernel has recorded for the process since it started."""
     out = subprocess.run(["footprint", "-f", "bytes", "-p", PID], capture_output=True, text=True).stdout
-    m = re.search(r"phys_footprint:\s*(\d+) B", out)
+    m = re.search(r"phys_footprint_peak:\s*(\d+) B" if peak else r"phys_footprint:\s*(\d+) B", out)
     return int(m.group(1)) / 2**30 if m else 0.0
 
 

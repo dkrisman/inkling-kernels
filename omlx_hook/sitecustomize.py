@@ -59,6 +59,19 @@ if os.environ.get("INKLING_JOIN_FAST", "") not in ("", "0"):   # a chat request 
 
         print(f"[inkling-kernels] joinfast disabled: {exc!r}", file=sys.stderr)
 
+if os.environ.get("INKLING_WIN_APART", "") not in ("", "0"):   # parked (0.02 s at four or more running requests): a batch's sliding-window states stay per request until a batched forward reads them (experiments/winapart.py)
+    try:
+        import sys
+
+        sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "experiments"))
+        import winapart
+
+        winapart.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] winapart disabled: {exc!r}", file=sys.stderr)
+
 if os.environ.get("INKLING_PREFILL_BUF_MB"):   # prefill under MLX's own command-buffer cap (prefillbuf.py); innermost: before the kernels' first forward
     try:
         import sys

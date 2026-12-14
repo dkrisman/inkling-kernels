@@ -48,7 +48,7 @@ takes 11.1 ms (stock: 14.3 ms), drafting the next block takes 2.5 ms, and each c
 batched steps at 8, 16, or 32 requests, the costs are 39, 49, and 67 ms, respectively. At 32 requests, the [32, 3] verify
 forward takes 52.5 ms, acceptance takes 3.5 ms, drafting the next blocks takes 9.0 ms, and the per-request cycle
 code, rollback, and adoption take 2.0 ms. Each request commits about 2.06 tokens per step. `NOTES.md` contains the full
-record, with 127 numbered entries for every A/B test, including unsuccessful attempts.
+record, with 129 numbered entries for every A/B test, including unsuccessful attempts.
 
 ## Fidelity
 

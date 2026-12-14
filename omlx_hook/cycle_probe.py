@@ -382,6 +382,38 @@ def activate_join() -> None:
                  "_clear_cache", "_advance_chunked_prefills", "_process_batch_responses"):
         timed(name)
 
+    def timed_attr(owner, attr, label):
+        orig = getattr(owner, attr, None)
+        if orig is None:
+            return
+
+        def wrapper(*args, **kwargs):
+            t = time.perf_counter()
+            try:
+                return orig(*args, **kwargs)
+            finally:
+                parts[label] = parts.get(label, 0.0) + 1000 * (time.perf_counter() - t)
+                parts[label + "#"] = parts.get(label + "#", 0) + 1
+
+        setattr(owner, attr, wrapper)
+
+    def late():
+        """Inside mlx-lm's batch step, wrapped at the first step so every patch is in place: the new row's last prompt
+        token (split, generate), the batch reconcile before a join, and the join itself (extend and its evaluation)."""
+        import sys
+
+        import mlx_lm.generate                      # mlx_lm.generate the attribute is the function: take the module
+        G = sys.modules["mlx_lm.generate"]
+        timed_attr(G, "_extend_cache", "extend_cache")
+        ppb = getattr(G, "PromptProcessingBatch", None)
+        if ppb is not None:
+            timed_attr(ppb, "split", "prompt_split")
+            timed_attr(ppb, "generate", "prompt_generate")
+        bgm = sys.modules.get("omlx.patches.mlx_lm_mtp.batch_generator")
+        if bgm is not None:
+            timed_attr(bgm, "_reconcile_mtp_batch_to_standard", "reconcile")
+            timed_attr(bgm, "_prepare_mtp_batch_state_for_next", "prepare_next")
+
     def add_request(self, request):
         now = time.perf_counter()
         arrived[request.request_id] = (now, state["busy_since"], len(getattr(self, "running", ())),
@@ -389,6 +421,12 @@ def activate_join() -> None:
         return add0(self, request)
 
     def step(self):
+        if not state.get("late"):
+            state["late"] = True
+            try:
+                late()
+            except Exception as exc:
+                log.warning("inkling-kernels: join probe: the batch step's pieces are not timed: %r", exc)
         t0 = time.perf_counter()
         state["busy_since"] = t0
         parts.clear()

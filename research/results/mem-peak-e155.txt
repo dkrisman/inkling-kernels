@@ -1,0 +1,54 @@
+# The soak's memory peak with the server's footprint sampled every second, with and without INKLING_JOIN_FAST=1 (NOTES E155), 14 Dec 2026.
+# mlx-community--Inkling-2-Mini-oQ4e-mtp alone (soak.sh with MODEL=), oMLX 0.8.6rc1, research/kvcore/soak.sh with BURSTS=20 P2=0 P3=1 (phase 1,
+# 20 minutes, and the 2-minute closing phase) on a side server with this repository's kernels and switches (tools/live_env.sh).
+# Module: SET=INKLING_JOIN_FAST=1, 03:55-04:19. Control: UNSET=INKLING_JOIN_FAST, 05:07-05:31 (it waited for another run in between).
+# Beside each soak a sampler read `footprint -f bytes -p PID` of the server once a second (phys_footprint and the process's own peak).
+# The soak's own samples are every 30 s. Host load 1.6-2.3, no ffmpeg. Data: ~/src/inkling-research/mem-soaks-2026-12-14/.
+# Below: phase 1 only. "tB242k/c235*" = a turn of conversation B, 242k prompt tokens, 235k of them cached, before its first token (*);
+# s = short request, b = burst request, p = probe.
+
+## 1. footprint by arm
+== soak-joinf: 1246 one-second samples over 1256 s; footprint GB median 27.2, mean 27.3, p90 32.7, p99 38.9, max 42.01; the process's own peak 42.85; 30-s samples' max 38.79 (42)
+   seconds above 30/33/36/38/40 GB: 302 107 25 17 7
+   by (prompts of 100k+ before first token, requests in flight): 0/0-4: n=206 med 22.9 max 35.6; 0/10+: n=123 med 29.6 max 39.3; 0/5-9: n=604 med 27.0 max 38.8; 1/0-4: n=21 med 27.4 max 31.7; 1/10+: n=72 med 30.3 max 41.2; 1/5-9: n=198 med 28.5 max 42.0; 2/10+: n=12 med 27.2 max 40.2; 2/5-9: n=10 med 29.5 max 37.9
+   42.0 GB at 854 s: 7 in flight, 3 before first token: tB242k/c235 tA194k/c190* tC49k/c44 tD21k/c20 s0k/c0* s0k/c0* s0k/c0
+   41.8 GB at 922 s: 7 in flight, 1 before first token: tB255k/c247* tA196k/c194 tC65k/c62 tD25k/c25 s0k/c0 s0k/c0 s0k/c0
+   41.2 GB at 444 s: 12 in flight, 8 before first token: tB187k/c180* tA133k/c129 tC63k/c60 tD23k/c22 b1k/c0* b0k/c0* b0k/c0*
+   41.1 GB at 688 s: 13 in flight, 1 before first token: tB220k/c216 tA171k/c166* tC23k/c20 pD11k/c11 b1k/c0 b1k/c0 b0k/c0
+   40.1 GB at 1210 s: 11 in flight, 1 before first token: tB158k/c152* tA88k/c85 tC36k/c32 tD12k/c12 b1k/c0 b1k/c0 b1k/c0
+   40.0 GB at 518 s: 6 in flight, 2 before first token: tB192k/c187* tA148k/c143 tC74k/c70 tD27k/c25 s0k/c0* s0k/c0
+== soak-ctlf: 1252 one-second samples over 1262 s; footprint GB median 27.4, mean 27.4, p90 32.9, p99 38.4, max 43.89; the process's own peak 46.84; 30-s samples' max 43.89 (42)
+   seconds above 30/33/36/38/40 GB: 320 116 32 16 7
+   by (prompts of 100k+ before first token, requests in flight): 0/0-4: n=185 med 20.4 max 32.2; 0/10+: n=116 med 29.8 max 41.8; 0/5-9: n=583 med 27.2 max 37.0; 1/0-4: n=9 med 26.0 max 29.6; 1/10+: n=80 med 29.7 max 43.9; 1/5-9: n=246 med 29.5 max 42.9; 2/0-4: n=1 med 23.5 max 23.5; 2/10+: n=18 med 29.4 max 42.4; 2/5-9: n=14 med 27.1 max 35.7
+   43.9 GB at 362 s: 12 in flight, 1 before first token: tB191k/c185* tA102k/c99 tC67k/c63 tD14k/c14 b1k/c0 b1k/c0 b0k/c0
+   42.9 GB at 734 s: 7 in flight, 3 before first token: tB249k/c245* tA148k/c144 tC62k/c59 tD4k/c3 s0k/c0 s0k/c0* s0k/c0*
+   42.4 GB at 1008 s: 13 in flight, 2 before first token: tA176k/c174* tB155k/c149* pC45k/c45 tD21k/c19 s7k/c7 s7k/c7 b0k/c0
+   41.8 GB at 610 s: 13 in flight, 1 before first token: tB237k/c232 tA133k/c130 tC46k/c43* tD26k/c25 b1k/c0 b1k/c0 b1k/c0
+   41.6 GB at 1215 s: 11 in flight, 1 before first token: tA197k/c193* pB190k/c189 tC77k/c74 tD10k/c10 b1k/c0 b1k/c0 b1k/c0
+   40.0 GB at 1134 s: 9 in flight, 1 before first token: tA188k/c184 tB181k/c176* tC71k/c68 tD4k/c2 b0k/c0 b0k/c0 s0k/c0
+
+## 2. requests (phase 1)
+== soak-joinf phase 1: 798 requests, 0 failed
+  bursts: 40 / 177 requests, named 176; first token median 1.78, mean 2.10, p75 2.48, p90 4.09, max 6.1; slowest of a burst median 2.16, mean 2.59
+  short: 339; first token median 0.42, mean 0.97, p90 2.12, max 16.7; 28 tok/s
+  short-prefix: 30; first token median 0.48, mean 1.04, p90 2.30, max 5.7; 33 tok/s
+  probe-edit: 23; first token median 0.90, mean 1.36, p90 3.27, max 5.5; 36 tok/s
+  probe-repeat: 23; first token median 0.82, mean 0.95, p90 1.72, max 2.2; 33 tok/s
+  turn: 200; first token median 2.17, mean 3.12, p90 4.91, max 68.4; 32 tok/s
+  long replies 31 tok/s (87); recall 309 of 313; footprint most 38.79
+== soak-ctlf phase 1: 809 requests, 0 failed
+  bursts: 40 / 177 requests, named 176; first token median 1.88, mean 2.19, p75 2.65, p90 3.86, max 5.7; slowest of a burst median 2.20, mean 2.71
+  short: 334; first token median 0.71, mean 1.18, p90 2.33, max 16.4; 28 tok/s
+  short-prefix: 30; first token median 1.18, mean 1.60, p90 3.72, max 4.3; 37 tok/s
+  probe-edit: 24; first token median 1.09, mean 1.17, p90 1.97, max 2.0; 25 tok/s
+  probe-repeat: 26; first token median 0.90, mean 1.13, p90 1.88, max 3.8; 33 tok/s
+  turn: 212; first token median 2.37, mean 3.37, p90 4.94, max 69.0; 32 tok/s
+  long replies 31 tok/s (78); recall 326 of 335; footprint most 43.89
+
+## 3. the chain's log
+=== soak-joinf start 03:55:45 load { 1.63 1.70 1.56 } ffmpeg 0
+=== soak-joinf rc=0 end 04:19:01; phase 1: 20.7 min, 798 requests, 0 failed;phase 3: 1.7 min, 44 requests, 0 failed;
+=== soak-ctlf start 04:19:01 load { 2.02 2.29 2.30 } ffmpeg 0
+=== soak-ctlf rc=0 end 05:31:00; phase 1: 20.8 min, 809 requests, 0 failed;phase 3: 1.7 min, 38 requests, 0 failed;
+=== chain end 05:31:00
+server logs: 1 ERROR line each, the known one at shutdown (Emergency reclaim failed ... active_memory exceeds safe threshold)

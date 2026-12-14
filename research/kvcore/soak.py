@@ -16,8 +16,9 @@ Bursts (--bursts SECONDS, default off): every SECONDS, two to six requests start
 150 to 700 tokens of text that nothing has seen (every other burst behind the system prompt, which is cached) and a
 planted code to name: uncached prompts that wait together, the case packed prefill (packfill.py) is for.
 
-A monitor samples the server's footprint and the cache folder every 30 s. The conversations are saved to --state at
-the end of a phase, so the next phase (the server restarted in between) carries on with them.
+A monitor samples the server's footprint (and the process's own peak, which the kernel keeps) and the cache folder
+every 30 s. The conversations are saved to --state at the end of a phase, so the next phase (the server restarted in
+between) carries on with them.
 
   python3 research/kvcore/soak.py MODEL --out DIR/soak.jsonl --state DIR/state.json --cache DIR/base/cache --phase 1 --minutes 20
   python3 research/kvcore/soak.py --report DIR/soak.jsonl
@@ -283,7 +284,7 @@ def folder(cache):
 def monitor(lc, out, phase, cache, stop):
     while True:
         total, side, files = folder(cache) if cache else (0, 0, 0)
-        record(out, kind="sample", phase=phase, footprint=round(lc.footprint(), 2), folder_gb=total, snap_gb=side, snaps=files, **host())
+        record(out, kind="sample", phase=phase, footprint=round(lc.footprint(), 2), peak=round(lc.footprint(peak=True), 2), folder_gb=total, snap_gb=side, snaps=files, **host())
         if stop.wait(30):
             break
 
@@ -392,7 +393,9 @@ def report(rows, phases=None):
                 print(f"  another job ran on the machine during {len(busy)} of {len(sm)} samples (load up to {max(r.get('load', 0) for r in sm)}): speeds here do not count")
             every = sm[::max(1, len(sm) // 6)]
             print(f"  footprint GB: start {sm[0]['footprint']}, most {max(r['footprint'] for r in sm)}, end {sm[-1]['footprint']}; over time "
-                  + " ".join(str(r["footprint"]) for r in every))
+                  + " ".join(str(r["footprint"]) for r in every)
+                  + (f"; the process's own peak {max(r.get('peak', 0) for r in sm)} (the samples are 30 s apart and miss a peak of a few seconds, E155)"
+                     if any(r.get("peak") for r in sm) else ""))
             print(f"  cache folder GB: start {sm[0]['folder_gb']}, most {max(r['folder_gb'] for r in sm)}, end {sm[-1]['folder_gb']}; snapshots "
                   f"{sm[0]['snaps']} -> {sm[-1]['snaps']} files ({sm[0]['snap_gb']} -> {sm[-1]['snap_gb']} GB, most {max(r['snap_gb'] for r in sm)})")
 
@@ -438,7 +441,7 @@ def main():
     mon.join()
     checkpoint(lc, a.model, a.out, a.phase)             # waits for the last stores
     total, side, files = folder(a.cache) if a.cache else (0, 0, 0)
-    record(a.out, kind="sample", phase=a.phase, footprint=round(lc.footprint(), 2), folder_gb=total, snap_gb=side, snaps=files, **host())
+    record(a.out, kind="sample", phase=a.phase, footprint=round(lc.footprint(), 2), peak=round(lc.footprint(peak=True), 2), folder_gb=total, snap_gb=side, snaps=files, **host())
     if a.state:
         json.dump({c.name: c.s for c in convs}, open(a.state, "w"))
     report(RECORDS, [a.phase])
