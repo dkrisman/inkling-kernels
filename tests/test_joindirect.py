@@ -11,7 +11,14 @@ it is. No model: oMLX's own batch generator patches, conc's per-request caches, 
   state goes and the joined cache is rebuilt;
 - taken the ordinary way: a batch that would enter oMLX's batched mode, a batch without a draft state, rows not
   held per request, a donor that already decodes;
-- an oMLX whose batch generator lacks one of the names the module wraps leaves it off (conc logs it).
+- the two experimental words (batched, enter): a join to a batch in batched mode starts the new row on its own
+  cache, joins that cache to the batch's and keeps every running row's state; the step after it hands out the
+  new row's first tokens and touches nothing else; a second join in the next step has its first tokens handed
+  out ahead of oMLX's step, which no row enters with tokens queued; a
+  new row that ends on its first tokens leaves the batch; a join from the lanes joins the rows' own caches
+  first; a row between two blocks or a new row that did not start: the ordinary join, the donor's cache as it was;
+- an oMLX whose batch generator lacks one of the names the module wraps leaves it off (conc logs it); one whose
+  `_emit_ragged_responses` reads differently leaves the two experimental words off and the rest on.
 
   $OMLX_PY -I tests/test_joindirect.py
 """
@@ -67,8 +74,14 @@ class Layer:
         return []
 
 
-CALLS = {"reconcile": 0}
+CALLS = {"reconcile": 0, "cycle": 0, "detach": 0}
+STARTS = []
 MODEL = SimpleNamespace(_omlx_mtp_multi_request=True)
+
+
+class Matcher:
+    def advance(self, token):
+        return False
 
 
 def batch(uids, joined=True):
@@ -81,7 +94,7 @@ def batch(uids, joined=True):
     b.max_tokens = [100] * len(uids)
     b._current_tokens, b._current_logprobs = None, []
     b._next_tokens, b._next_logprobs = mx.array(list(uids)), [mx.zeros(4) for _ in uids]
-    b._token_context, b._num_tokens, b._matchers = [None] * len(uids), [0] * len(uids), [None] * len(uids)
+    b._token_context, b._num_tokens, b._matchers = [None] * len(uids), [0] * len(uids), [Matcher() for _ in uids]
     return b
 
 
@@ -112,7 +125,33 @@ def counted(gen_batch):
 
 
 bg._reconcile_mtp_batch_to_standard = counted
+
+
+def fake_cycle(gen_batch, batch_state):          # oMLX's batched step (it needs a model): that it was reached is the point
+    CALLS["cycle"] += 1
+    CALLS["queued at the cycle"] = sum(len(st.queue) for st in batch_state.states.values())
+    return ["oMLX's step"]
+
+
+def fake_start(row, **kw):                       # oMLX's start of one row: a forward of the row, two tokens queued
+    uid = row.uids[0]
+    STARTS.append(uid)
+    if uid == 99:
+        return                                   # a row that does not start
+    for layer in row.prompt_cache:
+        layer.rows = [("started", r) for r in layer.rows]
+    row._omlx_mtp_state = state(uid)
+    row._omlx_mtp_state.stats = bg._MtpStats()
+    row._omlx_mtp_state.queue.extend([(11, mx.zeros(4), "init"), (12, mx.zeros(4), "init")])
+
+
+bg._run_verify_cycle_batched = fake_cycle
+bg._post_init_mtp = fake_start
+conc.CYCLES["detach_all"] = lambda: CALLS.__setitem__("detach", CALLS["detach"] + 1)
+EXPERIMENT = {"batched", "enter"}
+joindirect.ON.update(EXPERIMENT)                 # installed with the two experimental words; the checks below switch them
 joindirect.install(bg, vars(conc))
+joindirect.ON.difference_update(EXPERIMENT)
 rows_of = lambda b: {u: [layer.rows for layer in c] for u, c in b.__dict__.get(conc.ROWS, {}).items()}  # noqa: E731
 
 # --- a direct join ---------------------------------------------------------------------------------------------
@@ -205,6 +244,116 @@ stock("oMLX's batched mode", running([1, 2]), batch([3]), "stock: batched mode")
 conc.BATCHED[0] = False
 check("the direct joins were counted", joindirect.STATS["direct"] == stats["direct"] and stats["direct"] >= 7 and stats["single"] == 1, str(stats))
 
+# --- a join at INKLING_CONC_BATCH requests and more (batched, enter) ---------------------------------------------------
+check("INKLING_JOIN_DIRECT=1 does not name the experimental words", joindirect.DEFAULT == {"rows", "lanes", "single"}
+      and not joindirect.ON & EXPERIMENT)
+check("this oMLX's _emit_ragged_responses is the text the module follows", joindirect.emit_digest(bg.__file__) in joindirect.EMIT_KNOWN,
+      str(joindirect.emit_digest(bg.__file__)))
+joindirect.ON.update(EXPERIMENT)
+
+
+def batched_running(uids):
+    """A batch decoding in oMLX's batched mode: a draft state per row, one joined cache."""
+    b = batch(uids)
+    b._omlx_mtp_batch_state = bg._MtpBatchState(states={u: state(u) for u in uids})
+    conc._wrap_class(GB)
+    return b
+
+
+cache_rows = lambda b: [layer.rows for layer in b.prompt_cache]  # noqa: E731
+conc.BATCHED[0] = True
+b = batched_running([1, 2, 3, 4, 5])
+kept, before, n = b._omlx_mtp_batch_state, CALLS["reconcile"], joindirect.STATS.get("direct: batched", 0)
+del STARTS[:]
+b.extend(batch([6]))
+check("batched: the new row is started on its own and then joined; the running rows keep their state",
+      b.uids == [1, 2, 3, 4, 5, 6] and STARTS == [6] and b._omlx_mtp_batch_state is kept and set(kept.states) == {1, 2, 3, 4, 5, 6}
+      and cache_rows(b) == [[1, 2, 3, 4, 5, ("started", 6)]] * 2 and CALLS["reconcile"] == before
+      and joindirect.STATS.get("direct: batched", 0) == n + 1 and not b.__dict__.get(conc.ROWS), f"{cache_rows(b)} starts {STARTS}")
+check("batched: the new row's first two tokens are queued, the running rows' queues are empty",
+      len(kept.states[6].queue) == 2 and not any(kept.states[u].queue for u in (1, 2, 3, 4, 5)) and b.__dict__.get(joindirect.FRESH) == {6})
+conc.BATCHED[0] = True               # (oMLX's drop of the donor's state leaves conc's flag off until the next step)
+cycles = CALLS["cycle"]
+out = bg._run_verify_cycle_batched(b, kept)
+check("the step after it hands out the new row's two tokens and nothing else",
+      [(r.uid, r.token, r.finish_reason) for r in out] == [(6, 11, None), (6, 12, None)] and CALLS["cycle"] == cycles
+      and b.tokens[5] == [6, 11, 12] and b._num_tokens == [0, 0, 0, 0, 0, 2] and not kept.states[6].queue
+      and kept.states[6].stats.init_emits == 2 and b.uids == [1, 2, 3, 4, 5, 6], str([(r.uid, r.token) for r in out]))
+check("the step after that is oMLX's", bg._run_verify_cycle_batched(b, kept) == ["oMLX's step"] and CALLS["cycle"] == cycles + 1
+      and joindirect.FRESH not in b.__dict__ and joindirect.ALONE not in b.__dict__)
+
+b = batched_running([1, 2, 3, 4, 5])
+kept = b._omlx_mtp_batch_state
+b.extend(batch([6]))
+bg._run_verify_cycle_batched(b, kept)
+b.extend(batch([7]))                 # a second request joins in the very next step
+cycles = CALLS["cycle"]
+out = bg._run_verify_cycle_batched(b, kept)
+check("two joins in two successive steps: the second one's first tokens go out, then oMLX's step runs with no row's tokens queued",
+      [(r.uid, r.token) for r in out[:2]] == [(7, 11), (7, 12)] and out[2:] == ["oMLX's step"] and CALLS["cycle"] == cycles + 1
+      and CALLS["queued at the cycle"] == 0 and not kept.states[7].queue and b.tokens[6] == [7, 11, 12] and b.uids == [1, 2, 3, 4, 5, 6, 7]
+      and joindirect.FRESH not in b.__dict__ and joindirect.ALONE not in b.__dict__, str(out))
+check("... and the step after it is oMLX's alone", bg._run_verify_cycle_batched(b, kept) == ["oMLX's step"] and CALLS["cycle"] == cycles + 2)
+
+b = batched_running([1, 2, 3, 4, 5])
+kept = b._omlx_mtp_batch_state
+b.extend(batch([6]))
+bg._run_verify_cycle_batched(b, kept)
+donor = batch([7])
+donor.max_tokens = [1]
+b.extend(donor)                      # ... and the second request ends on its first token
+cycles = CALLS["cycle"]
+out = bg._run_verify_cycle_batched(b, kept)
+check("the same with a second row that ends on its first token: it leaves, oMLX's step runs on the others",
+      [(r.uid, r.token, r.finish_reason) for r in out[:1]] == [(7, 11, "length")] and out[1:] == ["oMLX's step"] and CALLS["cycle"] == cycles + 1
+      and b.uids == [1, 2, 3, 4, 5, 6] and set(kept.states) == {1, 2, 3, 4, 5, 6} and b._omlx_mtp_batch_state is kept, str(out))
+
+b = batched_running([1, 2, 3, 4, 5])
+kept = b._omlx_mtp_batch_state
+donor = batch([6])
+donor.max_tokens = [1]
+b.extend(donor)
+out = bg._run_verify_cycle_batched(b, kept)
+check("a new row that ends on its first token leaves the batch with its cache; the others are as before",
+      [(r.uid, r.token, r.finish_reason) for r in out] == [(6, 11, "length")] and [layer.rows for layer in out[0].prompt_cache] == [[("started", 6)]] * 2
+      and b.uids == [1, 2, 3, 4, 5] and set(kept.states) == {1, 2, 3, 4, 5} and cache_rows(b) == [[1, 2, 3, 4, 5]] * 2
+      and b._omlx_mtp_batch_state is kept, f"{b.uids} {cache_rows(b)}")
+
+b = batched_running([1, 2, 3, 4, 5])
+kept = b._omlx_mtp_batch_state
+b.extend(batch([6]))
+b.filter([0, 1, 2, 3, 5])            # a running request is cancelled before the next step
+out = bg._run_verify_cycle_batched(b, kept)
+check("a running row removed before the next step: the new row's tokens still go out, the state is kept",
+      [(r.uid, r.token) for r in out] == [(6, 11), (6, 12)] and b.uids == [1, 2, 3, 4, 6] and b._omlx_mtp_batch_state is kept
+      and set(kept.states) == {1, 2, 3, 4, 6}, f"{b.uids} {set(kept.states)}")
+
+conc.BATCHED[0] = False
+b = running([1, 2, 3, 4])            # in the lanes: every row's cache its own
+kept, n, detach, before = b._omlx_mtp_batch_state, joindirect.STATS.get("direct: entering", 0), CALLS["detach"], CALLS["reconcile"]
+b.extend(batch([5]))
+check("enter: the rows' own caches are joined first, then the started row; every state is kept",
+      b.uids == [1, 2, 3, 4, 5] and cache_rows(b) == [[1, 2, 3, 4, ("started", 5)]] * 2 and not b.__dict__.get(conc.ROWS)
+      and b._omlx_mtp_batch_state is kept and set(kept.states) == {1, 2, 3, 4, 5} and CALLS["detach"] == detach + 1
+      and CALLS["reconcile"] == before and joindirect.STATS.get("direct: entering", 0) == n + 1, f"{cache_rows(b)}")
+
+conc.BATCHED[0] = True
+b = batched_running([1, 2, 3, 4, 5])
+b._omlx_mtp_batch_state.states[3].queue.append((1, None, "verify"))
+stock("a running row with tokens still queued: the ordinary join", b, batch([6]), "stock: a row between two blocks")
+b = batched_running([1, 2, 3, 4, 5])
+donor = batch([99])
+stock("a new row that does not start: the ordinary join", b, donor, "stock: a new row did not start")
+check("... with the donor's cache as it was and no state added", cache_rows(donor) == [[99], [99]] and 99 not in b._omlx_mtp_batch_state.states
+      if getattr(b, "_omlx_mtp_batch_state", None) is not None else cache_rows(donor) == [[99], [99]], str(cache_rows(donor)))
+b = batched_running([1, 2, 3, 4, 5])
+del b._omlx_mtp_batch_state
+stock("batched mode without a draft state: the ordinary join", b, batch([6]), "stock: no batch state")
+joindirect.ON.difference_update(EXPERIMENT)
+conc.BATCHED[0] = True
+stock("without the word: the ordinary join", batched_running([1, 2, 3, 4, 5]), batch([6]), "stock: batched mode")
+conc.BATCHED[0] = False
+
 # --- another oMLX ----------------------------------------------------------------------------------------------------
 GB.extend = type("F", (), {"__call__": lambda self, *a: None, "_ik_join_direct": False})()      # as if not installed
 fake = SimpleNamespace(**{k: v for k, v in vars(bg).items() if k != "_handoff_mtp_for_late_join"})
@@ -215,6 +364,15 @@ except RuntimeError as exc:
     refused = "_handoff_mtp_for_late_join" in str(exc)
 check("a batch generator without one of the wrapped names is refused before anything is patched",
       refused and not hasattr(fake, "_ik") and fake._reconcile_mtp_batch_to_standard is bg._reconcile_mtp_batch_to_standard)
+
+joindirect.ON.update(EXPERIMENT)
+joindirect.EMIT_KNOWN.clear()
+joindirect.EMIT_KNOWN.add("another text")
+other = SimpleNamespace(**vars(bg))
+joindirect.install(other, vars(conc))
+check("an oMLX whose _emit_ragged_responses reads differently: the two experimental words go off, the rest is installed",
+      not joindirect.ON & EXPERIMENT and joindirect.ON == {"rows", "lanes", "single"} and other._run_verify_cycle_batched is bg._run_verify_cycle_batched
+      and other._reconcile_mtp_batch_to_standard is not bg._reconcile_mtp_batch_to_standard and getattr(GB.extend, "_ik_join_direct", False))
 
 print(f"{total - bad}/{total} checks pass")
 sys.exit(1 if bad else 0)

@@ -83,7 +83,8 @@ export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
 # running requests keep their draft state and caches instead of being restarted together. First token of a
 # cached request beside 1 / 2 / 3 running ones 0.11 / 0.15 / 0.18 s instead of 0.14 / 0.19 / 0.27 s (with the
 # line above), and replies stay closer to a single request's. It needs INKLING_CONC=cycles and leaves a
-# join that makes five or more requests to oMLX.
+# join that makes five or more requests to oMLX. INKLING_JOIN_DIRECT=all takes those too: beside 4 / 8 / 12
+# running requests 0.25 / 0.29 / 0.36 s instead of 0.32 / 0.34 / 0.42 s.
 # export INKLING_JOIN_DIRECT=1
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once

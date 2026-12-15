@@ -9,9 +9,12 @@ first; when all of them are decoding, PROBES short requests follow one at a time
   fresh    a new short prompt that shares nothing (about 40 tokens to prefill)
 For every probe: the time to its first token, and the longest pause between two tokens of one background request
 while the probe was being admitted (the same request's median pause is printed beside it). With --background 0 the
-probes run on an idle server: the reference.
+probes run on an idle server: the reference. A background request that ends on its own is started again; the time
+between its last token and its successor's first is not a pause and is counted apart (until 14 Dec 2026 it was
+taken as one: a 945 ms "pause" on production was such a restart).
 
-  python3 research/kvcore/join_ttft.py MODEL [--background 0,2,4,8] [--context 0] [--probes 12] [--gap 1.5]
+  python3 research/kvcore/join_ttft.py MODEL [--background 0,2,4,8] [--context 0] [--probes 12] [--gap 1.5] [--kinds repeat,cached,fresh]
+                                       [--out FILE]   (one JSON line per probe: level, kind, start, first token, whole time, pause, restart)
 """
 import argparse
 import json
@@ -72,6 +75,8 @@ def main():
     ap.add_argument("--context", type=int, default=0, help="tokens of text each background request reads before it writes")
     ap.add_argument("--probes", type=int, default=12, help="probes of each kind")
     ap.add_argument("--gap", type=float, default=1.5)
+    ap.add_argument("--kinds", default="repeat,cached,fresh")
+    ap.add_argument("--out", help="one JSON line per probe")
     a = ap.parse_args()
     code = open(os.path.join(lc.CORPORA, "code_mixed.txt"), errors="ignore").read() + open(os.path.join(lc.CORPORA, "code_python.txt"), errors="ignore").read()
     ask(a.model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": QUESTIONS[0]}], 16, 0.0)        # the system prompt is cached from here
@@ -83,9 +88,11 @@ def main():
 
         def background(i, text):
             while not stop.is_set():
+                mine = []                                           # one list per reply: a restart is not a pause
+                stamps[i].append(mine)
                 try:
                     ask(a.model, [{"role": "user", "content": text + "\n\nWrite a long, detailed essay (at least 1,500 words) about the history of "
-                                   f"bridge building, part {i + 1}."}], 4000, 1.0, stamps[i], stop)
+                                   f"bridge building, part {i + 1}."}], 4000, 1.0, mine, stop)
                 except Exception as exc:  # noqa: BLE001
                     errors.append(repr(exc)[:200])
                     time.sleep(2)
@@ -97,12 +104,12 @@ def main():
             threads.append(threading.Thread(target=background, args=(i, text), daemon=True))
             threads[-1].start()
         deadline = time.time() + 600
-        while n and time.time() < deadline and not all(len(s) > 20 for s in stamps):
+        while n and time.time() < deadline and not all(sum(len(r) for r in s) > 20 for s in stamps):
             time.sleep(0.5)
         time.sleep(2.0)
         rows = []
         for k in range(a.probes):
-            for kind in ("repeat", "cached", "fresh"):
+            for kind in a.kinds.split(","):
                 serial += 1
                 if kind == "repeat":
                     msgs = repeat
@@ -116,20 +123,34 @@ def main():
                 except Exception as exc:  # noqa: BLE001
                     errors.append(repr(exc)[:200])
                     continue
+                whole = time.time() - t0
                 t1 = t0 + ttft
-                stall = 0.0
+                stall, restart = 0.0, 0.0
                 for s in stamps:                                    # the longest pause of a background request around the admission
-                    near = [y - x for x, y in zip(s, s[1:]) if y > t0 and x < t1 + 0.2]
-                    stall = max([stall] + near)
-                rows.append((kind, ttft, pt - cached, stall))
+                    for r in list(s):
+                        near = [y - x for x, y in zip(r, r[1:]) if y > t0 and x < t1 + 0.2]
+                        stall = max([stall] + near)
+                    for r, r2 in zip(list(s), list(s)[1:]):         # one reply ended and the next began meanwhile
+                        if r and r2 and r2[0] > t0 and r[-1] < t1 + 0.2:
+                            restart = max(restart, r2[0] - r[-1])
+                rows.append((kind, ttft, pt - cached, stall, restart))
+                if a.out:
+                    with open(a.out, "a") as f:
+                        f.write(json.dumps({"running": n, "kind": kind, "start": round(t0, 3), "first_token_s": round(ttft, 4), "whole_s": round(whole, 4),
+                                            "prefill_tokens": pt - cached, "pause_ms": round(1000 * stall, 1), "restart_ms": round(1000 * restart, 1)}) + "\n")
                 time.sleep(a.gap)
         stop.set()
-        gaps = [y - x for s in stamps for x, y in zip(s, s[1:])]
-        rate = [len(s) / (s[-1] - s[0]) for s in stamps if len(s) > 2]
+        gaps = [y - x for s in stamps for r in s for x, y in zip(r, r[1:])]
+        rate = [len(r) / (r[-1] - r[0]) for s in stamps for r in s if len(r) > 20]
+        ended = sum(max(0, len([r for r in s if r]) - 1) for s in stamps)
+        during = [r[4] for r in rows if r[4]]
         print(f"{n} requests decoding" + (f" after {a.context} tokens of context each" if a.context and n else "")
               + (f": each {med(rate):.0f} deltas/s, pause between deltas median {1000 * med(gaps):.0f} ms, p99 {1000 * sorted(gaps)[int(len(gaps) * 0.99)]:.0f} ms" if gaps else "")
+              + (f"; background replies that ended and were started again: {ended}" if ended else "")
+              + (f" ({len(during)} of them while a probe was admitted: last token to the successor's first {1000 * min(during):.0f}-{1000 * max(during):.0f} ms, not counted as a pause)"
+                 if during else "")
               + (f"; errors {len(errors)}: {errors[0]}" if errors else ""), flush=True)
-        for kind in ("repeat", "cached", "fresh"):
+        for kind in a.kinds.split(","):
             x = [r for r in rows if r[0] == kind]
             if x:
                 t = sorted(r[1] for r in x)

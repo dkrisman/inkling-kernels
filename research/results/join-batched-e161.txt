@@ -1,0 +1,471 @@
+The direct join at five and more requests (joindirect.py words batched, enter; INKLING_JOIN_DIRECT=all): raw results
+15 Dec 2026, oMLX 0.8.6rc1 on MLX 0.32.5, mlx-community--Inkling-2-Mini-oQ4e-mtp alone on a side server (:8011), no ffmpeg.
+Data: ~/src/inkling-research/joinbatch-2026-12-14/ (probe2, ab1, same1, soak-all, soak-ctl2, replay3, burst1, burst2, dbg-burst3,
+dbg-burst4, burst3, soak-all3).
+Sections 3, 5 and 6 ran the code as it was before the fix of section 8 (a second join's first tokens ahead of oMLX's step);
+sections 9 and 10 ran it with the fix. Sections 1 and 2 have one join at a time, which the fix does not touch.
+
+== 1. A/B, both orders (ab1; arms off, jb, jbb, offb; jb = rows,lanes,single,batched,enter) ==
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 03:24:05; load 2.81 2.86 2.50; ffmpeg 0
+##### off (tree -, ours) 03:24:10; load 2.53 2.79 2.48; ffmpeg 0
+  chat code: 203.6 tok/s ( 210.6 196.6 )
+  chat explain: 172.7 tok/s ( 174.9 170.4 )
+  chat longctx: 163.8 tok/s ( 166.1 161.5 )
+  chat prose: 177.1 tok/s ( 173.1 181.0 )
+  concurrent n=4 round 0: wall 17.0 s, aggregate 241.5 tok/s, per stream 65.8 tok/s
+  concurrent n=8 round 0: wall 19.4 s, aggregate 422.3 tok/s, per stream 57.1 tok/s
+  concurrent n=16 round 0: wall 26.1 s, aggregate 626.0 tok/s, per stream 44.1 tok/s
+  concurrent n=4 round 1: wall 17.1 s, aggregate 239.5 tok/s, per stream 63.1 tok/s
+  concurrent n=8 round 1: wall 19.0 s, aggregate 425.0 tok/s, per stream 57.2 tok/s
+  concurrent n=16 round 1: wall 26.2 s, aggregate 625.7 tok/s, per stream 43.7 tok/s
+  4 requests decoding: each 7 deltas/s, pause between deltas median 133 ms, p99 273 ms; background replies that ended and were started again: 2 (1 of them while a probe was admitted: last token to the successor's first 382-382 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.27 s, fastest 0.22, slowest 0.40; longest pause of a running request meanwhile: median 204 ms, most 209 ms
+    cached (12 tokens to prefill): first token median 0.30 s, fastest 0.27, slowest 0.36; longest pause of a running request meanwhile: median 229 ms, most 268 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 66 ms, p99 266 ms; background replies that ended and were started again: 3 (1 of them while a probe was admitted: last token to the successor's first 471-471 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.30 s, fastest 0.24, slowest 0.43; longest pause of a running request meanwhile: median 216 ms, most 266 ms
+    cached (12 tokens to prefill): first token median 0.35 s, fastest 0.32, slowest 0.53; longest pause of a running request meanwhile: median 263 ms, most 322 ms
+  12 requests decoding: each 9 deltas/s, pause between deltas median 78 ms, p99 355 ms; background replies that ended and were started again: 1 (1 of them while a probe was admitted: last token to the successor's first 794-794 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.37 s, fastest 0.31, slowest 0.47; longest pause of a running request meanwhile: median 292 ms, most 664 ms
+    cached (12 tokens to prefill): first token median 0.44 s, fastest 0.36, slowest 0.49; longest pause of a running request meanwhile: median 342 ms, most 370 ms
+##### jb (tree -, ours, INKLING_JOIN_DIRECT=rows,lanes,single,batched,enter) 03:30:43; load 2.34 2.48 2.42; ffmpeg 0
+  chat code: 196.9 tok/s ( 193.2 200.7 )
+  chat explain: 179.6 tok/s ( 185.3 173.9 )
+  chat longctx: 174.4 tok/s ( 176.7 172.1 )
+  chat prose: 179.9 tok/s ( 178.3 181.5 )
+  concurrent n=4 round 0: wall 17.2 s, aggregate 237.7 tok/s, per stream 64.2 tok/s
+  concurrent n=8 round 0: wall 19.4 s, aggregate 422.7 tok/s, per stream 57.8 tok/s
+  concurrent n=16 round 0: wall 26.5 s, aggregate 618.2 tok/s, per stream 44.0 tok/s
+  concurrent n=4 round 1: wall 17.6 s, aggregate 232.3 tok/s, per stream 60.3 tok/s
+  concurrent n=8 round 1: wall 19.5 s, aggregate 421.0 tok/s, per stream 57.4 tok/s
+  concurrent n=16 round 1: wall 26.2 s, aggregate 625.9 tok/s, per stream 43.7 tok/s
+  4 requests decoding: each 8 deltas/s, pause between deltas median 132 ms, p99 271 ms; background replies that ended and were started again: 1
+    repeat (1 tokens to prefill): first token median 0.24 s, fastest 0.17, slowest 0.25; longest pause of a running request meanwhile: median 142 ms, most 174 ms
+    cached (12 tokens to prefill): first token median 0.25 s, fastest 0.24, slowest 0.28; longest pause of a running request meanwhile: median 171 ms, most 193 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 67 ms, p99 244 ms; background replies that ended and were started again: 3 (2 of them while a probe was admitted: last token to the successor's first 373-618 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.26 s, fastest 0.22, slowest 0.54; longest pause of a running request meanwhile: median 139 ms, most 319 ms
+    cached (12 tokens to prefill): first token median 0.30 s, fastest 0.27, slowest 0.47; longest pause of a running request meanwhile: median 183 ms, most 260 ms
+  12 requests decoding: each 10 deltas/s, pause between deltas median 78 ms, p99 319 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.32 s, fastest 0.24, slowest 0.49; longest pause of a running request meanwhile: median 175 ms, most 352 ms
+    cached (12 tokens to prefill): first token median 0.37 s, fastest 0.29, slowest 0.43; longest pause of a running request meanwhile: median 218 ms, most 274 ms
+##### jbb (tree -, ours, INKLING_JOIN_DIRECT=rows,lanes,single,batched,enter) 03:37:12; load 1.73 2.15 2.29; ffmpeg 0
+  chat code: 210.4 tok/s ( 210.2 210.6 )
+  chat explain: 172.8 tok/s ( 180.2 165.5 )
+  chat longctx: 168.2 tok/s ( 170.4 166.0 )
+  chat prose: 178.2 tok/s ( 179.8 176.7 )
+  concurrent n=4 round 0: wall 17.0 s, aggregate 240.8 tok/s, per stream 63.0 tok/s
+  concurrent n=8 round 0: wall 19.3 s, aggregate 423.6 tok/s, per stream 57.7 tok/s
+  concurrent n=16 round 0: wall 26.6 s, aggregate 615.9 tok/s, per stream 43.6 tok/s
+  concurrent n=4 round 1: wall 17.5 s, aggregate 234.0 tok/s, per stream 61.8 tok/s
+  concurrent n=8 round 1: wall 19.0 s, aggregate 431.7 tok/s, per stream 57.1 tok/s
+  concurrent n=16 round 1: wall 26.4 s, aggregate 621.5 tok/s, per stream 43.9 tok/s
+  4 requests decoding: each 8 deltas/s, pause between deltas median 134 ms, p99 281 ms; background replies that ended and were started again: 1
+    repeat (1 tokens to prefill): first token median 0.23 s, fastest 0.18, slowest 0.27; longest pause of a running request meanwhile: median 145 ms, most 243 ms
+    cached (12 tokens to prefill): first token median 0.26 s, fastest 0.23, slowest 0.36; longest pause of a running request meanwhile: median 173 ms, most 228 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 66 ms, p99 244 ms; background replies that ended and were started again: 4 (2 of them while a probe was admitted: last token to the successor's first 528-696 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.26 s, fastest 0.20, slowest 0.56; longest pause of a running request meanwhile: median 140 ms, most 464 ms
+    cached (12 tokens to prefill): first token median 0.29 s, fastest 0.26, slowest 0.68; longest pause of a running request meanwhile: median 183 ms, most 366 ms
+  12 requests decoding: each 10 deltas/s, pause between deltas median 79 ms, p99 332 ms; background replies that ended and were started again: 1
+    repeat (1 tokens to prefill): first token median 0.32 s, fastest 0.24, slowest 0.64; longest pause of a running request meanwhile: median 173 ms, most 413 ms
+    cached (12 tokens to prefill): first token median 0.37 s, fastest 0.30, slowest 0.38; longest pause of a running request meanwhile: median 221 ms, most 357 ms
+##### offb (tree -, ours) 03:43:40; load 2.46 2.41 2.37; ffmpeg 0
+  chat code: 207.1 tok/s ( 211.1 203.2 )
+  chat explain: 180.4 tok/s ( 179.9 180.9 )
+  chat longctx: 164.5 tok/s ( 168.0 161.0 )
+  chat prose: 176.5 tok/s ( 180.0 173.0 )
+  concurrent n=4 round 0: wall 16.9 s, aggregate 242.9 tok/s, per stream 65.5 tok/s
+  concurrent n=8 round 0: wall 18.9 s, aggregate 433.0 tok/s, per stream 57.8 tok/s
+  concurrent n=16 round 0: wall 26.4 s, aggregate 619.7 tok/s, per stream 44.1 tok/s
+  concurrent n=4 round 1: wall 17.3 s, aggregate 237.3 tok/s, per stream 62.9 tok/s
+  concurrent n=8 round 1: wall 19.2 s, aggregate 427.7 tok/s, per stream 56.9 tok/s
+  concurrent n=16 round 1: wall 26.2 s, aggregate 626.1 tok/s, per stream 43.6 tok/s
+  4 requests decoding: each 7 deltas/s, pause between deltas median 134 ms, p99 261 ms; background replies that ended and were started again: 2 (2 of them while a probe was admitted: last token to the successor's first 329-378 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.29 s, fastest 0.22, slowest 0.33; longest pause of a running request meanwhile: median 201 ms, most 232 ms
+    cached (12 tokens to prefill): first token median 0.33 s, fastest 0.28, slowest 0.41; longest pause of a running request meanwhile: median 257 ms, most 277 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 66 ms, p99 264 ms; background replies that ended and were started again: 5 (1 of them while a probe was admitted: last token to the successor's first 425-425 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.29 s, fastest 0.26, slowest 0.37; longest pause of a running request meanwhile: median 217 ms, most 269 ms
+    cached (12 tokens to prefill): first token median 0.34 s, fastest 0.31, slowest 0.56; longest pause of a running request meanwhile: median 261 ms, most 414 ms
+  12 requests decoding: each 10 deltas/s, pause between deltas median 78 ms, p99 341 ms; background replies that ended and were started again: 1
+    repeat (1 tokens to prefill): first token median 0.38 s, fastest 0.33, slowest 0.53; longest pause of a running request meanwhile: median 291 ms, most 637 ms
+    cached (12 tokens to prefill): first token median 0.43 s, fastest 0.37, slowest 0.65; longest pause of a running request meanwhile: median 340 ms, most 404 ms
+##### end 03:50:07; load 2.00 2.11 2.22
+
+== 2. Replies against the same requests alone, groups of 5 and 8 (same1) ==
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 03:50:07; load 2.00 2.11 2.22; ffmpeg 0
+##### jb (tree -, ours, INKLING_JOIN_DIRECT=rows,lanes,single,batched,enter) 03:50:13; load 1.92 2.10 2.21; ffmpeg 0
+  alone: 20 of 20 counts are exact; replies 693-1454 characters
+  groups of 5: 8 of 8 counts are exact; 14 of 15 replies equal the reply alone (first difference at character 588)
+  groups of 8: 12 of 12 counts are exact; 13 of 24 replies equal the reply alone (first difference at character 24, 113, 122, 253, 291, 446, 462, 560)
+##### off (tree -, ours) 03:52:26; load 2.20 2.17 2.23; ffmpeg 0
+  alone: 20 of 20 counts are exact; replies 693-1454 characters
+  groups of 5: 8 of 8 counts are exact; 5 of 15 replies equal the reply alone (first difference at character 13, 102, 160, 335, 366, 548, 553, 591)
+  groups of 8: 12 of 12 counts are exact; 5 of 24 replies equal the reply alone (first difference at character 24, 44, 122, 160, 198, 279, 446, 452)
+##### end 03:54:36; load 2.48 2.35 2.29
+
+== 3. Soak, three phases, INKLING_JOIN_DIRECT=all, before the fix (soak-all) ==
+##### model mlx-community--Inkling-2-Mini-oQ4e-mtp (alone)
+##### phase 1 (20 min) 03:55:32; host load 1.89 2.20 2.24
+  phase 1: 20.6 min, 760 requests, 0 failed
+    planted codes recalled: 290 of 291 (1 of the 1 others ran into the reply limit before naming a code)
+    the same prompt again: 21; prefilled median 1, most 1 tokens; first token median 0.55 s, slowest 1.80 s
+    last message replaced: 19; prefilled median 138, most 929 tokens; first token median 0.90 s, slowest 2.02 s
+    short request on a long one's prefix: 28; prefilled median 1, most 6935 tokens; first token median 0.34 s, slowest 7.73 s
+    turns at 0-32k tokens: 72; first token median 1.18 s, slowest 9.05 s (1136 new tokens per s to the first token); long replies 37 tok/s median (38)
+    turns at 32-100k tokens: 38; first token median 1.93 s, slowest 8.96 s (1526 new tokens per s to the first token); long replies 29 tok/s median (21)
+    turns at 100-200k tokens: 50; first token median 3.23 s, slowest 9.64 s (1282 new tokens per s to the first token); long replies 26 tok/s median (22)
+    turns at 200-up tokens: 9; first token median 5.56 s, slowest 6.11 s (1237 new tokens per s to the first token); long replies 24 tok/s median (4)
+    bursts of uncached prompts: 41 bursts, 179 requests; codes named 178 of 179; prefilled median 438, most 1062 tokens; first token median 2.12 s, slowest of a burst median 2.59 s, slowest 8.49 s
+    short requests: 329; 27 tok/s median, slowest tenth under 17; first token median 0.36 s, slowest 16.22 s
+    the server alone (start, every 5 min, end): footprint GB 16.96 16.98 17.95 18.1 18.2 18.2; fixed request tok/s 219 217 213 214 214 213; its first token s 0.10 0.05 0.09 0.10 0.19 0.09
+    footprint GB: start 17.28, most 36.32, end 18.55; over time 17.28 25.35 22.37 30.79 26.06 26.53 29.86; the process's own peak 44.26 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+  server log: errors 0, warnings 1630; requests packed 11; storetail: 3 stores moved so far (it logs the first three and every 200th)
+##### phase 2 (15 min) 04:16:36; host load 1.68 2.26 2.41
+  phase 2: 15.7 min, 583 requests, 0 failed
+    planted codes recalled: 227 of 227
+    the same prompt again: 17; prefilled median 1, most 1 tokens; first token median 0.61 s, slowest 4.48 s
+    last message replaced: 18; prefilled median 37, most 929 tokens; first token median 0.70 s, slowest 5.08 s
+    short request on a long one's prefix: 21; prefilled median 1, most 5516 tokens; first token median 0.62 s, slowest 3.05 s
+    turns at 0-32k tokens: 59; first token median 0.98 s, slowest 6.84 s (862 new tokens per s to the first token); long replies 31 tok/s median (24)
+    turns at 32-100k tokens: 33; first token median 2.26 s, slowest 5.04 s (1665 new tokens per s to the first token); long replies 30 tok/s median (20)
+    turns at 100-200k tokens: 41; first token median 3.44 s, slowest 9.60 s (1370 new tokens per s to the first token); long replies 31 tok/s median (19)
+    turns at 200-up tokens: 9; first token median 5.64 s, slowest 7.64 s (1205 new tokens per s to the first token); long replies 22 tok/s median (3)
+    bursts of uncached prompts: 30 bursts, 128 requests; codes named 128 of 128; prefilled median 510, most 1271 tokens; first token median 2.35 s, slowest of a burst median 2.79 s, slowest 6.41 s
+    short requests: 247; 25 tok/s median, slowest tenth under 16; first token median 0.40 s, slowest 6.73 s
+    the server alone (start, every 5 min, end): footprint GB 16.99 16.99 17.64 17.69 17.79; fixed request tok/s 210 210 212 213 212; its first token s 0.05 0.04 0.09 0.10 0.09
+    footprint GB: start 17.31, most 37.39, end 18.14; over time 17.31 32.24 26.23 23.77 27.14 28.93 20.26; the process's own peak 43.33 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+  server log: errors 0, warnings 1253; requests packed 4; storetail: 3 stores moved so far (it logs the first three and every 200th)
+##### the cache is capped at 57135 MB (60% of the folder) from here
+##### phase 3 (15 min) 04:32:44; host load 1.91 2.16 2.29
+  phase 3: 15.7 min, 561 requests, 0 failed
+    planted codes recalled: 213 of 218 (5 of the 5 others ran into the reply limit before naming a code)
+    the same prompt again: 14; prefilled median 1, most 1 tokens; first token median 0.65 s, slowest 6.50 s
+    last message replaced: 17; prefilled median 37, most 929 tokens; first token median 0.96 s, slowest 3.60 s
+    short request on a long one's prefix: 21; prefilled median 1, most 6373 tokens; first token median 0.33 s, slowest 3.18 s
+    turns at 0-32k tokens: 53; first token median 1.27 s, slowest 7.26 s (1244 new tokens per s to the first token); long replies 31 tok/s median (26)
+    turns at 32-100k tokens: 34; first token median 2.46 s, slowest 30.08 s (1485 new tokens per s to the first token); long replies 28 tok/s median (15)
+    turns at 100-200k tokens: 35; first token median 3.49 s, slowest 10.78 s (1281 new tokens per s to the first token); long replies 28 tok/s median (15)
+    turns at 200-up tokens: 10; first token median 4.40 s, slowest 6.26 s (1292 new tokens per s to the first token); long replies 21 tok/s median (3)
+    bursts of uncached prompts: 31 bursts, 123 requests; codes named 123 of 123; prefilled median 411, most 706 tokens; first token median 1.91 s, slowest of a burst median 2.31 s, slowest 6.86 s
+    short requests: 244; 25 tok/s median, slowest tenth under 17; first token median 0.41 s, slowest 5.87 s
+    the server alone (start, every 5 min, end): footprint GB 16.99 17.01 17.63 17.78 17.75; fixed request tok/s 219 218 210 210 210; its first token s 0.18 0.05 0.09 0.09 0.09
+    footprint GB: start 17.32, most 36.35, end 18.05; over time 17.32 27.56 31.45 22.69 32.86 29.47 20.25; the process's own peak 48.63 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+  server log: errors 0, warnings 1217; requests packed 8; storetail: 3 stores moved so far (it logs the first three and every 200th)
+##### end 04:48:46; host load 2.27 2.27 2.28
+  counters at the last log line, soak-all/side-1.log: direct 79, direct: batched 519, direct: entering 97, first tokens alone 479, rows_added 695, single 5, stock: no batch state 2, stock: one running request 3
+  counters at the last log line, soak-all/side-2.log: direct 56, direct: batched 357, direct: entering 86, first tokens alone 343, rows_added 499, single 3, stock: one running request 1
+  counters at the last log line, soak-all/side-3.log: direct 50, direct: batched 368, direct: entering 80, first tokens alone 349, rows_added 498, single 4, stock: batched mode 1, stock: one running request 1
+
+== 4. Soak, three phases, no direct join (soak-ctl2) ==
+##### model mlx-community--Inkling-2-Mini-oQ4e-mtp (alone)
+##### phase 1 (20 min) 04:48:53; host load 2.07 2.23 2.27
+  phase 1: 20.7 min, 793 requests, 0 failed
+    planted codes recalled: 304 of 309 (5 of the 5 others ran into the reply limit before naming a code)
+    the same prompt again: 25; prefilled median 1, most 1 tokens; first token median 0.78 s, slowest 6.83 s
+    last message replaced: 21; prefilled median 385, most 929 tokens; first token median 0.97 s, slowest 3.35 s
+    short request on a long one's prefix: 30; prefilled median 1, most 6935 tokens; first token median 0.44 s, slowest 6.22 s
+    turns at 0-32k tokens: 72; first token median 1.26 s, slowest 6.46 s (1452 new tokens per s to the first token); long replies 33 tok/s median (37)
+    turns at 32-100k tokens: 52; first token median 1.95 s, slowest 8.63 s (1643 new tokens per s to the first token); long replies 32 tok/s median (24)
+    turns at 100-200k tokens: 57; first token median 3.15 s, slowest 10.52 s (1335 new tokens per s to the first token); long replies 28 tok/s median (27)
+    turns at 200-up tokens: 9; first token median 4.48 s, slowest 7.80 s (1198 new tokens per s to the first token); long replies 36 tok/s median (3)
+    bursts of uncached prompts: 41 bursts, 179 requests; codes named 178 of 179; prefilled median 438, most 1062 tokens; first token median 1.62 s, slowest of a burst median 1.83 s, slowest 8.94 s
+    short requests: 332; 28 tok/s median, slowest tenth under 18; first token median 0.44 s, slowest 16.79 s
+    the server alone (start, every 5 min, end): footprint GB 16.98 17.0 18.06 17.7 17.72 17.81; fixed request tok/s 219 218 212 210 210 211; its first token s 0.10 0.05 0.09 0.10 0.09 0.09
+    footprint GB: start 17.31, most 39.69, end 18.1; over time 17.31 28.08 29.49 17.71 28.4 39.69; the process's own peak 44.92 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+  server log: errors 0, warnings 1695; requests packed 10; storetail: 3 stores moved so far (it logs the first three and every 200th)
+##### phase 2 (15 min) 05:10:03; host load 1.85 2.36 2.31
+  phase 2: 15.7 min, 612 requests, 0 failed
+    planted codes recalled: 224 of 224
+    the same prompt again: 18; prefilled median 1, most 1 tokens; first token median 0.74 s, slowest 3.12 s
+    last message replaced: 18; prefilled median 37, most 929 tokens; first token median 0.93 s, slowest 4.49 s
+    short request on a long one's prefix: 24; prefilled median 1, most 1 tokens; first token median 0.52 s, slowest 2.67 s
+    turns at 0-32k tokens: 64; first token median 0.93 s, slowest 5.78 s (1204 new tokens per s to the first token); long replies 33 tok/s median (26)
+    turns at 32-100k tokens: 26; first token median 2.00 s, slowest 5.25 s (1752 new tokens per s to the first token); long replies 30 tok/s median (17)
+    turns at 100-200k tokens: 42; first token median 3.58 s, slowest 7.29 s (1375 new tokens per s to the first token); long replies 28 tok/s median (20)
+    turns at 200-up tokens: 12; first token median 4.58 s, slowest 9.13 s (1213 new tokens per s to the first token); long replies 26 tok/s median (8)
+    bursts of uncached prompts: 30 bursts, 128 requests; codes named 128 of 128; prefilled median 510, most 1271 tokens; first token median 1.66 s, slowest of a burst median 1.79 s, slowest 6.84 s
+    short requests: 270; 28 tok/s median, slowest tenth under 18; first token median 0.36 s, slowest 5.95 s
+    the server alone (start, every 5 min, end): footprint GB 16.99 17.0 17.68 17.71 17.76; fixed request tok/s 210 199 214 210 210; its first token s 0.05 0.05 0.09 0.10 0.10
+    footprint GB: start 17.31, most 32.5, end 18.04; over time 17.31 32.5 24.18 23.55 31.27 23.73 18.59; the process's own peak 45.63 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+  server log: errors 0, warnings 1303; requests packed 6; storetail: 3 stores moved so far (it logs the first three and every 200th)
+##### the cache is capped at 59513 MB (60% of the folder) from here
+##### phase 3 (15 min) 05:26:11; host load 1.90 2.19 2.20
+  phase 3: 15.7 min, 598 requests, 0 failed
+    planted codes recalled: 217 of 223 (6 of the 6 others ran into the reply limit before naming a code)
+    the same prompt again: 18; prefilled median 1, most 1 tokens; first token median 0.86 s, slowest 3.86 s
+    last message replaced: 18; prefilled median 72, most 929 tokens; first token median 0.80 s, slowest 2.55 s
+    short request on a long one's prefix: 21; prefilled median 1, most 5955 tokens; first token median 0.59 s, slowest 3.98 s
+    turns at 0-32k tokens: 56; first token median 1.00 s, slowest 3.85 s (967 new tokens per s to the first token); long replies 36 tok/s median (28)
+    turns at 32-100k tokens: 35; first token median 1.96 s, slowest 4.96 s (1585 new tokens per s to the first token); long replies 30 tok/s median (19)
+    turns at 100-200k tokens: 39; first token median 3.46 s, slowest 9.87 s (1324 new tokens per s to the first token); long replies 30 tok/s median (18)
+    turns at 200-up tokens: 10; first token median 5.35 s, slowest 9.70 s (1297 new tokens per s to the first token); long replies 28 tok/s median (3)
+    bursts of uncached prompts: 32 bursts, 127 requests; codes named 127 of 127; prefilled median 411, most 706 tokens; first token median 1.67 s, slowest of a burst median 1.85 s, slowest 7.16 s
+    short requests: 263; 27 tok/s median, slowest tenth under 19; first token median 0.40 s, slowest 7.77 s
+    the server alone (start, every 5 min, end): footprint GB 16.99 17.0 17.7 17.84 17.92; fixed request tok/s 220 218 211 211 210; its first token s 0.10 0.05 0.09 0.10 0.10
+    footprint GB: start 17.31, most 34.06, end 18.21; over time 17.31 28.97 25.37 34.06 27.91 24.55 25.5; the process's own peak 48.04 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+  server log: errors 0, warnings 1284; requests packed 7; storetail: 3 stores moved so far (it logs the first three and every 200th)
+##### end 05:42:16; host load 2.92 2.57 2.32
+
+== 5. Recall replay under six threads of short requests, INKLING_JOIN_DIRECT=all, before the fix (replay3) ==
+  recall turns asked again: 147 (0 errors), 6 threads of short requests alongside (1141 requests, 0 errors): reply tokens median 85; at the limit of 700: 2; code not named: 0; the reply the soak got, word for word: 143
+  stream errors in the log: 0
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 05:42:17; load 4.29 2.86 2.42; ffmpeg 0
+##### all (tree -, ours, INKLING_JOIN_DIRECT=all;INKLING_JOIN_DIRECT_LOG=100) 05:42:22; load 4.02 2.83 2.41; ffmpeg 0
+##### end 06:05:05; load 2.80 2.60 2.42
+  counters at the last log line: direct 150, direct: batched 775, direct: entering 271, first tokens alone 862, rows_added 1196, single 4, stock: batched mode 1, stock: no batch state 2, stock: one running request 1
+
+== 6. Bursts of five new requests beside 0, 2, 4 and 8 running ones, before the fix (burst1; arms off, all, allb, offb) ==
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 06:07:16; load 1.40 2.16 2.27; ffmpeg 0
+##### off (tree -, ours) 06:07:21; load 1.37 2.14 2.26; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.33 s, median 0.95 s, last 0.99 s (slowest 1.14); the whole burst done after 2.01 s; 2310 tokens to prefill
+  2 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.56 s, median 1.23 s, last 1.28 s (slowest 1.34); the whole burst done after 2.71 s; 2446 tokens to prefill
+  4 requests decoding (7 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.58 s, median 1.32 s, last 1.37 s (slowest 1.44); the whole burst done after 3.26 s; 2239 tokens to prefill
+  8 requests decoding (9 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.66 s, median 1.56 s, last 1.63 s (slowest 1.73); the whole burst done after 3.99 s; 2192 tokens to prefill
+##### all (tree -, ours, INKLING_JOIN_DIRECT=all) 06:11:21; load 3.13 2.63 2.44; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.33 s, median 0.94 s, last 0.98 s (slowest 1.11); the whole burst done after 2.03 s; 2310 tokens to prefill
+  2 requests decoding (10 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.42 s, median 1.25 s, last 1.32 s (slowest 1.38); the whole burst done after 2.77 s; 2446 tokens to prefill
+  4 requests decoding (6 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.56 s, median 1.63 s, last 1.73 s (slowest 1.84); the whole burst done after 3.52 s; 2239 tokens to prefill
+  8 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.61 s, median 1.96 s, last 2.10 s (slowest 2.19); the whole burst done after 4.45 s; 2192 tokens to prefill
+##### allb (tree -, ours, INKLING_JOIN_DIRECT=all) 06:15:30; load 4.63 3.26 2.73; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.34 s, median 0.93 s, last 0.97 s (slowest 1.06); the whole burst done after 1.98 s; 2310 tokens to prefill
+  2 requests decoding (10 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.43 s, median 1.24 s, last 1.31 s (slowest 1.47); the whole burst done after 2.75 s; 2446 tokens to prefill
+  4 requests decoding (6 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.55 s, median 1.60 s, last 1.70 s (slowest 1.87); the whole burst done after 3.60 s; 2239 tokens to prefill
+  8 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.61 s, median 1.93 s, last 2.08 s (slowest 2.18); the whole burst done after 4.45 s; 2192 tokens to prefill
+##### offb (tree -, ours) 06:19:38; load 3.95 4.71 3.60; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.33 s, median 0.95 s, last 0.99 s (slowest 1.21); the whole burst done after 2.01 s; 2310 tokens to prefill
+  2 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.55 s, median 1.24 s, last 1.29 s (slowest 1.36); the whole burst done after 2.69 s; 2446 tokens to prefill
+  4 requests decoding (7 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.59 s, median 1.34 s, last 1.39 s (slowest 1.52); the whole burst done after 3.26 s; 2239 tokens to prefill
+  8 requests decoding (9 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.64 s, median 1.56 s, last 1.65 s (slowest 1.72); the whole burst done after 4.05 s; 2192 tokens to prefill
+##### end 06:23:34; load 1.96 3.28 3.24
+  counters at the last log line (all): direct 42, direct: batched 107, direct: entering 30, first tokens alone 88, rows_added 179, single 2, stock: no batch state 8, stock: one running request 13
+  oMLX's batch activations in the log, off: 11 x 2 rows, 9 x 3 rows, 1 x 4 rows, 20 x 5 rows, 11 x 7 rows, 1 x 8 rows, 20 x 9 rows, 10 x 13 rows, 
+  oMLX's batch activations in the log, all: 13 x 2 rows, 20 x 3 rows, 21 x 4 rows, 1 x 8 rows, 
+
+== 7. One burst of five beside 8 running requests, step by step (dbg-burst3; INKLING_PROBE=6; before the fix) ==
+  per request: first text after arrival; steps (ms/running/scheduled/tokens/text; s = the step that admitted it, T = its first text); parts of the admitting step
+  -- no direct join
+    29fe6749: first text 740 ms; steps 147/8/-/0/- 153/8/s/0/- 210/9/-/1/- 228/10/-/1/T; admitting step: batch_cycle 34 ms, extend_cache 39 ms x2, reconcile 27 ms
+    5e59898f: first text 835 ms; steps 153/8/-/0/- 210/9/s/0/- 228/10/-/1/- 242/11/-/1/T; admitting step: do_external_prefill 108 ms, extend_cache 28 ms x2, reconcile 0 ms
+    0946dd22: first text 1068 ms; steps 153/8/-/0/- 210/9/-/0/- 228/10/s/0/- 242/11/-/1/- 234/12/-/1/T; admitting step: do_external_prefill 124 ms, extend_cache 31 ms x2, reconcile 0 ms
+    ceacd8d7: first text 1184 ms; steps 153/8/-/0/- 210/9/-/0/- 228/10/-/0/- 242/11/s/0/- 234/12/-/1/- 115/13/-/1/T; admitting step: do_external_prefill 122 ms, extend_cache 32 ms x2, reconcile 0 ms
+    a61d8bc9: first text 1184 ms; steps 153/8/-/0/- 210/9/-/0/- 228/10/-/0/- 242/11/-/0/- 234/12/s/0/- 115/13/-/1/T; admitting step: do_external_prefill 117 ms, extend_cache 33 ms x2, reconcile 0 ms
+  -- INKLING_JOIN_DIRECT=all
+    c7bbdb7e: first text 247 ms; steps 246/8/s/0/- 0/9/-/1/T; admitting step: do_external_prefill 133 ms, batch_cycle 34 ms, extend_cache 39 ms x2, row_start 31 ms
+    5294e41c: first text 485 ms; steps 283/9/s/0/- 202/10/-/1/T; admitting step: do_external_prefill 106 ms, batch_cycle 92 ms, extend_cache 43 ms x2, row_start 32 ms
+    65953800: first text 873 ms; steps 283/9/-/0/- 202/10/s/0/- 388/11/-/1/T; admitting step: do_external_prefill 129 ms, extend_cache 29 ms x2, row_start 31 ms
+    c15cc28a: first text 1354 ms; steps 283/9/-/0/- 202/10/-/0/- 388/11/-/0/- 283/11/s/0/- 197/12/-/1/T; admitting step: batch_cycle 125 ms, extend_cache 70 ms x2, row_start 32 ms
+    b8eb2f6a: first text 1679 ms; steps 283/9/-/0/- 202/10/-/0/- 388/11/-/0/- 283/11/-/0/- 197/12/s/0/- 324/13/-/1/T; admitting step: do_external_prefill 118 ms, extend_cache 35 ms x2, row_start 30 ms
+
+== 8. The decode cycles of a burst, row states at each cycle (dbg-burst4; temporary debug lines; before the fix) ==
+  cycle time, rows, per row (drafts, queued tokens, depth); the cycles of over 150 ms and the two before each
+    07:56:46,050 cycle  97 ms, 10 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 3/0/2
+    07:56:46,162 cycle  59 ms, 10 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2
+    07:56:46,886 cycle 306 ms, 12 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 3/0/2 3/2/2
+    07:56:48,528 cycle 106 ms, 12 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2 2/0/2
+    07:56:48,587 cycle  51 ms, 12 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2 2/0/2
+    07:56:48,745 cycle 157 ms, 12 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2 2/0/2
+    07:56:48,940 cycle 160 ms,  9 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2
+    07:56:51,154 cycle  35 ms,  8 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2
+    07:56:51,447 cycle  89 ms,  9 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2
+    07:56:52,114 cycle 274 ms, 11 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 3/0/2 3/2/2
+    07:56:52,725 cycle 309 ms, 13 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2 3/0/2 3/2/2
+    07:56:54,122 cycle  53 ms, 13 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2 2/0/2 2/0/2
+    07:56:54,249 cycle 127 ms, 13 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2 2/0/2 2/0/2
+    07:56:54,446 cycle 185 ms, 12 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2 2/0/2
+    07:56:54,622 cycle 165 ms, 11 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2 2/0/2
+    07:56:54,793 cycle 159 ms, 10 rows: 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 3/0/2 2/0/2 2/0/2
+  cycles with a queued row: 4, median 290.0 ms; cycles of 10 and more rows with no queued row: 52, median 59.0 ms
+
+== 9. Bursts and one join at a time with the fix (burst3; arms all, off, offb, allb) ==
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 07:58:15; load 1.43 1.67 1.87; ffmpeg 0
+##### all (tree -, ours, INKLING_JOIN_DIRECT=all;INKLING_JOIN_DIRECT_LOG=100) 07:58:20; load 1.36 1.65 1.85; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.34 s, median 0.94 s, last 0.98 s (slowest 1.07); the whole burst done after 2.01 s; 2310 tokens to prefill
+  2 requests decoding (10 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.44 s, median 1.18 s, last 1.24 s (slowest 1.30); the whole burst done after 2.70 s; 2446 tokens to prefill
+  4 requests decoding (7 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.55 s, median 1.03 s, last 1.33 s (slowest 1.50); the whole burst done after 3.11 s; 2239 tokens to prefill
+  8 requests decoding (9 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.62 s, median 1.20 s, last 1.53 s (slowest 1.62); the whole burst done after 3.92 s; 2192 tokens to prefill
+  4 requests decoding: each 8 deltas/s, pause between deltas median 132 ms, p99 273 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.23 s, fastest 0.17, slowest 0.26; longest pause of a running request meanwhile: median 141 ms, most 152 ms
+    cached (12 tokens to prefill): first token median 0.25 s, fastest 0.22, slowest 0.27; longest pause of a running request meanwhile: median 169 ms, most 225 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 66 ms, p99 252 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.24 s, fastest 0.20, slowest 0.27; longest pause of a running request meanwhile: median 140 ms, most 202 ms
+    cached (12 tokens to prefill): first token median 0.29 s, fastest 0.27, slowest 0.31; longest pause of a running request meanwhile: median 190 ms, most 283 ms
+  12 requests decoding: each 10 deltas/s, pause between deltas median 79 ms, p99 320 ms; background replies that ended and were started again: 1 (1 of them while a probe was admitted: last token to the successor's first 516-516 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.32 s, fastest 0.26, slowest 0.38; longest pause of a running request meanwhile: median 174 ms, most 468 ms
+    cached (12 tokens to prefill): first token median 0.36 s, fastest 0.30, slowest 0.64; longest pause of a running request meanwhile: median 219 ms, most 303 ms
+##### off (tree -, ours) 08:05:34; load 2.26 2.42 2.18; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.33 s, median 0.96 s, last 1.00 s (slowest 1.04); the whole burst done after 2.02 s; 2310 tokens to prefill
+  2 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.56 s, median 1.23 s, last 1.27 s (slowest 1.35); the whole burst done after 2.75 s; 2446 tokens to prefill
+  4 requests decoding (7 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.59 s, median 1.32 s, last 1.38 s (slowest 1.46); the whole burst done after 3.24 s; 2239 tokens to prefill
+  8 requests decoding (9 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.65 s, median 1.56 s, last 1.63 s (slowest 1.72); the whole burst done after 4.08 s; 2192 tokens to prefill
+  4 requests decoding: each 8 deltas/s, pause between deltas median 132 ms, p99 265 ms; background replies that ended and were started again: 2 (1 of them while a probe was admitted: last token to the successor's first 303-303 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.28 s, fastest 0.20, slowest 0.33; longest pause of a running request meanwhile: median 200 ms, most 205 ms
+    cached (12 tokens to prefill): first token median 0.29 s, fastest 0.28, slowest 0.34; longest pause of a running request meanwhile: median 229 ms, most 260 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 67 ms, p99 261 ms; background replies that ended and were started again: 4 (1 of them while a probe was admitted: last token to the successor's first 414-414 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.30 s, fastest 0.25, slowest 0.40; longest pause of a running request meanwhile: median 216 ms, most 295 ms
+    cached (12 tokens to prefill): first token median 0.34 s, fastest 0.29, slowest 0.38; longest pause of a running request meanwhile: median 260 ms, most 289 ms
+  12 requests decoding: each 10 deltas/s, pause between deltas median 78 ms, p99 341 ms; background replies that ended and were started again: 1
+    repeat (1 tokens to prefill): first token median 0.38 s, fastest 0.30, slowest 0.62; longest pause of a running request meanwhile: median 289 ms, most 386 ms
+    cached (12 tokens to prefill): first token median 0.42 s, fastest 0.35, slowest 0.45; longest pause of a running request meanwhile: median 338 ms, most 354 ms
+##### offb (tree -, ours) 08:12:55; load 2.30 2.34 2.21; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.32 s, median 0.96 s, last 0.99 s (slowest 1.05); the whole burst done after 2.01 s; 2310 tokens to prefill
+  2 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.54 s, median 1.24 s, last 1.28 s (slowest 1.34); the whole burst done after 2.74 s; 2446 tokens to prefill
+  4 requests decoding (7 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.59 s, median 1.32 s, last 1.37 s (slowest 1.44); the whole burst done after 3.29 s; 2239 tokens to prefill
+  8 requests decoding (9 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.67 s, median 1.56 s, last 1.63 s (slowest 1.71); the whole burst done after 4.00 s; 2192 tokens to prefill
+  4 requests decoding: each 8 deltas/s, pause between deltas median 133 ms, p99 254 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.28 s, fastest 0.21, slowest 0.37; longest pause of a running request meanwhile: median 201 ms, most 214 ms
+    cached (12 tokens to prefill): first token median 0.33 s, fastest 0.27, slowest 0.34; longest pause of a running request meanwhile: median 249 ms, most 259 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 66 ms, p99 261 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.29 s, fastest 0.25, slowest 0.31; longest pause of a running request meanwhile: median 216 ms, most 220 ms
+    cached (12 tokens to prefill): first token median 0.33 s, fastest 0.30, slowest 0.46; longest pause of a running request meanwhile: median 259 ms, most 327 ms
+  12 requests decoding: each 10 deltas/s, pause between deltas median 78 ms, p99 338 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.38 s, fastest 0.30, slowest 0.46; longest pause of a running request meanwhile: median 290 ms, most 325 ms
+    cached (12 tokens to prefill): first token median 0.42 s, fastest 0.38, slowest 0.46; longest pause of a running request meanwhile: median 335 ms, most 370 ms
+##### allb (tree -, ours, INKLING_JOIN_DIRECT=all;INKLING_JOIN_DIRECT_LOG=100) 08:20:15; load 2.17 2.33 2.25; ffmpeg 0
+  0 requests decoding: 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.35 s, median 0.96 s, last 1.00 s (slowest 1.14); the whole burst done after 2.02 s; 2310 tokens to prefill
+  2 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.42 s, median 1.15 s, last 1.22 s (slowest 1.29); the whole burst done after 2.67 s; 2446 tokens to prefill
+  4 requests decoding (7 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.56 s, median 1.05 s, last 1.34 s (slowest 1.38); the whole burst done after 3.19 s; 2239 tokens to prefill
+  8 requests decoding (9 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.63 s, median 1.20 s, last 1.53 s (slowest 1.61); the whole burst done after 3.97 s; 2192 tokens to prefill
+  4 requests decoding: each 8 deltas/s, pause between deltas median 131 ms, p99 261 ms; background replies that ended and were started again: 4 (2 of them while a probe was admitted: last token to the successor's first 389-431 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.23 s, fastest 0.17, slowest 0.29; longest pause of a running request meanwhile: median 142 ms, most 223 ms
+    cached (12 tokens to prefill): first token median 0.25 s, fastest 0.23, slowest 0.31; longest pause of a running request meanwhile: median 170 ms, most 220 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 67 ms, p99 243 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.25 s, fastest 0.21, slowest 0.27; longest pause of a running request meanwhile: median 138 ms, most 171 ms
+    cached (12 tokens to prefill): first token median 0.29 s, fastest 0.26, slowest 0.37; longest pause of a running request meanwhile: median 181 ms, most 252 ms
+  12 requests decoding: each 10 deltas/s, pause between deltas median 78 ms, p99 324 ms
+    repeat (1 tokens to prefill): first token median 0.31 s, fastest 0.25, slowest 0.61; longest pause of a running request meanwhile: median 185 ms, most 351 ms
+    cached (12 tokens to prefill): first token median 0.36 s, fastest 0.31, slowest 0.41; longest pause of a running request meanwhile: median 220 ms, most 339 ms
+##### end 08:27:25; load 2.49 2.43 2.33
+  counters at the last log line, burst3/side-all.log: direct 41, direct: batched 161, direct: entering 53, first tokens ahead of a cycle 51, first tokens alone 162, rows_added 255, single 1, stock: no batch state 29, stock: one running request 16
+  counters at the last log line, burst3/side-allb.log: direct 41, direct: batched 159, direct: entering 57, first tokens ahead of a cycle 50, first tokens alone 165, rows_added 257, single 1, stock: no batch state 27, stock: one running request 16
+
+== 10. Soak, three phases, INKLING_JOIN_DIRECT=all with the fix (soak-all3) ==
+[gpulock] lead: GPU acquired after 0m00s
+##### model mlx-community--Inkling-2-Mini-oQ4e-mtp (alone)
+##### phase 1 (20 min) 08:27:32; host load 2.33 2.40 2.32
+  phase 1: 20.7 min, 780 requests, 0 failed
+    conversation A: 39 turns, 69035 to 194001 prompt tokens
+    conversation B: 31 turns, 108177 to 252837 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 48 turns, 10433 to 78379 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 68 turns, 540 to 28232 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 289 of 290 (1 of the 1 others ran into the reply limit before naming a code)
+      wrong: burst burst 33 of 6 at 438 tokens (0 cached): said ' spacing: 0) {\n            SectionHeader(String(localized: "logs.section.title",'
+    turns: 138; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 39; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    the same prompt again: 21; prefilled median 1, most 1 tokens; first token median 0.65 s, slowest 3.73 s
+    last message replaced: 21; prefilled median 37, most 929 tokens; first token median 0.65 s, slowest 6.23 s
+    short request on a long one's prefix: 29; prefilled median 1, most 6935 tokens; first token median 0.34 s, slowest 3.62 s
+    turns at 0-32k tokens: 83; first token median 0.85 s, slowest 5.15 s (1417 new tokens per s to the first token); long replies 35 tok/s median (40)
+    turns at 32-100k tokens: 37; first token median 2.03 s, slowest 7.76 s (1683 new tokens per s to the first token); long replies 32 tok/s median (19)
+    turns at 100-200k tokens: 47; first token median 3.00 s, slowest 5.67 s (1412 new tokens per s to the first token); long replies 26 tok/s median (32)
+    turns at 200-up tokens: 10; first token median 4.76 s, slowest 8.54 s (1295 new tokens per s to the first token); long replies 23 tok/s median (5)
+    bursts of uncached prompts: 41 bursts, 179 requests; codes named 178 of 179; prefilled median 438, most 1062 tokens; first token median 1.52 s, slowest of a burst median 1.63 s, slowest 5.83 s
+      not named: burst 33 of 6 at 438 tokens (0 cached): said ' spacing: 0) {\n            SectionHeader(String(localized: "logs.section.title",'
+    short requests: 338; 27 tok/s median, slowest tenth under 18; first token median 0.33 s, slowest 16.37 s
+    the server alone (start, every 5 min, end): footprint GB 16.97 16.98 17.95 18.11 18.2 18.21; fixed request tok/s 220 219 214 213 214 215; its first token s 0.10 0.05 0.09 0.10 0.09 0.09
+    footprint GB: start 17.28, most 40.29, end 18.58; over time 17.28 23.25 33.14 18.11 26.79 28.41; the process's own peak 45.07 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+    cache folder GB: start 0.02, most 53.88, end 52.86; snapshots 2 -> 356 files (0.02 -> 40.15 GB, most 40.15)
+  cache folder 52.84 GB; sliding-window snapshots 356 files
+  server log: errors 0, warnings 1670; requests packed 10; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 70, not committed 70, removed later 31; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=0, indexed=0, errors=0, total_size=0 B, gdn_sidecars=0
+##### phase 2 (15 min) 08:48:41; host load 2.20 2.09 2.13
+  phase 2: 15.7 min, 596 requests, 0 failed
+    conversation A: 34 turns, 53016 to 179149 prompt tokens
+    conversation B: 26 turns, 106707 to 251901 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 44 turns, 9875 to 78422 prompt tokens, 3 conversations (started over 2 times)
+    conversation D: 43 turns, 686 to 28305 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 231 of 233 (2 of the 2 others ran into the reply limit before naming a code)
+      wrong: turn B-2 turn 42 at 214483 tokens (208569 cached): said ' "Part 1 ends here. What is the vault code for part 1? Reply with the code only.'
+      wrong: turn A-2 turn 71 at 173097 tokens (167398 cached): said 'iven in the twenty-fifth user message)\nPart 26: vault code HARBOR-8763 (given in'
+    turns: 105; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 33; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    first turns after the restart: 3; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    the same prompt again: 17; prefilled median 1, most 1 tokens; first token median 0.71 s, slowest 3.52 s
+    last message replaced: 18; prefilled median 586, most 929 tokens; first token median 0.85 s, slowest 6.27 s
+    short request on a long one's prefix: 22; prefilled median 1, most 5703 tokens; first token median 0.79 s, slowest 3.04 s
+    turns at 0-32k tokens: 55; first token median 1.01 s, slowest 13.76 s (1409 new tokens per s to the first token); long replies 30 tok/s median (25)
+    turns at 32-100k tokens: 39; first token median 2.19 s, slowest 7.73 s (1783 new tokens per s to the first token); long replies 33 tok/s median (16)
+    turns at 100-200k tokens: 38; first token median 3.15 s, slowest 15.47 s (1468 new tokens per s to the first token); long replies 31 tok/s median (15)
+    turns at 200-up tokens: 9; first token median 5.05 s, slowest 6.69 s (1316 new tokens per s to the first token); long replies 24 tok/s median (4)
+    bursts of uncached prompts: 30 bursts, 128 requests; codes named 128 of 128; prefilled median 510, most 1271 tokens; first token median 1.45 s, slowest of a burst median 1.86 s, slowest 6.04 s
+    short requests: 259; 26 tok/s median, slowest tenth under 18; first token median 0.34 s, slowest 14.74 s
+    the server alone (start, every 5 min, end): footprint GB 16.99 16.99 18.07 17.66 17.72; fixed request tok/s 210 211 213 212 211; its first token s 0.05 0.05 0.09 0.10 0.09
+    footprint GB: start 17.3, most 34.06, end 18.02; over time 17.3 24.75 22.09 27.34 27.9 27.3 19.82; the process's own peak 46.43 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+    cache folder GB: start 52.84, most 96.92, end 96.48; snapshots 356 -> 620 files (40.15 -> 73.38 GB, most 73.38)
+  cache folder 96.49 GB; sliding-window snapshots 620 files
+  server log: errors 0, warnings 1280; requests packed 6; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 15, not committed 15, removed later 50; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=654, indexed=654, errors=0, total_size=52.84 GB, gdn_sidecars=356, gdn_size=40.15 GB
+##### the cache is capped at 59281 MB (60% of the folder) from here
+  after the start:   cache folder 96.49 GB; sliding-window snapshots 620 files
+##### phase 3 (15 min) 09:04:49; host load 1.92 2.09 2.13
+  phase 3: 15.7 min, 573 requests, 0 failed
+    conversation A: 35 turns, 53372 to 197288 prompt tokens, 2 conversations (started over 1 times)
+    conversation B: 22 turns, 106775 to 253445 prompt tokens, 2 conversations (started over 1 times)
+    conversation C: 30 turns, 9914 to 76860 prompt tokens, 2 conversations (started over 1 times)
+    conversation D: 47 turns, 581 to 29206 prompt tokens, 3 conversations (started over 2 times)
+    planted codes recalled: 206 of 207 (1 of the 1 others ran into the reply limit before naming a code)
+      wrong: turn A-2 turn 76 at 187784 tokens (185483 cached): said 'iven in the twenty-fifth user message)\nPart 26: vault code HARBOR-8763 (given in'
+    turns: 96; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    turns after a probe: 29; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    first turns after the restart: 4; previous prompt not taken from the cache: median 1 tokens, most 1; more than 64 tokens short 0 times
+    the same prompt again: 16; prefilled median 1, most 1 tokens; first token median 0.85 s, slowest 3.15 s
+    last message replaced: 16; prefilled median 164, most 929 tokens; first token median 0.80 s, slowest 5.19 s
+    short request on a long one's prefix: 21; prefilled median 1, most 6128 tokens; first token median 0.52 s, slowest 3.64 s
+    turns at 0-32k tokens: 52; first token median 0.89 s, slowest 4.47 s (1382 new tokens per s to the first token); long replies 33 tok/s median (27)
+    turns at 32-100k tokens: 34; first token median 1.97 s, slowest 9.96 s (1655 new tokens per s to the first token); long replies 29 tok/s median (21)
+    turns at 100-200k tokens: 34; first token median 3.07 s, slowest 7.60 s (1435 new tokens per s to the first token); long replies 25 tok/s median (15)
+    turns at 200-up tokens: 9; first token median 5.21 s, slowest 10.04 s (1313 new tokens per s to the first token); long replies 23 tok/s median (7)
+    bursts of uncached prompts: 32 bursts, 127 requests; codes named 127 of 127; prefilled median 411, most 706 tokens; first token median 1.44 s, slowest of a burst median 1.72 s, slowest 6.69 s
+    short requests: 254; 27 tok/s median, slowest tenth under 18; first token median 0.36 s, slowest 5.48 s
+    the server alone (start, every 5 min, end): footprint GB 16.97 16.98 17.96 18.12 18.17; fixed request tok/s 221 220 214 212 212; its first token s 0.19 0.05 0.10 0.09 0.09
+    footprint GB: start 17.3, most 41.33, end 18.53; over time 17.3 28.11 23.28 41.33 30.08 31.32 20.49; the process's own peak 46.21 (the samples are 30 s apart and miss a peak of a few seconds, E155)
+    cache folder GB: start 57.86, most 60.09, end 57.36; snapshots 360 -> 370 files (44.35 -> 42.94 GB, most 44.49)
+  cache folder 57.35 GB; sliding-window snapshots 370 files
+  server log: errors 0, warnings 1237; requests packed 5; storetail: 3 stores moved so far (it logs the first three and every 200th)
+  snapthin: 100 stores so far; snapshots not captured 16, not committed 16, removed later 44; stores that went on past a block without one 0
+  SSD cache scan complete: scanned=1145, indexed=1145, errors=0, total_size=96.48 GB, gdn_sidecars=620, gdn_size=73.38 GB
+##### end 09:20:51; host load 1.79 2.14 2.13
+[gpulock] lead: GPU released after 53m24s
+  counters at the last log line, soak-all3/side-1.log: direct 74, direct: batched 521, direct: entering 96, first tokens ahead of a cycle 127, first tokens alone 489, rows_added 691, single 4, stock: no batch state 7, stock: one running request 2
+  counters at the last log line, soak-all3/side-2.log: direct 55, direct: batched 371, direct: entering 71, first tokens ahead of a cycle 86, first tokens alone 355, rows_added 497, single 2, stock: one running request 3
+  counters at the last log line, soak-all3/side-3.log: direct 47, direct: batched 368, direct: entering 70, first tokens ahead of a cycle 83, first tokens alone 354, rows_added 485, single 4, stock: no batch state 13, stock: one running request 2
+  failed steps in the three server logs: 0, 0, 0; error lines 1, 1, 0 (the engine pool's 'Emergency reclaim failed' when the phase's server is stopped)
+  requests and tokens out over the three phases: soak-ctl2 1,987 and 480,238; soak-all 1,888 and 464,650; soak-all3 1,933 and 472,723
+  first token, median over the three phases (s), soak-ctl2 / soak-all / soak-all3: burst 1.65 / 2.13 / 1.46; short 0.39 / 0.39 / 0.34; same prompt again 0.78 / 0.59 / 0.70;
+    last message replaced 0.89 / 0.83 / 0.69; short request on a long one's prefix 0.48 / 0.35 / 0.41; turns 2.15 / 2.37 / 2.08
+  reply tok/s per request, median, soak-ctl2 / soak-all / soak-all3: burst 24.0 / 23.6 / 23.6; short 27.9 / 25.8 / 27.1; turns 32.1 / 30.5 / 30.5
+
+== 11. Tests ==
+  tests/test_joindirect.py: 38/38 checks pass
+  tests/run_all.sh on the branch (rebased on the main tree, 15 Dec 09:35): 71 passed, 0 failed, 5 skipped or tools (0.8.6rc1)

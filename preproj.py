@@ -36,6 +36,7 @@ def _LW(layer):
     w = layer.__dict__.get("_ik_loop")
     return w if w is not None else (layer.loop_down, layer.loop_gain_forget)
 
+_LAZY_SLICES = os.environ.get("INKLING_PP_LAZY_DEBUG") == "1"   # tests/test_threadcache.py only: the cached loop slices left lazy, as they were before the fix
 MAX_ROWS = int(__import__("os").environ.get("INKLING_PREPROJ_ROWS", __import__("os").environ.get("INKLING_WIDE_ROWS", "16")))   # kernel B / B' rows (INKLING_WIDE_ROWS=4: old limit)
 A_ROWS = 4   # kernel A stages its rows in threadgroup memory: wider blocks run in chunks
 _TG = 256
@@ -581,6 +582,13 @@ def attn_inputs(self, h, blocks, messages=None):
                 if rms_s is not None:
                     ld = _LW(self)[0][:3] if "loop_down" in self else None
                     lgf = _LW(self)[1][:3] if "loop_gain_forget" in self else None
+                    if ld is not None and not _LAZY_SLICES:
+                        # Evaluated here, on the thread that builds them. This usually runs inside oMLX's compiled
+                        # layer function, on whichever thread takes the layer first with a block of at most
+                        # MAX_ROWS tokens. A slice left lazy belongs to that thread's stream: another thread that
+                        # uses it fails ("There is no Stream(gpu, N) in current thread"), and a compiled trace
+                        # another thread takes meanwhile keeps the lazy slice and fails there for good.
+                        mx.eval(ld, lgf)
                     ai = (q_in.query, rms_s, ld, lgf)
                     self.__dict__["_pp_ai_fast"] = ai
             if ai is not None and (not blocks or blocks[0].dtype == mx.float32):

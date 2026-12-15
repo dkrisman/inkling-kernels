@@ -1,0 +1,143 @@
+# The direct join's stream error under one long request with short requests arriving, its cause and the fix (NOTES E160),
+# and the join probe's restart artifact (NOTES E159).
+# 14 Dec 2026 21:32 to 15 Dec 03:24. mlx-community--Inkling-2-Mini-oQ4e-mtp alone on a side server, oMLX 0.8.6rc1 on MLX 0.32.5,
+# research/upstream-prs/prcmp.sh; "ours" = this repository's hook with production's switches (tools/live_env.sh). No ffmpeg, load 1.3-2.6
+# from the runs themselves. Data: ~/src/inkling-research/joinbatch-2026-12-14/. Lines "Prefix cache restore" of the server logs are left out.
+
+## 1. the join probe with one list of token times per reply (research/kvcore/join_ttft.py --background 4,8,12 --probes 20 --kinds repeat,cached; INKLING_PROBE=6)
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 14 Dec 21:32:33; load 1.23 1.37 1.56; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### oursp (tree -, ours, INKLING_PROBE=6) 21:32:38; load 1.29 1.38 1.56; ffmpeg 0
+  4 requests decoding: each 8 deltas/s, pause between deltas median 131 ms, p99 269 ms; background replies that ended and were started again: 4 (1 of them while a probe was admitted: last token to the successor's first 615-615 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.27 s, fastest 0.22, slowest 0.35; longest pause of a running request meanwhile: median 198 ms, most 283 ms
+    cached (13 tokens to prefill): first token median 0.30 s, fastest 0.25, slowest 0.40; longest pause of a running request meanwhile: median 229 ms, most 271 ms
+  8 requests decoding: each 12 deltas/s, pause between deltas median 67 ms, p99 263 ms; background replies that ended and were started again: 8 (3 of them while a probe was admitted: last token to the successor's first 446-593 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.30 s, fastest 0.26, slowest 0.45; longest pause of a running request meanwhile: median 217 ms, most 317 ms
+    cached (12 tokens to prefill): first token median 0.34 s, fastest 0.30, slowest 0.38; longest pause of a running request meanwhile: median 263 ms, most 300 ms
+  12 requests decoding: each 9 deltas/s, pause between deltas median 80 ms, p99 342 ms; background replies that ended and were started again: 11 (5 of them while a probe was admitted: last token to the successor's first 601-836 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.39 s, fastest 0.34, slowest 0.69; longest pause of a running request meanwhile: median 289 ms, most 375 ms
+    cached (12 tokens to prefill): first token median 0.44 s, fastest 0.36, slowest 0.60; longest pause of a running request meanwhile: median 337 ms, most 434 ms
+  host at the arm's end: load 2.42 2.04 1.82; ffmpeg 0
+  server log: 11 requests of 100+ tokens; tokens per cycle 1.943, accepted 56.9%, backbone 5.21 ms per cycle, drafting 0.18
+  server log: errors 0; hook: 609 lines
+  disk: prompt cache 1.56 GB in 178 files
+##### end 21:38:05; load 2.42 2.04 1.82
+
+## 2. saved soak recall turns asked again (research/kvcore/recall_replay.py): alone, and under three threads of short requests with the
+##    direct join as shipped in E158 ("on") and without it ("off")
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 14 Dec 21:38:07; load 2.31 2.03 1.82; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### alone (tree -, ours, INKLING_JOIN_DIRECT=0) 21:38:12; load 2.20 2.01 1.81; ffmpeg 0
+  recall turns asked again: 147 (0 errors), alone: reply tokens median 85; at the limit of 700: 1; code not named: 0; the reply the soak got, word for word: 144
+  host at the arm's end: load 2.03 2.11 2.03; ffmpeg 0
+  server log: 60 requests of 100+ tokens; tokens per cycle 2.492, accepted 75.3%, backbone 13.64 ms per cycle, drafting 0.35
+  server log: errors 0; hook: 362 lines
+  disk: prompt cache 84.09 GB in 1591 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### on (tree -, ours) 21:50:32; load 1.95 2.09 2.02; ffmpeg 0
+  recall turns asked again: 109 (38 errors), 3 threads of short requests alongside (368 requests, 94 errors): reply tokens median 88; at the limit of 700: 2; code not named: 0; the reply the soak got, word for word: 105
+  host at the arm's end: load 1.70 2.22 2.24; ffmpeg 0
+  server log: 271 requests of 100+ tokens; tokens per cycle 2.389, accepted 66.4%, backbone 19.22 ms per cycle, drafting 0.20
+  server log: errors 284; hook: 2259 lines
+     132 omlx.server - ERROR - Error during chat streaming: There is no Stream(gpu, 4) in current thread.
+     113 --
+      76 Traceback (most recent call last):
+      38 omlx.scheduler - ERROR - Error in batch generation step: There is no Stream(gpu, 4) in current thread.
+  disk: prompt cache 83.38 GB in 1590 files
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### off (tree -, ours, INKLING_JOIN_DIRECT=0) 22:06:21; load 1.59 2.18 2.22; ffmpeg 0
+  recall turns asked again: 147 (0 errors), 3 threads of short requests alongside (530 requests, 0 errors): reply tokens median 86; at the limit of 700: 3; code not named: 0; the reply the soak got, word for word: 142
+  host at the arm's end: load 2.51 2.40 2.35; ffmpeg 0
+  server log: 77 requests of 100+ tokens; tokens per cycle 2.500, accepted 70.2%, backbone 17.59 ms per cycle, drafting 0.20
+  server log: errors 0; hook: 1750 lines
+  disk: prompt cache 84.28 GB in 1615 files
+##### end 22:23:09; load 2.55 2.41 2.35
+recall turns asked in every run: 109
+  replay-alone.jsonl: reply tokens median 85; over 300: 4; at the limit of 700: 1; code not named: 0; the reply the soak got, word for word: 106; short requests alongside 0, errors 0
+  replay-on.jsonl: reply tokens median 88; over 300: 5; at the limit of 700: 2; code not named: 0; the reply the soak got, word for word: 105; short requests alongside 368, errors 94
+  replay-off.jsonl: reply tokens median 86; over 300: 4; at the limit of 700: 2; code not named: 0; the reply the soak got, word for word: 105; short requests alongside 530, errors 0
+  replay-alone.jsonl against replay-on.jsonl: at the limit in both 0, only in the first 1, only in the second 2; replies equal 106 of 109
+  replay-alone.jsonl against replay-off.jsonl: at the limit in both 0, only in the first 1, only in the second 2; replies equal 106 of 109
+  replay-on.jsonl against replay-off.jsonl: at the limit in both 0, only in the first 2, only in the second 2; replies equal 105 of 109
+  prompts of 0-30k tokens (7): at the limit 0 / 0 / 0
+  prompts of 30-80k tokens (45): at the limit 0 / 0 / 0
+  prompts of 80-150k tokens (57): at the limit 1 / 2 / 2
+
+   the "on" arm's server log: failed steps 38, error lines 209; off: 0 failed steps; alone: 0
+2026-12-14 21:50:35,104 - omlx.scheduler - ERROR - Error in batch generation step: There is no Stream(gpu, 4) in current thread.
+2026-12-14 21:50:56,849 - omlx.scheduler - ERROR - Error in batch generation step: There is no Stream(gpu, 4) in current thread.
+
+## 3. MLX: what an array and a compiled function keep of the thread that made them (research/kvcore/thread_streams.py, no model)
+mlx 0.32.5; engine Stream(Device(gpu, 0), 0); lane Stream(Device(gpu, 0), 1); second lane Stream(Device(gpu, 0), 2)
+1. a compiled function traced on one thread, called on another
+  ok    engine traces and runs (as expected)
+  ok    lane, the same shape (as expected)
+  ok    lane, a new shape (as expected)
+  ok    engine, the lane's shape (as expected)
+2. a lazy slice made on the engine thread
+  fail  lane uses it (as expected): There is no Stream(gpu, 0) in current thread.
+  ok    lane uses it after the engine thread evaluated it (as expected)
+3. the lazy slice read by a compiled function that a lane traces
+  fail  lane traces while the slice is lazy (as expected): There is no Stream(gpu, 0) in current thread.
+  ok    lane, the slice itself, now evaluated (as expected)
+  fail  lane, the compiled function, same shape (as expected): There is no Stream(gpu, 0) in current thread.
+  ok    lane, the compiled function, a new shape (as expected)
+  ok    second lane, the first shape (as expected)
+  ok    engine, the first shape (as expected)
+4. a cache filled inside a trace on the engine thread, left lazy
+  ok    engine traces a call that fills the cache and does not use it (as expected)
+  fail  lane traces a call that uses it (as expected): There is no Stream(gpu, 0) in current thread.
+  ok    engine traces a call that uses it (as expected)
+  fail  lane, the same call again (as expected): There is no Stream(gpu, 0) in current thread.
+4. a cache filled inside a trace on the engine thread, evaluated where it is built
+  ok    engine traces a call that fills the cache and does not use it (as expected)
+  ok    lane traces a call that uses it (as expected)
+  ok    engine traces a call that uses it (as expected)
+  ok    lane, the same call again (as expected)
+as expected throughout
+
+## 4. the 45-second reproduction (recall_replay.py --states ONE --hi 100000 --load 3, INKLING_JOIN_DIRECT=1), eight rounds:
+##    the old behavior (INKLING_PP_LAZY_DEBUG=1, "lazy") and the fix in turn; failed steps in the server's log
+  round 1: lazy 3, fix 0
+  round 2: lazy 0, fix 0
+  round 3: lazy 5, fix 0
+  round 4: lazy 0, fix 0
+  round 5: lazy 3, fix 0
+  round 6: lazy 0, fix 0
+  round 7: lazy 3, fix 0
+  round 8: lazy 0, fix 0
+
+## 5. the replay's arm with the direct join again, with the fix (report: alone and off from section 2)
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 02:51:21; load 2.62 2.50 2.10; ffmpeg 0
+  model settings: dflash_enabled False, mtp_enabled True, mtp_fixed_depth 2, specprefill_enabled False, turboquant_kv_bits 4.0, turboquant_kv_enabled False, turboquant_kv_scheme turboquant
+##### on (tree -, ours, INKLING_JOIN_DIRECT=1) 02:51:26; load 2.65 2.51 2.11; ffmpeg 0
+  recall turns asked again: 147 (0 errors), 3 threads of short requests alongside (531 requests, 0 errors): reply tokens median 87; at the limit of 700: 2; code not named: 0; the reply the soak got, word for word: 143
+  stream errors in the log: 0
+  host at the arm's end: load 2.45 2.43 2.32; ffmpeg 0
+  server log: 398 requests of 100+ tokens; tokens per cycle 2.382, accepted 65.8%, backbone 19.84 ms per cycle, drafting 0.18
+  server log: errors 0; hook: 1491 lines
+  disk: prompt cache 84.28 GB in 1615 files
+##### end 03:07:23; load 2.33 2.41 2.32
+recall turns asked in every run: 147
+  replay-alone.jsonl: reply tokens median 85; over 300: 4; at the limit of 700: 1; code not named: 0; the reply the soak got, word for word: 144; short requests alongside 0, errors 0
+  replay-on.jsonl: reply tokens median 87; over 300: 6; at the limit of 700: 2; code not named: 0; the reply the soak got, word for word: 143; short requests alongside 531, errors 0
+  replay-off.jsonl: reply tokens median 86; over 300: 5; at the limit of 700: 3; code not named: 0; the reply the soak got, word for word: 142; short requests alongside 530, errors 0
+  replay-alone.jsonl against replay-on.jsonl: at the limit in both 0, only in the first 1, only in the second 2; replies equal 144 of 147
+  replay-alone.jsonl against replay-off.jsonl: at the limit in both 0, only in the first 1, only in the second 3; replies equal 143 of 147
+  replay-on.jsonl against replay-off.jsonl: at the limit in both 1, only in the first 1, only in the second 2; replies equal 143 of 147
+  prompts of 0-30k tokens (9): at the limit 0 / 0 / 0
+  prompts of 30-80k tokens (56): at the limit 0 / 0 / 0
+  prompts of 80-150k tokens (82): at the limit 1 / 2 / 3
+  inkling-kernels: join direct: direct 579, first tokens alone 0, rows_added 579, single 128, stock: no batch state 9, stock: one running request 12
+
+## 6. tests/test_threadcache.py with the old behavior (INKLING_PP_LAZY_DEBUG=1) and with the fix; tests/run_all.sh on the tree with the fix
+  INKLING_PP_LAZY_DEBUG=1:
+    1. arrays cached on the layers after an 11-token block: 608, not usable from a second thread: 20   (layers[6..]._pp_ai_fast[2] (3, 64, 2, 2304) and [3] (3, 64, 4608))
+    2. blocks on the second thread FAILED: There is no Stream(gpu, 0) in current thread.
+    FAIL: cached arrays, second-thread forward
+  with the fix:
+    1. arrays cached on the layers after an 11-token block: 608, not usable from a second thread: 0
+    2. blocks of 4, 3, 2, 1 tokens traced and run on the second thread: ok
+    3. logits equal to the first thread's: 4 of 4 blocks
+    PASS
+##### 71 passed, 0 failed, 5 skipped or tools (0.8.6rc1 .../site-packages/omlx/__init__.py)
