@@ -478,6 +478,195 @@ def activate_join() -> None:
     log.warning("inkling-kernels: join probe on (INKLING_PROBE=6)")
 
 
+def activate_steps() -> None:
+    """INKLING_PROBE=7 with INKLING_PROBE_OUT=file: one JSON line per scheduler step that ran a batch step, for the
+    steps around a change of the batch's membership. Per step: its time, the rows before and after, who joined and
+    left, each verify forward (rows, block width, ms to its result), the row states at the batched cycle (drafts,
+    queued tokens), and the time inside the pieces a join or a leaving row can make slow (cache extend, merge, row
+    writes, filter, row start, drafting, rollback). INKLING_PROBE_SYNC=1 also settles the batch cache before the
+    cycle ("settle": work a join or a filter left to be evaluated) and waits for each forward, so the parts add up;
+    without it the parts are host time only. Diagnostics only: never enable in the production server."""
+    import json
+    import os
+    import sys
+
+    import mlx.core as mx
+    import omlx.scheduler as SCH
+
+    import conc
+
+    path = os.environ.get("INKLING_PROBE_OUT")
+    sync = os.environ.get("INKLING_PROBE_SYNC") == "1"
+    out = open(path, "a", buffering=1) if path else None
+    cur = {}                                    # this scheduler step
+    last = {"uids": (), "since": 99, "end": None}
+
+    def add(name, ms):
+        parts = cur.setdefault("parts", {})
+        parts[name] = round(parts.get(name, 0.0) + ms, 2)
+        parts[name + "#"] = parts.get(name + "#", 0) + 1
+
+    def timed(owner, attr, label):
+        orig = getattr(owner, attr, None)
+        if orig is None:
+            return
+
+        def wrapper(*args, **kwargs):
+            t = time.perf_counter()
+            try:
+                return orig(*args, **kwargs)
+            finally:
+                add(label, 1000 * (time.perf_counter() - t))
+
+        setattr(owner, attr, wrapper)
+
+    # INKLING_PROBE_PROFILE=prefix: cProfile of the batch's filter (a row leaves), of the cache extend (a row joins)
+    # and of the first batched cycle after either, written to prefix-NAME.prof every 20 calls
+    prof_prefix = os.environ.get("INKLING_PROBE_PROFILE")
+    profs, changed = {}, [False]
+
+    def profile(name):
+        import contextlib
+        import cProfile
+
+        @contextlib.contextmanager
+        def run():
+            if not prof_prefix or not conc.BATCHED[0]:
+                yield
+                return
+            pr, n = profs.setdefault(name, [cProfile.Profile(), 0])
+            pr.enable()
+            try:
+                yield
+            finally:
+                pr.disable()
+                profs[name][1] = n + 1
+                if (n + 1) % 20 == 0:
+                    pr.dump_stats(f"{prof_prefix}-{name}.prof")
+        return run()
+
+    def profiled(owner, attr, name):
+        orig = getattr(owner, attr, None)
+        if orig is None:
+            return
+
+        def wrapper(*args, **kwargs):
+            if name == "filter" and prof_prefix and conc.BATCHED[0] and not profs.get("shapes"):
+                profs["shapes"] = True          # once: what the batch cache holds, by layer class
+                kinds = {}
+                for layer in getattr(args[0], "prompt_cache", None) or ():
+                    arrs = conc._arrays(getattr(layer, "cache", None), []) or conc._cache_arrays([layer], [])
+                    k = kinds.setdefault(type(layer).__module__ + "." + type(layer).__name__, [0, 0, 0, None])
+                    k[0] += 1
+                    k[1] += len(arrs)
+                    k[2] += sum(int(a.nbytes) for a in arrs)
+                    k[3] = [tuple(a.shape) for a in arrs][:7]
+                log.warning("inkling-kernels: step probe: the batch cache at a filter: %s", "; ".join(
+                    f"{n}: {c} layers, {a} arrays, {b >> 20} MB, e.g. {e}" for n, (c, a, b, e) in kinds.items()))
+            with profile(name):
+                out = orig(*args, **kwargs)
+            changed[0] = True
+            return out
+
+        setattr(owner, attr, wrapper)
+
+    def late(bg, _conc):
+        from mlx_lm.generate import GenerationBatch as GB
+        from omlx.patches.mlx_lm_mtp import fused_batch as fb
+
+        G = sys.modules["mlx_lm.generate"]
+        timed(G, "_extend_cache", "extend_cache")
+        for attr, label in (("_merge_row_caches", "merge_rows"), ("_replace_cache_rows", "replace_rows"),
+                            ("_post_init_mtp", "row_start"), ("_reconcile_mtp_batch_to_standard", "reconcile"),
+                            ("_prepare_mtp_batch_state_for_next", "prepare_next"), ("_run_verify_cycle", "row_cycle"),
+                            ("_chain_rollback", "chain_rollback"), ("_emit_ragged_responses", "emit")):
+            timed(bg, attr, label)
+        timed(GB, "filter", "filter")
+        timed(GB, "extend", "extend")
+        profiled(GB, "filter", "filter")
+        profiled(G, "_extend_cache", "extend_cache")
+        timed(fb, "_advance_group", "group")
+        timed(fb, "_predraft_rows", "predraft")
+        try:
+            from omlx.speculative.dflash import drafter as DR
+            for attr in ("draft", "adopt_predraft_batch", "discard_predraft"):
+                timed(DR.DFlashDrafter, attr, "drafter." + attr)
+        except Exception:  # noqa: BLE001
+            pass
+        orig_bb, orig_adv = bg._call_backbone_captured, fb.advance
+
+        def backbone(model, inputs, *a, **k):
+            t = time.perf_counter()
+            res = orig_bb(model, inputs, *a, **k)
+            if sync:
+                mx.eval([x for x in res[:2] if x is not None])
+            shape = tuple(int(x) for x in getattr(inputs, "shape", ()))
+            cur.setdefault("fwd", []).append([*shape, round(1000 * (time.perf_counter() - t), 2)])
+            return res
+
+        def advance(batch, batch_state):
+            if not conc.BATCHED[0]:
+                return orig_adv(batch, batch_state)
+            states = [batch_state.states.get(u) for u in batch.uids]
+            cur["rows_at_cycle"] = [[int(s.drafts.shape[0]) if getattr(s, "drafts", None) is not None else -1,
+                                     len(s.queue), int(bool(s.chain)), int(s.next_main is not None)] if s is not None else None
+                                    for s in states]
+            t = time.perf_counter()
+            if sync:
+                mx.eval(conc._cache_arrays(batch.prompt_cache, []))
+                mx.synchronize()
+                add("settle", 1000 * (time.perf_counter() - t))
+            first, changed[0] = changed[0], False
+            try:
+                if first and prof_prefix:
+                    with profile("cycle_after"):
+                        return orig_adv(batch, batch_state)
+                return orig_adv(batch, batch_state)
+            finally:
+                if sync:
+                    mx.synchronize()
+                add("cycle", 1000 * (time.perf_counter() - t))
+
+        bg._call_backbone_captured = backbone
+        fb.advance = advance
+        log.warning("inkling-kernels: step probe on (INKLING_PROBE=7%s) -> %s", ", synced" if sync else "", path)
+
+    conc.POST_PATCH.append(late)
+    step0 = SCH.Scheduler.step
+
+    def uids_of(self):
+        gen = getattr(self, "batch_generator", None)
+        for name in ("_generation_batch", "_gen_batch", "batch"):
+            b = getattr(gen, name, None) if gen is not None else None
+            if b is not None and getattr(b, "uids", None) is not None:
+                return tuple(b.uids)
+        return None
+
+    def step(self):
+        cur.clear()
+        t0 = time.perf_counter()
+        before = uids_of(self)
+        try:
+            return step0(self)
+        finally:
+            t1 = time.perf_counter()
+            after = uids_of(self)
+            if cur and out is not None:
+                b, a = set(before or ()), set(after or ())
+                changed = b != a
+                rec = {"t": round(time.time(), 3), "step_ms": round(1000 * (t1 - t0), 2),
+                       "gap_ms": None if last["end"] is None else round(1000 * (t0 - last["end"]), 2),
+                       "rows": [len(b), len(a)], "joined": len(a - b), "left": len(b - a), "since": last["since"],
+                       "batched": bool(conc.BATCHED[0]), "running": len(getattr(self, "running", ())),
+                       "waiting": len(getattr(self, "waiting", ()))}
+                rec.update(cur)
+                out.write(json.dumps(rec) + "\n")
+                last["since"] = 0 if changed else last["since"] + 1
+            last["end"] = t1
+
+    SCH.Scheduler.step = step
+
+
 def activate() -> None:
     import mlx.core as mx
     from omlx.patches.mlx_lm_mtp import batch_generator as bg

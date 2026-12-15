@@ -59,6 +59,19 @@ if os.environ.get("INKLING_JOIN_FAST", "") not in ("", "0"):   # a chat request 
 
         print(f"[inkling-kernels] joinfast disabled: {exc!r}", file=sys.stderr)
 
+if os.environ.get("INKLING_JOIN_SETTLE", "") not in ("", "0"):   # a join or a leaving row evaluates the batch cache once and keeps the buffer pool (joinsettle.py); it registers with conc
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import joinsettle
+
+        joinsettle.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] joinsettle disabled: {exc!r}", file=sys.stderr)
+
 if os.environ.get("INKLING_JOIN_DIRECT", "") not in ("", "0"):   # a request joining the lanes keeps the running requests' state and caches (joindirect.py); it registers with conc
     try:
         import sys
@@ -103,7 +116,8 @@ if os.environ.get("INKLING_PROBE"):
         import cycle_probe
 
         {"2": cycle_probe.activate_light, "3": cycle_probe.activate_timeline,
-         "4": cycle_probe.activate_events, "5": cycle_probe.activate_batched, "6": cycle_probe.activate_join}.get(
+         "4": cycle_probe.activate_events, "5": cycle_probe.activate_batched, "6": cycle_probe.activate_join,
+         "7": cycle_probe.activate_steps}.get(
             os.environ["INKLING_PROBE"], cycle_probe.activate)()
     except Exception as exc:
         import sys

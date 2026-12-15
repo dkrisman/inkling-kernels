@@ -86,6 +86,12 @@ export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
 # join that makes five or more requests to oMLX. INKLING_JOIN_DIRECT=all takes those too: beside 4 / 8 / 12
 # running requests 0.25 / 0.29 / 0.36 s instead of 0.32 / 0.34 / 0.42 s.
 # export INKLING_JOIN_DIRECT=1
+# Optional, off here: when a request joins a decoding batch or leaves it, the batch's sliding-window states are
+# written once into a buffer with room (oMLX allocates them up to three times) and MLX's buffer pool is kept, up to
+# 16 GB (INKLING_JOIN_SETTLE_POOL_MB), where oMLX empties it around every join. A short cached request's first
+# token beside 4 / 8 / 12 running ones: 0.19 / 0.23 / 0.28 s instead of 0.25 / 0.29 / 0.35 s; the process's memory
+# peak under load is about 7 GB higher. It needs INKLING_CONC.
+# export INKLING_JOIN_SETTLE=1
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
 # (oMLX's default is 8; the flag is saved to oMLX's settings).

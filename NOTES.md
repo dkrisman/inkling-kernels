@@ -5870,6 +5870,141 @@ Raw: `research/results/join-batched-e161.txt`; data `~/src/inkling-research/join
 - **Tools.** `research/kvcore/burst_ttft.py MODEL [--background 0,2,4,8] [--size 5] [--bursts 10] [--tokens 450]
   [--reply 60] [--gap 2] [--out FILE]`.
 
+**E162: a request that joins a decoding batch or leaves it makes MLX allocate every sliding-window buffer of the
+batch afresh, up to three times, and oMLX empties the buffer pool around it; written once into a buffer with room
+and with the pool kept (`joinsettle.py`, `INKLING_JOIN_SETTLE=1`, default off), a leaving row holds the others up
+for 105 ms instead of 164, the cycle after it takes 36 ms instead of 73, a short request's first token comes
+0.05-0.08 s sooner and a burst of five beside eight running requests is done 13% sooner.** (15 Dec, 13:19-16:15;
+oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server with the author's switches,
+`INKLING_JOIN_DIRECT=all` among them; no ffmpeg, load 1.1-2.6 from the runs themselves.) Raw:
+`research/results/join-settle-e162.txt`; data `~/src/inkling-research/joinstep-2026-12-15`.
+
+- **What was asked.** E161 left three things: the first cycle after a join costs about 100 ms where 55 is usual,
+  cycles of 157-185 ms while the rows of a finished burst leave, and the new row's start (27-29 ms) could run while
+  the batch decodes. A step trace (`INKLING_PROBE=7`: one line per scheduler step with the pieces inside it) shows
+  where the time is. E161's reading of the first ("the new row's first verify block has another shape") was
+  wrong: the rows' blocks are equal and the forward is one shared forward.
+- **Steps around a change, no switch** (8 running requests, single joins and bursts of five; medians):
+
+  | Step | Time | Of which |
+  |---|---|---|
+  | Decode cycle, nothing changing | 33 ms | forward and acceptance 32 |
+  | A row finishes | 164 ms | the cycle 54, the batch's `filter` 91 |
+  | The cycle after it | 73 ms | 60 ms of host time inside the forward call, where 14 is usual |
+  | A request is admitted (single join) | 173 ms | the cycle 34, the new row's start 28, `_extend_cache` 57, prompt-cache restore, the new tokens' prefill and the last prompt token 55 (16 for the cheaper half) |
+  | The first cycle after it | 88 ms | the forward, and the batch's drafts made anew (17 ms where adopting them takes 2) |
+
+  A running request's longest pause at a join is the admitting step: its cycle's tokens go out when the step ends.
+- **The cause: memory, not work.** Each of the 40 sliding layer visits keeps its keys and values as one array per
+  batch, [rows, 8 heads, keys, 128], in a buffer with room to grow: 80 arrays, 1.2 GB for 13 requests of 570
+  tokens (the window is 1,024 keys, so up to 2.2 GB of keys and 4.4 GB with the room at longer contexts). The
+  full-attention layers are held row by row (`INKLING_KV_SPLIT=all`) and cost nothing here. When a row leaves, oMLX
+  1. moves every row's ragged end back into line when the finished row is handed out (`extract` calls `realign`:
+     a new buffer for all rows; rows are ragged after almost every cycle, each having accepted another number of
+     drafts),
+  2. gathers the rows that stay (`filter`: another new buffer, without room), and
+  3. at the next decode step finds no room and cuts a third (`append`: the keys plus 1,024).
+
+  A join does the same with a concatenation in place of the gather. None of these buffers has a size MLX's pool
+  holds (the size changes with the row count and with every token of context), so each is fresh memory. MLX 0.32.5 alone, 80 arrays of that
+  shape: the gather takes 2.5 ms when the pool has the size and 17 ms when not; writing them into buffers with
+  room 6.4 ms against 48. The copy is cheap; the first touch of new memory is what costs.
+- **And the pool is kept empty.** oMLX clears MLX's buffer pool after every layer of a join or a filter once the
+  pool holds more than 4 GB (and waits for the GPU at each of the 112 layers: 0.47 ms each); the same flush runs
+  through a prompt-cache restore; eight steps after every finished request ("fast enough to prevent TTFT spikes
+  from pool bloat"); after each cache the prefill reserve grows, around the prefill and at the insert while a
+  request is admitted; and every 1,024 generated tokens (its guard against the system's limit on pooled buffers:
+  the sampler leaves a scalar per token). The cycle after a clear allocates its own temporaries afresh as well.
+- **The switch, by word** (`INKLING_JOIN_SETTLE=1` is all four):
+  - `room`: the window states are written once, straight into a buffer with room for the next 1,024 keys, its
+    length rounded so that the size comes back (steps of 256 keys; a window that is just full stays in one
+    size). The rows keep their ragged ends, as they do between two decode steps, and a finished row is cut out
+    without moving the others. One allocation instead of three. The module follows oMLX's window buffer field
+    by field, checks that code's text at start and leaves the word off where it differs.
+  - `pool`: oMLX's flush waits until the pool holds 16 GB (`INKLING_JOIN_SETTLE_POOL_MB`), also during a
+    prompt-cache restore, which runs before every join of a request with a cached prefix.
+  - `once`: the layers are evaluated together at the end of the filter or extend (while it copies under 4 GB).
+  - `clear`: the clears after a finished request and while a request is admitted wait while other requests are
+    decoding, the pool is under that limit and MLX's memory is under half of oMLX's prefill target (the prefill
+    reserve's only for up to 4,096 tokens). A clear made because memory is needed, the one every 1,024 generated
+    tokens and the periodic one run as before.
+- **The words apart** (same trace, medians, ms):
+
+  | | `filter` | Cycle after a leave | `_extend_cache` | First cycle after a join |
+  |---|---|---|---|---|
+  | No switch (three runs) | 90-93 | 73-75 | 54-56 | 87-88 |
+  | `room` | 83 | 40 | 66 | 56 |
+  | `room,pool` | 54 | 36 | 65 | 57 |
+  | `room,pool,once` | 46 | 35 | 51 | 57 |
+  | All four (three runs) | 42-43 | 36 | 51-53 | 56 |
+
+  The steady cycle is 32.5-32.8 ms in every arm. `filter` is 12-14 ms when the pool has the size (a third of the
+  leaves) and 40-55 ms when not; `_extend_cache` is 6-9 ms with the size in the pool, which a join rarely finds:
+  oMLX's clear every 1,024 generated tokens empties the pool every second or two under eight requests.
+- **End to end, both orders** (two servers per arm; bursts of five uncached prompts of about 450 tokens, and one
+  short request at a time; no switch → all four):
+
+  | Running requests | 0 | 2 | 4 | 8 | 12 |
+  |---|---|---|---|---|---|
+  | Burst of five: median first token | 0.91-0.94 → 0.87-0.88 s | 1.16-1.17 → 1.05-1.06 | 1.04-1.05 → 0.92-0.94 | 1.19-1.20 → 1.07-1.08 | |
+  | Burst of five: all done | 2.01-2.02 → 1.91-1.93 s | 2.71-2.73 → 2.41-2.42 | 3.12-3.15 → 2.80 | 3.84-3.91 → 3.36-3.39 | |
+  | Short request, cached system prompt: first token | | | 0.25 → 0.19-0.20 s | 0.29-0.30 → 0.23 | 0.35-0.36 → 0.28 |
+  | Short request, same prompt again: first token | | | 0.22 → 0.17 s | 0.25 → 0.19-0.21 | 0.32 → 0.25-0.27 |
+  | Running requests' longest pause meanwhile (cached) | | | 171 → 137-140 ms | 181-183 → 154-158 | 213-220 → 193-226 |
+  | Running requests' pauses, 99th percentile | | | 265-273 → 218-220 ms | 244-249 → 159-171 | 333-340 → 222-238 |
+
+  The running requests' rate is the same or one delta per second higher. Counters of one arm: 244 filters and 256
+  extends, 22,280 window states written with room and none the old way, 989 clears at a join and 413 after a
+  finished request held back, 64 not, the pool cleared by the raised flush 26 times; 0 failed steps.
+- **Soak** (three phases, 53 minutes, the load of E161's; `INKLING_JOIN_SETTLE=1` on top of
+  `INKLING_JOIN_DIRECT=all`, against E161's soak of the same morning, which had the direct join alone):
+
+  | | Direct join alone (E161) | With this switch |
+  |---|---|---|
+  | Requests (failed) | 1,933 (0) | 2,062 (0) |
+  | Errors in the server logs, failed steps | 0, 0 | 0, 0 |
+  | Bursts of uncached prompts, first token per phase | 1.52 / 1.45 / 1.44 s | 1.35 / 1.35 / 1.23 s |
+  | Short requests, first token per phase | 0.33 / 0.34 / 0.36 s | 0.29 / 0.27 / 0.30 s |
+  | Short requests, slowest first token per phase | 16.4 / 14.7 / 5.5 s | 5.1 / 4.8 / 4.3 s |
+  | Short requests, reply tok/s per request | 27 / 26 / 27 | 28 / 30 / 28 |
+  | Planted codes recalled | 726 of 730 | 779 of 784 |
+  | Footprint, most per phase (a sample every 30 s) | 40.3 / 34.1 / 41.3 GB | 41.9 / 43.6 / 42.0 GB |
+  | The process's own peak per phase | 45.1 / 46.4 / 46.2 GB | 51.9 / 53.2 / 53.8 GB |
+  | The server alone between the loads: footprint, a fixed request | 17.0-18.2 GB, 210-221 tok/s | 17.0-18.3 GB, 210-220 tok/s |
+
+  Every code not recalled is a reply that ran into the reply limit (E160). The two soaks are six hours apart
+  and one pair: the direction agrees with the A/B, the sizes are the A/B's to quote. Counters of phase 1: 766
+  filters and 734 extends, 65,320 window states written with room and none the old way, 2,185 clears at a join
+  and 1,072 after a finished request held back, 126 not, the pool cleared by the raised flush 109 times.
+- **Memory.** MLX's pool may hold up to 16 GB where oMLX keeps it under 4 (`INKLING_JOIN_SETTLE_POOL_MB`), and
+  `once` holds the old and the new window buffers of a batch together for the length of one evaluation (up to
+  twice 4 GB). In the soak the process's peak is 7 GB higher (52-54 GB against 45-46) and the
+  server alone between the loads holds what it held (the pool is emptied when the batch empties).
+- **Tests.** `tests/test_joinsettle.py` (no model, 1,304 checks): for 120 random batches with ragged ends and rows
+  longer than the window, the rows after the module's filter, extend, merge and extract equal the rows after
+  oMLX's own, right away and after further decode steps with ragged trims on both; the state written has room and
+  the steps after it write into the same buffer; a ragged state that joins, a state without keys and mlx-lm's own
+  class are left to oMLX; another text of oMLX's window buffer leaves `room` off. `tests/run_all.sh` with the switch set: 72
+  passed, 0 failed, 5 skipped or tools.
+- **Not built: the new row's start beside the batch's cycle.** The start is one forward of one row, 25 ms of the
+  28: nearly as long as a whole batch cycle, because 48 layer visits take their time whatever the row count. On a
+  second thread it would share the GPU with the batch's forward, so part of 28 ms out of a 170 ms step at best,
+  for a thread handing MLX arrays to another (the kind of fault E160 was). Measured, not built.
+  What would take the 28 ms out whole is the new row riding in the batch's own forward as a row whose drafts are
+  placeholders with a one-token proposal (speculative sampling stays exact; the drafter's context for the row
+  would have to be seeded from that forward): a change inside oMLX's row start and drafter, not tried.
+- **Left.** A join's `_extend_cache` still allocates in most cases (51 ms beside 8 requests, 6-9 ms with the
+  size in the pool): less room at a join (256 keys: about 30 ms, and a re-cut 100 cycles later if nothing changes
+  until then) was not tried. What is left of the admitting step beside 8 requests: the cycle 34, the start 28,
+  the extend 51, restore and prefill 16-56; the first cycle after it 56 (drafts made anew 17).
+- **What to set.** `INKLING_JOIN_SETTLE=1`, with `INKLING_CONC` (the module registers with it). It does nothing
+  for a single request. Single words can be named (`room,pool`).
+- **Tools.** `INKLING_PROBE=7` with `INKLING_PROBE_OUT=FILE` (`INKLING_PROBE_SYNC=1`: settled parts;
+  `INKLING_PROBE_PROFILE=PREFIX`: cProfile of filter and of the cycle after a change), read with
+  `research/kvcore/step_trace.py FILE [MIN_ROWS] [KIND N]`; `research/kvcore/alloc_timing.py` (MLX alone);
+  `INKLING_JOIN_SETTLE_DEBUG=1` (one line per join and leaving row with the pool before and after, and who clears
+  the pool).
+
 ## Next candidates
 
 State on 5 Dec 2026 (after E88). Production check (prefill included): 1 request ~200 tok/s, 6 ~320, 8 ~400, 16
@@ -5898,8 +6033,12 @@ Open (after E87; each well under 2%):
   running requests and leaves the replies closer to a single request's. The same for a join in oMLX's
   batched mode, five or more requests, where most joins of a busy server are (E161, words `batched` and
   `enter`, or `INKLING_JOIN_DIRECT=all`, default off): 0.05-0.07 s beside 4 to 12 running requests, and a burst
-  of five new requests reaches its median first token 0.3 s sooner. Left: the first cycle after a join (about
-  100 ms where 55 is usual) and 20-30 ms by starting the new row while the batch decodes.
+  of five new requests reaches its median first token 0.3 s sooner. What E161 left turned out to be memory
+  (E162): a join or a leaving row has every sliding-window buffer of the batch allocated afresh up to three
+  times while oMLX keeps the buffer pool empty; `INKLING_JOIN_SETTLE=1` (`joinsettle.py`, default off) writes
+  them once and keeps the pool: 0.05-0.08 s sooner again for a short request, a burst of five done 13% sooner
+  beside eight requests. Left: a join's cache extend still allocates (51 ms beside 8 requests), the new row's
+  start (28 ms, one forward of one row) and the admission work before it (restore, prefill, last prompt token).
 Closed (measured, no gain or no headroom): a second candidate in the verify block for single requests (E138: at most +2% with a perfect gate), compiling or trimming the batched forward's graph build (E91: GPU-bound,
 host has slack), the draft's remaining GPU work (E89: count trim and a shorter block, noise), a real third draft in batched steps (E87: -2% at 32 requests),
 deferred ring writes (E87, noise), sliding-attention chunk and stager knobs (E82), a concurrency cap above
