@@ -79,6 +79,12 @@ export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
 # 0.32-0.49 s, throughput unchanged. It checks oMLX's request path at start and stays off if a
 # release changed it.
 # export INKLING_JOIN_FAST=1
+# Optional, off here: a request that joins one to three running ones is taken into the lanes as it is; the
+# running requests keep their draft state and caches instead of being restarted together. First token of a
+# cached request beside 1 / 2 / 3 running ones 0.11 / 0.15 / 0.18 s instead of 0.14 / 0.19 / 0.27 s (with the
+# line above), and replies stay closer to a single request's. It needs INKLING_CONC=cycles and leaves a
+# join that makes five or more requests to oMLX.
+# export INKLING_JOIN_DIRECT=1
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
 # (oMLX's default is 8; the flag is saved to oMLX's settings).

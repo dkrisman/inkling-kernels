@@ -250,6 +250,11 @@ def _patch_bg():
     if MODE["cycles"]:
         install_cycles(*MODE["cycles"])
     log.warning("inkling-kernels: conc: batch generator patched")
+    for fn in POST_PATCH:
+        try:
+            fn(bg, globals())
+        except Exception as exc:        # the batch generator runs as conc left it
+            log.warning("inkling-kernels: conc: %s disabled: %r", getattr(fn, "__module__", fn), exc)
 
 
 ORIG = {}
@@ -283,6 +288,8 @@ def _batch_mode(gen_batch) -> bool:
 
 
 ROWS = "_ik_conc_rows"       # on the GenerationBatch: uid -> that request's single-request cache list
+POST_PATCH = []              # called with (the batch generator module, this module) once it is patched (joindirect)
+SITOUT = [False]             # joindirect: a row that still has tokens to emit sits a lanes step out instead of ending it
 SAVE = [False]
 WRAPPED = set()
 
@@ -1217,10 +1224,14 @@ def install_cycles(n, k):
         if getattr(model, "_uses_mrope", False) and getattr(model, "_uid_rope_deltas", None):
             return False
         states = [batch_state.states.get(u) for u in uids]
-        if not all(s is not None and s.chain and not s.queue and s.next_main is not None
-                   and s.drafts is not None for s in states):
+        # a row that joined directly has its first tokens queued and no cycle to run this step (SITOUT, joindirect)
+        wait = [bool(SITOUT[0] and s is not None and s.chain and s.queue) for s in states]
+        if all(wait) or not all(w or (s is not None and s.chain and not s.queue and s.next_main is not None
+                                      and s.drafts is not None) for s, w in zip(states, wait)):
             CYC_STATS["fallback"] += 1
             return False
+        if any(wait):
+            CYC_STATS["sat_out"] = CYC_STATS.get("sat_out", 0) + sum(wait)
         t_in = time.perf_counter()
         flush = getattr(fb.batched_head, "flush", None)
         if flush is not None:
@@ -1248,12 +1259,15 @@ def install_cycles(n, k):
         groups = defaultdict(list)
         out = []
         for i, (u, s) in enumerate(zip(uids, states)):
+            if wait[i]:
+                continue
             row = bg._make_row_batch(batch, i, state=s)
             row.tokens = [list(batch.tokens[i])]
             row._matchers = [copy.copy(batch._matchers[i])]
             request_arrays(row, s, base, out)
+            # one cycle while a row that joined waits with its first tokens: they go out at the end of this step
             groups[LANE_OF[u]].append({"index": i, "row": row, "state": s, "out": [],
-                                       "k": 1 if bg._proc_list(row) is not None else k})
+                                       "k": 1 if bg._proc_list(row) is not None or any(wait) else k})
         try:
             sched(out)
         except RuntimeError:
@@ -1315,7 +1329,7 @@ def install_cycles(n, k):
                 SH_STATS["skipped"] += 1
         futs = [pools[j].submit(job, items) for j, items in groups.items()]
         if members:
-            shared_rounds(shared, model, k)
+            shared_rounds(shared, model, 1 if any(wait) else k)
             for it in members:
                 it["state"].queue.extend(it["out"])
                 groups.setdefault(-1, []).append(it)

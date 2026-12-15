@@ -20,6 +20,7 @@ export INKLING_KV_CHUNK=auto       # production since 10 Dec, owner's word: pack
 export INKLING_KV_PACK_MIN=8192    # production since 11 Dec, owner's word: packed from 8,192 tokens (16,384; before: 32,768)
 export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600   # 600 (4000 before: same decode, slower long prefill, 8-12 GB more peak)
 export INKLING_PREFILL_BUF_MB=50     # production since 12 Dec, owner's word: prefill visit by visit under MLX's own 50 MB cap, the caps above for decoding only
+export INKLING_JOIN_DIRECT=1         # production since 14 Dec, owner's word: a request joining the lanes keeps the running requests' draft state and caches (below INKLING_CONC_BATCH requests)
 export INKLING_JOIN_FAST=1           # production since 13 Dec, owner's word: a chat request joins the scheduler step about to start; steps end early only while one is arriving
 export INKLING_OVERLAP_EARLY=1,2
 export INKLING_ATTNFUSE_ATTN=omlx INKLING_VATTN_ATTN=omlx

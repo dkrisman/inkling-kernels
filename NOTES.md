@@ -5370,7 +5370,7 @@ themselves.) Raw: `research/results/win-apart-e156.txt`; data `~/src/inkling-res
   and 33-54 ms). Taking a row into the lanes without them (the running rows keep their own states and cycles,
   the new row starts beside them) would remove the reconcile, the extend and most of the pause the running
   requests see at a join; that is a change to how oMLX's batch generator admits a row, not a cache trick, and it
-  was not tried.
+  was not tried. (Tried in E158: it works for joins below five requests.)
 - **Parked.** `winapart.py` is in `experiments/`, the switch stays in `omlx_hook/sitecustomize.py` (off unless
   `INKLING_WIN_APART=1`), `tests/test_winapart.py` (CPU, 34 checks: every result against oMLX's own merge,
   extend, filter and extract for the same rows) runs with the suite; `tests/run_all.sh`: 69 passed, 0 failed, 5
@@ -5392,9 +5392,210 @@ themselves.) Raw: `research/results/win-apart-e156.txt`; data `~/src/inkling-res
   prose); 2 / 3 / 4 / 8 / 16 at once 145 / 179 / 208 / 247 / 289 against 147 / 182 / 206 / 249 / 287; the
   running requests' longest pause at a join 347 ms at most against 617. So the gate and the chain's end are
   worth the same on the release as with the hook, and they do not depend on the rest of it. oMLX's main
-  (ac1c1889, 14 Dec) has the same request path as rc1 and rc2 and no open issue or pull request on it.
+  (ac1c1889, 14 Dec) has the same request path as rc1 and rc2 and no open issue or pull request on it
+  (measured on main in E157).
 - **Tools.** `INKLING_PROBE=6` times `reconcile`, `prepare_next`, `prompt_split`, `prompt_generate` and
   `extend_cache` inside the batch step (wrapped at the first step, so every patch is in place).
+
+**E157: the join module's two parts on oMLX main. On main at d1fe085c (14 Dec, 123 commits after 0.8.6rc1) a
+cached short request starts after 0.34 / 0.28 / 0.33 / 0.51 s beside 1 / 2 / 4 / 8 running requests, and after
+0.14 / 0.19 / 0.24 / 0.35 s with `INKLING_JOIN_FAST=gate,burst` and nothing else of the hook: the same as on the
+release (E156), in both run orders, with throughput, single requests and the running requests' pauses level and no
+error.** (14 Dec, 11:40-12:35; main's Python source on the interpreter and compiled kernels of the 0.8.6rc1
+install, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server, `research/upstream-prs/prcmp.sh` with
+the test tree at d1fe085c, arms in the order main, module, module, main; no ffmpeg, load 1.6-2.9 from the runs
+themselves.) Raw: `research/results/omlx-main-e157.txt`; data `~/src/inkling-research/omlx-main-2026-12-14/`.
+
+- **Why.** E156 measured the module's two parts on the release. A report to oMLX, and any pull request after it,
+  needs the figures on main, and main had moved 123 commits (the scheduler and the batch generator among the
+  files changed).
+- **What "main" is here.** The source tree on `PYTHONPATH` with the release's interpreter (MLX 0.32.5) and the
+  release's compiled kernels. Between 0.8.6rc1 and d1fe085c the native sources changed only under
+  `quant_matmul/csrc/ane/` and in its bindings (the Neural Engine path, which this model does not use), and the
+  dependency pins did not change; the server started and ran without an error. It is not a build of main.
+- **The module starts on main.** It checks at start that the three places it wraps (`EngineCore.add_request`
+  handing `Scheduler.add_request` to the executor, the engine loop submitting `_step_burst`, the chat path
+  handing `_process_chat_messages` to the executor) still read as on 0.8.6, and stays off otherwise. On this
+  main all three do (`engine_core.py` differs from the release by one new keyword of `add_request`).
+- **First token of a short request while N requests write long replies** (twelve probes of each kind per row,
+  median, seconds; main / with the module, first pass then second):
+
+  | Running requests | Same prompt again | Cached system prompt, new question | New prompt |
+  |---|---|---|---|
+  | 1 | 0.34, 0.31 / 0.14, 0.14 | 0.35, 0.38 / 0.18, 0.18 | 0.39, 0.32 / 0.21, 0.20 |
+  | 2 | 0.28, 0.28 / 0.19, 0.19 | 0.31, 0.31 / 0.22, 0.21 | 0.36, 0.35 / 0.25, 0.26 |
+  | 4 | 0.33, 0.33 / 0.24, 0.23 | 0.39, 0.37 / 0.27, 0.28 | 0.41, 0.40 / 0.31, 0.31 |
+  | 8 | 0.51, 0.52 / 0.35, 0.36 | 0.58, 0.56 / 0.40, 0.40 | 0.61, 0.60 / 0.43, 0.44 |
+
+- **Nothing else moves** (main first and second pass / with the module first and second pass): single requests
+  132 / 119 / 112 / 113 and 138 / 116 / 111 / 113 tok/s against 140 / 117 / 110 / 114 and 137 / 119 / 110 / 116
+  (code, explain, ~11k context, prose); 2 / 3 / 4 / 8 / 16 requests at once 149 / 186 / 216 / 264 / 307 and 141 /
+  186 / 214 / 262 / 308 against 147 / 186 / 216 / 261 / 305 and 149 / 188 / 218 / 262 / 310 (mean of three
+  rounds); the running requests' pause between deltas 114 / 78 / 69 / 116 ms either way, their longest pause
+  while a request joins 172 / 134 / 169 / 253 ms against 173 / 129 / 167 / 252 (median, 1 / 2 / 4 / 8 running),
+  the longest seen 654 and 1,053 ms against 488 and 519; server errors 0 in all four runs.
+- **Main against the release, stock.** The same within what two runs differ by: first token 0.34 / 0.28 / 0.33 /
+  0.51 s on main, 0.33 / 0.28 / 0.31 / 0.49 on 0.8.6rc1 (E156); single requests 132-138 tok/s on code against
+  138; 16 requests at once 307 against 287.
+
+**E158: a request that joins requests decoding in the lanes is taken as it is (`joindirect.py`,
+`INKLING_JOIN_DIRECT`, default off). The two forwards of every row that oMLX runs around a join (E156) are not
+needed while each request decodes from its own cache: the running rows keep their draft state and caches, the
+new row is filed beside them and starts with one forward of its own. A cached short request's first token comes
+after 0.11 / 0.15 / 0.18 s beside 1 / 2 / 3 running requests instead of 0.14 / 0.19 / 0.27 s, the running
+requests' pause at a join is 10-45 ms shorter, and replies stay closer to what a request writes alone (48 of 54
+identical against 16 of 54). A join that takes the batch to five or more requests goes the old way, so beside
+four or more running requests nothing changes; under the soak's load, where nine joins in ten are of that kind,
+first-token times read as without it (2,016 requests over three phases, none failed).** (14 Dec, 12:35-15:54; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a
+side server, no ffmpeg, load 1.5-2.9 from the runs themselves.) Raw: `research/results/join-direct-e158.txt`;
+data `~/src/inkling-research/joindirect-2026-12-14/`.
+
+- **The idea** (E156's "why it stops there"). oMLX adds a row to a batch that runs MTP by bringing the batch
+  back to its ordinary step (one forward of every running row, sampled the ordinary way), dropping the batch's
+  draft state, joining the caches, and starting every row again at the next step with one more forward of all
+  rows. With `INKLING_CONC=cycles` below `INKLING_CONC_BATCH` requests every row already decodes from its own
+  cache with its own draft state, so the join needs none of it. And oMLX's own code has the other half:
+  `_prepare_mtp_batch_state_for_next` starts a row that has no state on its own (one forward of that row, then
+  its first draft) when the batch state already holds the other rows. Nothing reaches that branch in oMLX,
+  because its `GenerationBatch.extend` always drops the state first.
+- **What the module does** (wrappers on top of conc's, installed once oMLX's batch generator is patched):
+  - `rows`: in `GenerationBatch.extend`, for a batch of two or more rows that all have a draft state and their
+    own caches, oMLX's reconcile and its drop of the batch state are skipped, the batch's joined cache is let go
+    (it is stale in the lanes and nothing reads it while every row has its own; conc rebuilds it from the rows
+    whenever oMLX needs it), and the new row's cache is filed with the others. mlx-lm's extend then only appends
+    the per-row fields. At the next step oMLX's per-row start runs for the new row alone.
+  - `lanes`: at that step the new row has its first two tokens queued and no cycle to run; the lanes run the
+    other rows (one cycle) and the new row sits the step out. Without it the step falls back to oMLX's
+    row-by-row verify, as any step does whose rows differ.
+  - `single`: one running request. oMLX hands a single request back to its ordinary step once another prompt
+    is waiting (`_handoff_mtp_for_late_join`; read from the code, the step in between was not timed). Here it
+    keeps decoding with its draft state, and at the join that state becomes a batch state of one row and its
+    cache that row's own.
+  - A request removed between a direct join and the next step (a cancel) leaves the other rows' state in place;
+    oMLX alone would drop it there without a reconcile, since without this module a batch state never has a row
+    missing. A drop that no reconcile precedes runs the reconcile first when a row is still to start.
+  - Taken the ordinary way, counted by reason: a batch in oMLX's batched mode or about to enter it (five or more
+    requests with `INKLING_CONC_BATCH=5`), a batch without a draft state (parked), rows not held per request, a
+    donor that already decodes, grammar-constrained rows.
+- **First token of a short request while N requests write long replies** (twelve probes of each kind per row,
+  median, seconds; the hook as it is / with the switch, first pass then second, run in the order hook, switch,
+  switch, hook):
+
+  | Running requests | Same prompt again | Cached system prompt, new question | New prompt |
+  |---|---|---|---|
+  | 1 | 0.14, 0.14 / 0.11, 0.11 | 0.19, 0.19 / 0.16, 0.16 | 0.19, 0.19 / 0.16, 0.16 |
+  | 2 | 0.19, 0.20 / 0.15, 0.14 | 0.25, 0.25 / 0.20, 0.20 | 0.26, 0.25 / 0.20, 0.20 |
+  | 3 | 0.27, 0.27 / 0.18, 0.18 | 0.31, 0.32 / 0.24, 0.24 | 0.33, 0.33 / 0.24, 0.25 |
+  | 4 | 0.27, 0.27 / 0.27, 0.28 | 0.29, 0.33 / 0.30, 0.30 | 0.30, 0.33 / 0.31, 0.32 |
+  | 8 | 0.29, 0.29 / 0.29, 0.29 | 0.34, 0.35 / 0.35, 0.35 | 0.34, 0.35 / 0.36, 0.34 |
+
+  Beside four running requests the join makes five, which is oMLX's batched mode: the ordinary join, as beside
+  eight.
+- **The running requests.** Their longest pause while a request joins (median, same prompt again): 165, 159 /
+  145, 145 ms beside one running request, 117, 114 / 106, 103 beside two, 183, 180 / 136, 138 beside three; 99th
+  percentile of all pauses between deltas 172, 170 / 150, 148 ms, 175, 174 / 135, 137 and 206, 208 / 181, 181.
+  Beside four and eight: level (201-204 and 217-221 ms).
+- **Do joined requests write what they write alone?** (`research/kvcore/join_same.py`, temperature 0: 54
+  requests, half of them a forced count of sixty integers, half a short free answer; each first alone, then in
+  groups of 2, 3 and 4 where each request arrives once the one before it is decoding.) Every count is exact in
+  every run, alone and joined, with and without the switch. Replies equal to the reply the request gave alone:
+
+  | Groups of | Hook as it is (two runs) | With the switch (two runs) |
+  |---|---|---|
+  | 2 | 2 and 2 of 12 | 10 and 10 of 12 |
+  | 3 | 6 and 6 of 18 | 18 and 18 of 18 |
+  | 4 | 8 and 7 of 24 | 20 and 20 of 24 |
+
+  Without the switch a reply parts from the reply alone as early as character 13; with it the six that differ do
+  so after character 348. The ordinary join pushes every running row through a batched forward and samples its
+  next token the ordinary way, and starts the new row in a batched forward; both differ from the single-request
+  forward in the last bits, and at a near tie that changes a token. With the switch neither happens. The two
+  runs with the switch gave the same 54 replies; the two without agree on 51.
+  With a text of its own before each task (`--context 20000`: 16-18k prompt tokens, so packed caches; 18
+  requests, all joins direct): the nine counts exact either way, 11 of 18 replies equal to the reply alone with
+  the switch against 3 of 18 without.
+- **Step by step** (`INKLING_PROBE=6`, fully cached request, median ms; the hook as it is / with the switch):
+
+  | Running requests | 1 | 2 | 3 |
+  |---|---|---|---|
+  | `add_request` to first text | 82 / 60 | 114 / 74 | 142 / 92 |
+  | Admitting step | 53 / 28 | 79 / 32 | 102 / 40 |
+  | ... the running rows' own decode | not timed | 18 / 18 | 27 / 26 |
+  | ... reconcile (a forward of the running rows) | 0 / 0 | 25 / 0 | 33 / 0 |
+  | ... the new row's last prompt token | 13 / 13 | 13 / 11 | 12 / 11 |
+  | ... the caches extended | 26 / 0 | 21 / 0 | 24 / 0 |
+  | Step that gives the first text | 29 / 44 | 34 / 42 | 42 / 51 |
+  | ... start of all rows (one forward, then each row's draft) | 28 / - | 34 / - | 42 / - |
+  | ... start of the new row alone | - / 23 | - / 23 | - / 24 |
+  | ... the running rows' cycle in the lanes | - / 21 | - / 18 | - / 27 |
+
+  The admitting step loses the reconcile and the extend. The step after it is longer than before, because the
+  new row's start and the running rows' cycle run one after the other; running them at the same time (the
+  start on the generation thread while the lanes work) would take about 20 ms more off the first token and was
+  not tried: it splits the lanes' step in two.
+- **Nothing else moves** (hook first and second pass / switch first and second pass): single requests 199 / 164
+  / 167 / 180 and 211 / 177 / 166 / 177 tok/s against 203 / 173 / 170 / 171 and 203 / 174 / 169 / 179 (code,
+  explain, ~11k context, prose); 2 / 3 / 4 / 8 / 16 requests started together 231 / 233 / 236 / 418 / 633 and
+  225 / 236 / 235 / 423 / 615 against 225 / 231 / 236 / 427 / 630 and 226 / 227 / 234 / 422 / 623; server errors
+  0 in all four runs. Lanes steps that fell back to oMLX's row-by-row verify: 163 in 7,000 without the switch,
+  24 with it.
+- **Under the soak's load** (`research/kvcore/soak.sh`, three phases, `BURSTS=20`, `SET=INKLING_JOIN_DIRECT=1`,
+  against the soak of 13-14 Dec with the same switches without this one, E154): 2,016 requests over two restarts
+  and a capped cache, none failed, no error in the logs, every turn took its previous prompt from the cache. Of
+  about 1,600 joins 144 were direct (50, 59 and 35 by phase; 9 of them beside one running request); 713 found
+  the batch in oMLX's batched mode and 731 took it there, since with four conversations, short requests and
+  bursts the batch is at four or more most of the time. So the first token reads as without the switch (median
+  / mean / 90th percentile; with / without):
+
+  | | With the switch | Without (E154) |
+  |---|---|---|
+  | Requests | 2,016 | 2,000 |
+  | Short requests | 0.39 / 0.82 / 1.81 s | 0.40 / 0.84 / 2.09 s |
+  | The same prompt again | 0.66 / 1.03 / 2.15 s | 0.72 / 1.18 / 1.89 s |
+  | Last message replaced | 0.89 / 1.09 / 1.74 s | 0.93 / 1.07 / 1.75 s |
+  | Short request on a long one's prefix | 0.39 / 0.94 / 2.46 s | 0.53 / 1.07 / 2.38 s |
+  | Conversations' turns | 2.08 / 3.09 / 5.51 s | 2.17 / 3.16 / 5.29 s |
+  | Bursts of uncached prompts | 1.62 / 1.82 / 3.10 s | 1.66 / 1.99 / 3.77 s |
+
+  One row is sooner in each phase: a short request on a long one's prefix, a median 0.40 / 0.37 / 0.43 s by
+  phase against 0.50 / 0.54 / 0.60 (77 and 75 requests); why that kind and not the others was not looked into.
+  Short requests' median by phase 0.39 / 0.37 / 0.42 s against 0.40 / 0.37 / 0.43. Planted codes 741 of 753
+  against 735 of 744; every one not named ran into the reply limit and none is a wrong code: the usual burst
+  prompt, nine turns of the longest conversation above 180k tokens that went on with the text (the streaks of
+  E154), and two in phase 2 outside that pattern, a turn at 125k and one at 59k tokens that listed the parts and
+  their notes until the limit. The earlier soaks had none below 157k tokens; the repeat of phase 1 below named
+  302 of 303 (the burst prompt). Replies to these questions that run to the limit come in every soak (13 of
+  1,021 such turns under 157k tokens in the six earlier runs, 7 of 223 here, 1 of 95 in the repeat of phase 1)
+  and so far always named the code on the way; two that did not, in one run, do not say whether the switch has a part in it, and the comparison
+  with long texts above does not point at it.
+- **Memory.** Phase 1 again with the footprint sampled every second (801 requests, none failed): median 27.3 GB,
+  99th percentile 39.1, highest second 42.5, the process's own peak 43.1 GB, as the two runs of E155 without the
+  switch (27.2 / 38.9 / 42.0 with a peak of 42.9, and 27.4 / 38.4 / 43.9 with 46.8). The three-phase soak's own
+  peaks were 49.1 / 43.6 / 46.1 GB by phase (`soak.py` records the figure since E155; these are its first runs):
+  one phase above the earlier range, the repeat of that phase inside it.
+- **Where it lives.** `joindirect.py` at the top level (first in `experiments/`), switched on by the hook like
+  the join module; it registers with conc and is installed once conc has patched oMLX's batch generator. Before
+  it patches anything it checks that the batch generator has the eleven names it leans on and that
+  `_prepare_mtp_batch_state_for_next` still starts a row beside rows that have a state; otherwise it stays off
+  and conc logs "joindirect disabled". `tools/live_env.sh` carries the switch since 14 Dec, so side servers,
+  soaks and the "ours" arms run with it (`UNSET=INKLING_JOIN_DIRECT` for a control); the example launcher has
+  it as a commented line.
+- **Tests.** `tests/test_joindirect.py` (CPU, no model: oMLX's own batch generator patches and conc's
+  per-request caches over stand-in cache layers; 20 checks: a direct join keeps the state and the rows and joins
+  nothing, a flush rebuilds the joined cache in the batch's order, one running request, a row removed before the
+  next step in each of four ways, the five cases taken the ordinary way, and an oMLX without one of the names).
+  `tests/run_all.sh` on the tree
+  with the module: 70 passed, 0 failed, 5 skipped or tools.
+- **What it leaves.** (1) Joins in oMLX's batched mode (five or more requests): there the rows share the joined
+  cache, so the join itself stays, but the reconcile before it and the restart of every row after it could go
+  the same way (the new row started alone before the join, the running rows left as they are); under a busy
+  load that is where most joins are. (2) The 20 ms above. (3) It patches oMLX's `GenerationBatch.extend` path at
+  four names (`_reconcile_mtp_batch_to_standard`, `_drop_mtp_batch_state`, `_drop_invalid_mtp_batch_state`,
+  `_handoff_mtp_for_late_join`) and conc's lanes at one place; `tests/test_joindirect.py` runs against the
+  installed oMLX and fails when one of them changes shape.
+- **Tools.** `research/kvcore/join_same.py MODEL [--groups 2,3,4] [--rounds 6] [--context 0] [--out FILE] [--ref FILE]`;
+  `INKLING_PROBE=6` also times the step that gives a request its first text (`row_start`, `start_forward`,
+  `batch_cycle`); `INKLING_JOIN_DIRECT_LOG=N` logs the module's counters every N joins.
 
 ## Next candidates
 
@@ -5419,8 +5620,11 @@ Open (after E87; each well under 2%):
 - **A request joining a running batch** (E156): the step that admits it is a batched forward of the running
   rows, the caches extended with the new row and, one step on, a batched forward of all rows; 110 ms from
   `add_request` to the first text beside two running requests, 190 ms beside four. Holding the window states
-  apart gets 0.02 s of it (`winapart.py`, parked). What is left is to take a row into the lanes without
-  reconciling the batch, a change to how oMLX's batch generator admits a row; not tried.
+  apart gets 0.02 s of it (`winapart.py`, parked). Taking a row into the lanes without reconciling the batch
+  (E158, `joindirect.py`, `INKLING_JOIN_DIRECT`, default off) gets 0.03-0.09 s beside one to three
+  running requests and leaves the replies closer to a single request's. Left: the same for a join in oMLX's
+  batched mode (five or more requests), where most joins of a busy server are, and about 20 ms by starting the
+  new row while the lanes run.
 Closed (measured, no gain or no headroom): a second candidate in the verify block for single requests (E138: at most +2% with a perfect gate), compiling or trimming the batched forward's graph build (E91: GPU-bound,
 host has slack), the draft's remaining GPU work (E89: count trim and a shorter block, noise), a real third draft in batched steps (E87: -2% at 32 requests),
 deferred ring writes (E87, noise), sliding-attention chunk and stager knobs (E82), a concurrency cap above

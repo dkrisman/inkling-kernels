@@ -413,6 +413,9 @@ def activate_join() -> None:
         if bgm is not None:
             timed_attr(bgm, "_reconcile_mtp_batch_to_standard", "reconcile")
             timed_attr(bgm, "_prepare_mtp_batch_state_for_next", "prepare_next")
+            timed_attr(bgm, "_post_init_mtp", "row_start")
+            timed_attr(bgm, "_initial_batch_forward", "start_forward")
+            timed_attr(bgm, "_run_verify_cycle_batched", "batch_cycle")
 
     def add_request(self, request):
         now = time.perf_counter()
@@ -448,6 +451,10 @@ def activate_join() -> None:
                           bool(o is not None and (o.new_text or "").strip())))
             if rid in sched:
                 trail[rid + ":parts"] = "; admission step: " + ", ".join(
+                    f"{k.lstrip('_')} {v:.0f} ms" + (f" x{parts[k + '#']}" if parts.get(k + "#", 1) > 1 else "")
+                    for k, v in parts.items() if not k.endswith("#"))
+            if rid not in sched and o is not None and (o.new_text or "").strip():
+                trail[rid + ":parts"] = trail.get(rid + ":parts", "") + "; first-text step: " + ", ".join(
                     f"{k.lstrip('_')} {v:.0f} ms" + (f" x{parts[k + '#']}" if parts.get(k + "#", 1) > 1 else "")
                     for k, v in parts.items() if not k.endswith("#"))
             if (o is not None and (o.new_text or "").strip()) or len(steps) >= 40 or (o is not None and o.finished):
