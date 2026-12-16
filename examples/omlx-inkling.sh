@@ -100,6 +100,12 @@ export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
 # the batched predraft, where oMLX runs it row by row (49-56 ms a cycle beside eight requests instead of 36).
 # It needs INKLING_NATIVE_PREDRAFT=1 and INKLING_DRAFT_BATCH=1.
 # export INKLING_NATIVE_MIXED=1
+# Optional, off here: a request's first block is drafted from its prompt, without the one-token forward oMLX
+# starts every request with: a short request's first token beside one to three running ones 0.04-0.06 s sooner,
+# 0.01-0.03 s beside four and more. It needs INKLING_CONC and the block drafter.
+# Open: in soaks, recall on prompts of 150k tokens and more missed more often with it (14% of the turns against
+# 8.5%, not established), so leave it off where conversations grow that long.
+# export INKLING_START_DIRECT=1
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
 # (oMLX's default is 8; the flag is saved to oMLX's settings).

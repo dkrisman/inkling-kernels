@@ -30,7 +30,7 @@ cd "$T"; P=$(dirname "$B")/python
 for t in test_depthgate.py test_head2_redraft.py test_draftshort.py test_batch.py test_draftfuse.py \
          test_draftbatch.py test_draftattn.py test_acceptb.py test_rowsplit.py test_draftvec.py test_prefillbuf.py \
          test_model_kw.py test_packfill.py test_packfill_sched.py test_joinfast.py test_joindirect.py test_threadcache.py test_joinsettle.py \
-         test_nativemixed.py test_draftmixed.py; do
+         test_nativemixed.py test_draftmixed.py test_startdirect.py; do
   echo "-- $t"; (OMLX_BIN=$B; source tools/live_env.sh; env -u PYTHONPATH $P -I tests/$t 2>&1 | grep -v "^\[transformers\]" | tail -3)
 done
 echo "AGXResource $(ioclasscount AGXResource 2>/dev/null | tail -1)"

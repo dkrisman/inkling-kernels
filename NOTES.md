@@ -6141,6 +6141,332 @@ and `INKLING_JOIN_SETTLE=1` among them; no ffmpeg, load 1.6-3.1 from the runs th
   default is the old probe: temperature 0, 24 tokens); `tests/run_all.sh` takes `RUN_ALL_SET="A=1 B=2"` for
   switches that are not in production.
 
+**E164: three follow-ups of E163. Eight uniform requests at once are not slower with the two switches (424 tok/s
+without, 427-430 with either or both, eight rounds each: the 1% of E163 was one round's scatter). A lower limit for
+the kept buffers gives less: 4 GB keeps most of the gain at single joins, a burst of five needs the 8. And the row
+path for a block of greedy and sampled requests is in oMLX main as it is in the release: one odd request among nine
+costs stock oMLX 10-12% of every request's rate, and this repository's hook 19-36% without
+`INKLING_NATIVE_MIXED`.** (15 Dec 23:12 - 16 Dec 00:31; oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp`
+alone on a side server, one fresh server per arm; no ffmpeg, load 1.3-2.8 from the runs themselves.) Raw:
+`research/results/join-recheck-e164.txt`; data `~/src/inkling-research/recheck-2026-12-15`.
+
+- **Uniform requests at once** (`tools/concurrency_bench.py`, four rounds per server, two servers per setting in
+  both orders; median of the eight rounds and their range, tok/s):
+
+  | | `INKLING_JOIN_SETTLE=1` | `=all` | `=1`, `INKLING_NATIVE_MIXED=1` | Both |
+  |---|---|---|---|---|
+  | 8 requests | 424.2 (418-445) | 427.0 (416-438) | 430.3 (416-440) | 427.6 (422-435) |
+  | 16 requests | 648.0 (642-655) | 647.5 (641-654) | 651.5 (640-660) | 648.4 (634-661) |
+
+  A round scatters by 2-3% around its median, so E163's one round per server (422-424 against 427-430) could not
+  show a 1% difference. In this load no retired shape comes back (all requests start together and end one by one
+  with grown contexts): the `keep` arms wrote nothing into a kept buffer and held their 8 GB for nothing, at no
+  measurable cost.
+- **The kept buffers' limit** (`INKLING_JOIN_SETTLE_KEEP_MB`; both switches on, two servers per limit in both
+  orders; none = `INKLING_JOIN_SETTLE=1`):
+
+  | Limit | none | 2 GB | 4 GB | 8 GB |
+  |---|---|---|---|---|
+  | Short request beside 8, same prompt again: first token | 0.18 s | 0.15-0.16 | 0.15 | 0.15 |
+  | Short request beside 8, cached system prompt: first token | 0.21-0.22 s | 0.20-0.22 | 0.17-0.20 | 0.18-0.21 |
+  | Short request beside 12, same prompt again: first token | 0.22-0.23 s | 0.20-0.21 | 0.18 | 0.18 |
+  | Short request beside 12, cached system prompt: first token | 0.24-0.27 s | 0.24 | 0.21-0.23 | 0.20-0.21 |
+  | Running requests' longest pause beside 8 (same prompt again) | 127-133 ms | 108 | 99-114 | 88-100 |
+  | Running requests' longest pause beside 12 (same prompt again) | 159-162 ms | 136-137 | 112 | 105-134 |
+  | Burst of five beside 4: all done | 2.41-2.43 s | 2.39-2.43 | 2.35-2.39 | 2.20-2.27 |
+  | Burst of five beside 8: all done | 2.66-2.68 s | 2.60-2.65 | 2.60-2.64 | 2.55-2.62 |
+  | Window states written into a kept buffer, of about 16,900 | 0 | 3,153-3,476 | 5,800-5,905 | 7,322-8,114 |
+
+  The gain grows with the limit and every limit is used up. 8 GB stays the default; more than 8 was not tried.
+- **Mixed blocks on oMLX main** (`research/kvcore/mixed_temp.py`, new: nine requests start together and write
+  400 tokens each, the rate is taken over the stretch in which all nine decode; two rounds per server, two servers
+  per arm in both orders; tok/s of the nine together). Main is at 21d750ab, 134 commits after 0.8.6rc1, its
+  Python source on the release's interpreter and compiled kernels (as in E157); its `_advance_group` has the same
+  three branches as the release's.
+
+  | | 9 sampled | 8 sampled, 1 at temperature 0 | 9 at temperature 0 | 8 at temperature 0, 1 sampled |
+  |---|---|---|---|---|
+  | oMLX main, stock | 258-268 | 230-235 | 286-290 | 256-264 |
+  | oMLX 0.8.6rc1, stock | 244-250 | 234-238 | 285-292 | 257-264 |
+  | This repository, `INKLING_NATIVE_MIXED=0` | 508-528 | 323-341 | 531-536 | 426-448 |
+  | This repository, `INKLING_NATIVE_MIXED=1` | 515-522 | 523-529 | 527-536 | 508-543 |
+
+  On stock oMLX one request of the other kind costs each of the nine 10-12% on main (4-5% and 10% on the release,
+  whose block of sampled requests is slower to begin with). With this repository's batched path the same block
+  loses 36% and 19%, because what it falls off is what that path speeds up; with the switch a mixed block runs
+  like a uniform one. 0 errors in every server log. The fix belongs in oMLX's `_advance_group` (one branch that
+  builds each row's packet by its own rule, as `nativepre._mixed_verify` does): an issue or a pull request there
+  is the owner's to open; nothing is posted.
+
+**E165: a request's first block is drafted from its prompt, without the one-token forward oMLX starts every
+request with (`INKLING_START_DIRECT=1`, `startdirect.py`, default off). A short request's first token beside one
+to three running requests comes after 0.07-0.13 s instead of 0.11-0.26, beside twelve after 0.15 s instead of
+0.16-0.20; the new row's start in the step that admits it takes 2.6 ms instead of 28.5. A first soak with the
+switch missed 20 planted codes where the soak before missed 2, all but one in the longest conversation above 165k
+tokens. The same questions asked again, the log probabilities and a second soak did not show the switch, but three
+more soaks with it missed 10, 10 and 15 codes on long prompts and three controls without it 5, 2 and 15: over all
+soaks 14% of the long recall turns missed with the switch and 8.5% without. Not settled; the switch stays off.**
+(16 Dec 00:31 - 15:56; oMLX 0.8.6rc1,
+`mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server, one fresh server per arm; no ffmpeg, load 1.0-3.0
+from the runs themselves.) Raw: `research/results/start-direct-e165.txt`; data
+`~/src/inkling-research/startdirect-2026-12-16`.
+
+- **What oMLX's start is for.** `_post_init_mtp` starts a request's speculative decoding: the token sampled from
+  the last prompt position (`main`) is run through the model alone, the next token is sampled from that forward,
+  both are queued, and the first block is drafted behind the second. The forward exists for the MTP head, which
+  drafts from the hidden state of the newest token. The block drafter this model runs with does not need it: it
+  drafts from the hidden states of the positions before its anchor, and the prompt's positions are already queued
+  as its context, from the prefill and from the step that samples `main` (the model hands that step's captures to
+  the drafter as it does for every decode step). E162 and E164 left that forward as the largest piece of the
+  admitting step after the batch's own cycle: 28 ms beside eight requests, which every running request waits
+  through.
+- **The switch.** `startdirect.py` wraps `_post_init_mtp` (registered with `conc.POST_PATCH`, so it is installed
+  once oMLX's batch generator is patched) and leaves the state a cycle that emitted one token leaves: `main`
+  queued and not in the cache, `next_main = main`, the block drafted with `main` as the anchor
+  (`drafter.draft([(gen_batch, state, None, main, None)])`). The request's first verify cycle is then
+  `[main, d1, .., dk]` like every later one, and everything oMLX does with a request state (the queue handed out
+  before a cycle, the hand back to the ordinary step, the lanes' and the batched steps, the direct join of E158)
+  takes it as it is. Left to oMLX's start, counted by reason in the log ("start direct: direct N, stock: ..."):
+  a forward already made for the row (oMLX's shared start of a whole batch), no block drafter, a depth
+  controller, logits processors, a cluster, a first token on a commit boundary (the boundary's snapshot needs it
+  in the cache), and a prompt that left the drafter no context or one that does not end at the prompt's last
+  position. The install is refused (the log says why) on an oMLX whose `_post_init_mtp` lacks one of two lines of
+  text the start leans on, or whose drafter lacks the fields it reads.
+- **Where the time goes** (`INKLING_PROBE=7` with `research/kvcore/step_trace.py`, one server each; the step
+  that admits a short request beside eight running ones, medians):
+
+  | | Off | On |
+  |---|---|---|
+  | The new row's start | 28.5 ms | 2.6 ms |
+  | Forwards in the admitting step | 2 | 1 |
+  | The admitting step | 108.1 ms | 90.8 ms |
+  | The rows' merge in it | 0.7 ms | 7.8 ms |
+  | The three cycles after it | 36.7 / 35.9 / 35.8 ms | the same |
+
+  The step loses 17 ms, not 26: the merge now evaluates what the forward used to (the new row's cache arrives
+  lazy).
+- **A/B** (`research/upstream-prs/prcmp.sh`, arms off, on, on, off; `join_ttft.py` with 12 probes of each kind per
+  level, `burst_ttft.py` with 10 bursts of five; the two servers of a setting side by side):
+
+  | Short request's first token, same prompt again / cached system prompt | Off | On |
+  |---|---|---|
+  | Alone | 0.07 / 0.10 s (both) | 0.06 / 0.09 (both) |
+  | Beside 1 | 0.11 / 0.14 (both) | 0.07 / 0.10 (both) |
+  | Beside 2 | 0.14 / 0.17, 0.13 / 0.17 | 0.09 / 0.12 (both) |
+  | Beside 3 | 0.26 / 0.22, 0.19 / 0.21 | 0.13 / 0.16 (both) |
+  | Beside 4 | 0.15 / 0.18, 0.16 / 0.19 | 0.15 / 0.16, 0.14 / 0.18 |
+  | Beside 8 | 0.15 / 0.18, 0.14 / 0.19 | 0.12 / 0.16, 0.13 / 0.17 |
+  | Beside 12 | 0.20 / 0.21, 0.16 / 0.21 | 0.15 / 0.18 (both) |
+  | Beside 2, probes sampled | 0.15 / 0.18, 0.14 / 0.17 | 0.10 / 0.13 (both) |
+  | Beside 8, probes sampled | 0.15 / 0.19, 0.15 / 0.18 | 0.13 / 0.17, 0.14 / 0.16 |
+
+  | | Off | On |
+  |---|---|---|
+  | Running request's longest pause at a join beside 1 (same prompt again) | 141, 141 ms | 77, 109 |
+  | ... beside 4 | 133, 117 ms | 88, 106 |
+  | ... beside 8 | 100, 87 ms | 74, 100 |
+  | ... beside 12 | 132, 114 ms | 102, 84 |
+  | Running requests' p99 pause beside 8 / 12 | 154, 125 / 220, 198 ms | 138, 142 / 176, 200 |
+  | Burst of five alone: all done | 1.89, 1.93 s | 1.88, 1.89 |
+  | Burst of five beside 2 | 2.03, 2.03 s | 1.91, 1.94 |
+  | Burst of five beside 4 | 2.23, 2.24 s | 2.10, 2.09 |
+  | Burst of five beside 8 | 2.60, 2.57 s | 2.55, 2.49 |
+  | 8 uniform requests at once (two rounds each) | 427-428, 425-437 tok/s | 435-448, 428-434 |
+  | 16 uniform requests at once | 651-652, 647-652 tok/s | 641-652, 646-657 |
+  | Single requests: code / prose / explain / ~11k context | 202, 202 / 175, 181 / 177, 181 / 169, 162 tok/s | 212, 206 / 178, 180 / 179, 180 / 164, 167 |
+  | Tokens per cycle, drafts accepted | 2.377, 73.4-73.5% | 2.371-2.374, 73.8-73.9% |
+
+  The gain is 0.04-0.06 s beside one to three requests and 0.01-0.03 s from four on, where the start is one
+  forward of one row inside the batched step; beside four it is inside the scatter. Beside one to three it is more
+  than the forward alone, and what else goes with it there was not traced. A request alone starts 0.01 s sooner.
+  Throughput and single requests are level. 0 failed steps and no traceback in any server log; of 800 starts per
+  server with the switch 681 and 679 were direct, the others whole batches that oMLX starts with one shared
+  forward (the concurrency bench, the bursts).
+- **Replies.** `join_same.py` (requests at temperature 0 that count, alone and in groups of 2 to 9): every count
+  exact in all four servers (72 alone and 72 in groups each). Replies in a group equal to the reply alone: 86 and
+  88 of 144 off, 79 and 80 on. A reply alone is not the same text with the switch as without (the replies alone
+  are 642-1,675 characters off and 626-1,679 on): the cycles fall one token differently, which moves the rounding
+  as a batch-mate does.
+- **Tests.** `tests/test_startdirect.py` (new, 83 checks: the state against oMLX's start and against a cycle that
+  emitted one token, each reason for oMLX's start, the install's refusals). `tests/run_all.sh` with the switch
+  set: 75 passed, 0 failed, 5 skipped or tools.
+- **Soak 1** (`research/kvcore/soak.sh`, 02:31-03:25, three servers in a row): 2,294 requests, 0 failed, 0 failed
+  steps, 0 server errors; short replies 34 / 34 / 34 tok/s, short requests' first token 0.22 / 0.23 / 0.22 s
+  (E163's soak 0.27 / 0.26 / 0.25, soak 2 below 0.27 / 0.24 / 0.23: inside the scatter between soaks); the
+  server's peak 62.6 / 58.6 / 58.4 GB; direct starts 795 of 800, 590 of 600 and 583 of 600. **Planted codes 854
+  of 874: 20 missed, 19 of them in conversation B above 165k tokens** (17 turns and 2 probes, in all four of its
+  generations) and one the usual burst prompt. E163's soak missed 2 of 897.
+- **Was it the switch?** The soaks before this one missed 0, 0, 1, 0, 10, 5 and 9 codes in conversation B
+  (E154-E163; the 10 in a control soak): at 150k tokens and more the model often lists the parts in its reasoning
+  until the reply limit of 700 tokens, and once a history holds such replies the next ones follow (E160). So a
+  streak alone says little, and the switch changes the first cycle of every reply. Four checks:
+  - *The same history, asked again* (`research/kvcore/recall_lp.py`, new: a saved soak conversation as it stands,
+    every part's code asked at temperature 0, alone and beside two running requests). E163's conversation B at
+    208k tokens, 18 parts, servers off, on, on, off: the code named in 18 of 18 replies in every run. The two
+    servers of a setting write the same replies; off against on 13 of 18 replies alone and 14 of 18 beside two are
+    the same text. One reply with the switch ran to the limit (code named).
+  - *Log probabilities* (`recall_lp.py --logprobs 5`, conversations B at 208k tokens and D at 14k, a second
+    question after each reply: its prompt is restored from the cache the first reply left, up to the last 1-30
+    tokens, so its first token shows that state). That token's five likeliest tokens have the same log
+    probabilities off and on, to four decimals, in all 63 second questions whose prompt was the same (the 64th
+    followed the one reply that ran to the limit); a batch-mate alone moves them by 0.3-1.0. Later tokens differ
+    off against on as they do between a request alone and the same request beside two others with the switch off:
+    the written token's log probability by under 0.06-0.09 in 99% of tokens, the likeliest tokens' by a median
+    0.06, under 1.0-1.4 in 99% and 2.9-6.7 at most (off, alone against beside two, conversation D: 0.07, 0.06,
+    1.4, 4.5). Replies part where the two likeliest tokens are 0.0-0.2 apart. Two servers of one setting agree to
+    the last digit.
+  - *Soak 2* (03:56-04:49): 2,301 requests, 0 failed, 0 failed steps, 0 server errors; **codes 875 of 877**
+    (one turn of B at 251k tokens, one burst prompt); short replies 33 / 34 / 35 tok/s; peak 61.5 / 64.1 / 61.1
+    GB; direct starts 784, 589 and 588 of 800, 600 and 600.
+
+    | Code asked on a prompt of 150k tokens or more | Asked | Reply at the limit | Code not named |
+    |---|---|---|---|
+    | E163's soak, switch off | 72 | 32 | 1 |
+    | Soak 1, switch on | 74 | 25 | 19 |
+    | Soak 2, switch on | 85 | 20 | 1 |
+
+  - *Saved recall turns asked again under load* (`research/kvcore/recall_replay.py`, E160's tool: each turn on
+    the history its soak had, three threads of short requests alongside; servers off, on, on, off).
+
+    | | Off | Off, second server | On | On, second server |
+    |---|---|---|---|---|
+    | 40 turns of 140-260k tokens, six soaks: code not named | 7 | 7 | 7 | 7 |
+    | ... reply at the limit | 12 | 13 | 16 | 15 |
+    | ... the reply the soak got, word for word | 30 | 29 | 27 | 28 |
+    | 214 turns of 30-150k tokens, thirteen soaks: code not named | 0 | 0 | 0 | 0 |
+    | ... reply at the limit | 3 | 3 | 1 | 3 |
+    | ... the reply the soak got, word for word | 211 | 211 | 213 | 211 |
+
+    Six of the seven missed turns are the same in every run: one control soak's conversation B, whose history
+    has the streak. The others flip both ways: one turn is missed only with the switch (and its 700-token reply is
+    the one its soak got, without the switch), one only without. Three or four more replies at the limit with the
+    switch among the 40 long turns, none more among the 214, and fewer in the soaks; between the two servers of
+    one setting a turn goes from 101 tokens to 700. 0 failed steps, 0 errors in the short requests.
+
+  The stored state is the same, the paired replays miss the same number of codes, and a second soak is clean.
+  Soak 1's 20 read as the known streak of a 150k-260k-token conversation, which two soaks cannot tell from a
+  small effect on how often a streak starts.
+- **Six more soaks** (16 Dec 10:34-15:56, on the owner's word to soak it again; three with the switch, then three
+  controls with `INKLING_START_DIRECT=0` on the same tree). Every soak: 2,261-2,300 requests, 0 failed, 0 failed
+  steps, 0 server errors, the process's peak 57-64 GB in both settings. Short requests' first token, median of each
+  of the nine phases: 0.20-0.26 s with the switch (mean 0.23), 0.25-0.30 without (mean 0.27). Planted codes: 844
+  of 855, 867 of 878 and 827 of 843 with the switch, 837 of 843, 873 of 876 and 851 of 867 without. Codes asked on
+  a prompt of 150k tokens or more (turns and edited-turn probes; a conversation's round is one pass from its
+  restart to 260k tokens), over every saved soak of this model:
+
+  | | Soaks | Missed per soak | Missed of asked | Reply at the limit | Rounds with 3 or more missed |
+  |---|---|---|---|---|---|
+  | Switch off, 14-15 Dec (E154-E163) | 11 | 3, 10, 0, 9, 0, 5, 9, 1, 3, 3, 1 | 44 of 534 | 169 | 8 of 60 |
+  | Switch off, 16 Dec, controls | 3 | 5, 2, 15 | 22 of 243 | 66 | 3 of 22 |
+  | Switch on, 16 Dec | 5 | 19, 1, 10, 10, 15 | 55 of 404 | 131 | 11 of 38 |
+
+  With the switch 13.6% of the long recall turns missed and 29% of the rounds had a streak; without it 8.5% and
+  13% (66 of 777, 11 of 82). Replies at the limit are as common in both (32% and 30%). The misses come in streaks,
+  so the turns are not independent samples: by soak the difference is p = 0.03 against all fourteen soaks without
+  the switch (a permutation test; eleven of them on older trees and other days) and p = 0.5 against the day's
+  three controls, one of which missed 15; by round p = 0.07 and 0.22 (Fisher). No mechanism is known: the switch
+  changes no stored state (the log probabilities above) and the paired replays miss the same turns. Not shown to
+  be the switch and not cleared: it stays off. What would settle it is the paired replay at scale: the 150k+
+  recall turns of all nineteen saved soaks asked again on their own histories, off and on (about 1,180 turns, some
+  nine hours for one server of each setting, twice that with a second pair for the flips between two servers of
+  one setting), counting the turns that miss in one setting only.
+- **Left.** The start of a whole batch (`_initial_batch_forward`, one shared forward, already one per batch), the
+  admission work before the start (restore, prefill, the last prompt token) and the batch's own cycle in the
+  admitting step. Not in production, and not recommended for it while the soaks' recall count is open.
+
+**E166: where a joining request's time to its first visible text goes, with the switches production runs. Beside
+eight requests it is 140-155 ms: 12-29 before the scheduler has the request, 85 in the step that admits it, and 37
+for one more decode cycle, because the reply's first two tokens are a header the client never sees. This model's
+chat template ends the prompt at the user's message and the model writes `<|message_model|><|content_thinking|>`
+itself: the first with log probability 0.0 in 121 of 121 varied prompts, both at the head of all 121 replies and
+of 400 of 400 replies of a mixed load. Nothing is lost on the way out (hand-over, read and HTTP write take under 2 ms). No switch changed:
+a profile, with three candidates.** (16 Dec 17:38 - 18:36; oMLX 0.8.6rc1,
+`mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server, one fresh server per run; no ffmpeg, load 1.7-2.9
+from the runs themselves.) Raw: `research/results/join-path-e166.txt`; data
+`~/src/inkling-research/admit-2026-12-16`.
+
+- **How.** `join_ttft.py` (16 probes of each kind per level, at temperature 0, beside requests that sample) with
+  the join probe (`INKLING_PROBE=6`), which now also follows a request's first text out of the scheduler: the
+  engine loop's hand-over to the request's stream, the stream's read, the chunk leaving oMLX's generator, its
+  HTTP write, and the first outputs' text. `research/kvcore/join_path.py` (new) matches the client's probes with
+  the server's lines by time. Servers run `tools/live_env.sh` as it is (`INKLING_JOIN_DIRECT=all`,
+  `INKLING_JOIN_SETTLE=all`, `INKLING_NATIVE_MIXED=1`, `INKLING_JOIN_FAST=1`; `INKLING_START_DIRECT` off).
+- **The path of a short request** (the same prompt again: one token to prefill; medians in ms):
+
+  | | Alone | Beside 2 | Beside 8 |
+  |---|---|---|---|
+  | Client: first visible text | 68 | 139 | 140 (145-163 in four other runs) |
+  | Before `add_request` (HTTP, the prompt rendered, the wait for the running step) | 6 | 11 | 12 (13-29 in the others) |
+  | `add_request` to the reply's header handed out | 49 | 73 | 85 |
+  | Header handed out to the client's first visible text | 13 | 53 | 38 |
+  | ... of which the next scheduler step | 11.8 | 51.8 | 36.7 |
+
+  The steps of that middle stretch:
+
+  | | Alone | Beside 2 (lanes) | Beside 8 (batched) |
+  |---|---|---|---|
+  | Step that admits the request | 34: restore 9, last prompt token 23 | about 30: restore 2, last prompt token 8, the batch's cycle 18 | 85: restore 2-3, last prompt token 12, cache extend 2, the batch's cycle 32, the row's start 28 |
+  | Next step | 18: the row's start 12 | 42: the row's start 23, the batch's cycle 18 | 0.2: the header handed out |
+  | Reply tokens out so far | `<\|message_model\|>` after the first step, `<\|content_thinking\|>` after the second | both after the second | both after the second |
+  | Step that makes the first visible token | 11.8 | 51.8 | 36.7 |
+
+  With a cached system prompt and a new question (12 tokens to prefill) oMLX's prefill adds 30-33 ms beside two
+  and eight and 50 alone, and the last prompt token's forward then takes 6-10; with a prompt that shares nothing
+  (34 tokens) the prefill is 42 and 56. Client: 102 / 170 / 173 ms and 97 / 181 / 181 ms.
+- **The way out is not where time goes.** The output is handed to the request's stream 0.1-0.2 ms after its step
+  ends and read 0.0-0.1 ms later. The client's first delta still comes 13 / 53 / 38 ms after the step the probe
+  had called the request's first text, which looked like a chunk held back for a whole step. It is not: that
+  step's outputs are two tokens with the texts `''` and `'<think>'`, and the API shows neither. The first visible
+  token (`The`) is in the next step's output and its chunk is written within 2 ms of that step's end. The
+  interpreter's thread switch interval at 200 us instead of 5 ms changes none of it (38.3-39.6 ms beside eight):
+  the event loop is not waiting for the model thread.
+- **The header.** The template (`chat_template.jinja`) renders a model turn as messages that each begin with
+  `<|message_model|>` and a content marker, and has no branch for `add_generation_prompt`: the prompt ends with
+  the user's `<|end_message|>` and the model generates its own header. `research/kvcore/first_tokens.py` (new;
+  121 prompts: twelve questions at four thinking efforts with and without a system prompt, in a second turn, with
+  a tool declared, after a tool result; temperature 0, log probabilities): the first token is `<|message_model|>`
+  with log probability 0.0 in all 121 (the next candidate at -21 to -25 in the six cases printed) and the second
+  is `<|content_thinking|>` in all 121 (log probability 0.0 and `<|content_text|>` at -18 to -25 in those six),
+  thinking effort "none" included. Under a mixed load
+  (single requests, 8 at once, joins beside 2 and 8 with sampled probes, bursts of five, counting requests in
+  groups) all 400 replies begin with the same three tokens, `<|message_model|><|content_thinking|>The`. So every
+  reply spends two forwards on tokens that could not have come out otherwise: the last prompt token's forward
+  yields `<|message_model|>`, the row's start yields `<|content_thinking|>`, and the first visible token needs a
+  third forward, the row's first decode cycle together with the batch.
+- **What the earlier entries called first text.** The join probe's "first text" (E156, E158, E161-E165: 110 ms
+  beside two in E156, the 0.2 ms step of E158) is the scheduler's, and `<think>` counts there. The first-token
+  times of `join_ttft.py` and `burst_ttft.py` were always the client's first visible delta, so the A/B figures of
+  those entries stand; the probe's lines were one decode step short of them.
+- **`joinfast.py` ends its hold one step early.** Its word `cycle` has the lanes run one decode cycle per step
+  while a request "has shown no text yet", and its test for text is a non-blank string: `<think>` passes. Beside
+  two requests the step that makes the first visible token is 51.8 ms, which fits two cycles of three rows (one
+  is 18-26 ms; the step's cycles were not counted). oMLX's own test for a request's first text (`_BLANK_TEXT` in `engine_core.py`) takes tags for blank.
+  Not changed here: the module runs in production.
+- **Candidates**, none built:
+  1. *A generation prompt.* `<|message_model|>` appended to the rendered prompt is what the template's
+     `add_generation_prompt` would be for, and the format allows nothing else there. The last prompt token's
+     forward would then yield `<|content_thinking|>` and the row's start the first visible token, which the step
+     that hands out the header already hands out: the client's first visible text one decode step sooner, by the
+     table 12 ms alone, about 50 beside two and 37 beside eight, for every request and with nothing computed
+     differently after the header. Appending `<|content_thinking|>` as well takes one more forward out (the row's
+     start or the last prompt token's, 12-28 ms), but that token is this model's habit and not the format's (a
+     turn may open with `<|content_text|>` or a tool call), a fine-tune may differ, and oMLX would have to be
+     told that the reply begins inside thinking. To check before either: oMLX renders the template in several
+     places (thinking detection, its own generation-prompt and cache-reuse logic, partial replies), stored
+     prompt caches end where the old prompts ended, and a reply's token count drops by the appended tokens.
+  2. *`joinfast.py`'s hold until visible text*: one cycle instead of two in the step that makes the first
+     visible token beside one to four requests, about 25 ms there. With candidate 1 the header and the first
+     visible token come out together and the hold ends where it should.
+  3. *The prefill of a short suffix*: 30-33 ms for 12 tokens (50 alone) where a forward of one token and one
+     row takes 6-12. Not looked into.
+
+  The row's start (28 ms beside eight) is E165's switch, parked. The batch's own cycle in the admitting step
+  (32 ms) is the running requests' work.
+- **Checks.** 0 failed steps and no traceback in any of the ten server logs; the one ERROR line each ends with is
+  oMLX's "Emergency reclaim failed" at shutdown. The probe's additions are diagnostics inside `INKLING_PROBE=6`
+  (`omlx_hook/cycle_probe.py`): they wrap oMLX's output collector, its stream generator's step and uvicorn's
+  send, and are not for a production server.
+
 ## Next candidates
 
 State on 5 Dec 2026 (after E88). Production check (prefill included): 1 request ~200 tok/s, 6 ~320, 8 ~400, 16
@@ -6176,8 +6502,17 @@ Open (after E87; each well under 2%):
   beside eight requests. The join's cache extend that still allocated (51 ms beside 8 requests) takes 6.5 ms
   with the retired buffers kept and written in place (E163, `INKLING_JOIN_SETTLE=all`, default off), and the
   slow cycles after a join were a batch of greedy and sampled requests on oMLX's row path (49-56 ms a cycle
-  instead of 36; `INKLING_NATIVE_MIXED=1`, default off). Left: the new row's start (28 ms, one forward of one
-  row) and the admission work before it (restore, prefill, last prompt token).
+  instead of 36; `INKLING_NATIVE_MIXED=1`, default off). The new row's start was one forward of one row
+  (28 ms); its first block drafted from the prompt instead takes 2.6 ms and brings the first token 0.04-0.06 s
+  sooner beside one to three requests, 0.01-0.03 s from four on (E165, `INKLING_START_DIRECT=1`, default off;
+  parked on 16 Dec with the soaks' long-prompt recall count open, the paired replay not run).
+  The whole path traced (E166): beside eight a short request's first visible text takes 140-155 ms, 12-29 before
+  the scheduler has it, 85 in the admitting step (the batch's cycle 32, the row's start 28, the last prompt token
+  12, restore 2-3) and 37 for one more decode cycle, because the reply's first two tokens are a header the
+  template leaves to the model (`<|message_model|><|content_thinking|>`, certain in 121 of 121 prompts).
+  Left, none built: a generation prompt (the first visible text one decode step sooner: 12 ms alone, about 50
+  beside two, 37 beside eight), `joinfast.py`'s hold ending at visible text instead of at `<think>` (about 25 ms
+  beside one to four), the prefill of a short suffix (30-33 ms for 12 tokens).
 Closed (measured, no gain or no headroom): a second candidate in the verify block for single requests (E138: at most +2% with a perfect gate), compiling or trimming the batched forward's graph build (E91: GPU-bound,
 host has slack), the draft's remaining GPU work (E89: count trim and a shorter block, noise), a real third draft in batched steps (E87: -2% at 32 requests),
 deferred ring writes (E87, noise), sliding-attention chunk and stager knobs (E82), a concurrency cap above

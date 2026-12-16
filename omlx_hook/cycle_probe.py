@@ -352,7 +352,14 @@ def activate_batched() -> None:
 def activate_join() -> None:
     """INKLING_PROBE=6: a request's way from arrival to its first visible text, in scheduler steps. One log line per
     request: how long it waited for the step in progress, then every step until its first text (ms, how many
-    requests were running, whether the step scheduled it, how many of its tokens the step returned)."""
+    requests were running, whether the step scheduled it, how many of its tokens the step returned). "Text" is the
+    scheduler's: any token whose text is not blank, a tag like <think> included, which the API does not show.
+    Two "join out" lines per request follow that text on its way out: the engine loop's hand-over to the request's
+    stream, the stream reading it, the chunk with visible text leaving oMLX's generator and its HTTP write, with
+    the next step's time beside them; and the first outputs' text with the time each was handed over. Every 25
+    replies a line counts the first three generated tokens of all replies so far. INKLING_PROBE_SWITCH_US sets the
+    interpreter's thread switch interval (a test of whether the event loop waits for the model thread).
+    research/kvcore/join_path.py matches these lines with a client's probes."""
     import logging
     import time
 
@@ -361,6 +368,7 @@ def activate_join() -> None:
     log = logging.getLogger("inkling_kernels")
     add0, step0 = SCH.Scheduler.add_request, SCH.Scheduler.step
     arrived, trail, state = {}, {}, {"busy_since": None}
+    heads, headed, head_count = {}, set(), {}
     parts = {}                                  # this step's time inside the admission pieces, ms
 
     def timed(name):
@@ -430,6 +438,10 @@ def activate_join() -> None:
                 late()
             except Exception as exc:
                 log.warning("inkling-kernels: join probe: the batch step's pieces are not timed: %r", exc)
+            try:
+                late_server()
+            except Exception as exc:
+                log.warning("inkling-kernels: join probe: the chunk's making is not timed: %r", exc)
         t0 = time.perf_counter()
         state["busy_since"] = t0
         parts.clear()
@@ -440,6 +452,24 @@ def activate_join() -> None:
             state["busy_since"] = None
         t1 = time.perf_counter()
         got = {o.request_id: o for o in getattr(out, "outputs", ())}
+        for o in getattr(out, "outputs", ()):       # every request's first three generated tokens, counted
+            ids = heads.get(o.request_id)
+            if ids is None:
+                if o.request_id in headed:
+                    continue
+                ids = heads[o.request_id] = []
+            ids.extend(int(t) for t in (o.new_token_ids or ()))
+            if len(ids) >= 3 or o.finished:
+                key = tuple(ids[:3])
+                head_count[key] = head_count.get(key, 0) + 1
+                del heads[o.request_id]
+                headed.add(o.request_id)
+                if len(headed) > 20000:
+                    headed.clear()
+                n = sum(head_count.values())
+                if n % 25 == 0:
+                    log.warning("inkling-kernels: join probe: first three tokens of %d replies: %s", n,
+                                ", ".join(f"{k} x{v}" for k, v in sorted(head_count.items(), key=lambda kv: -kv[1])[:12]))
         sched = set(getattr(out, "scheduled_request_ids", ()) or ())
         for rid in list(arrived):
             at, busy, run0, pre0 = arrived[rid]
@@ -465,13 +495,142 @@ def activate_join() -> None:
                             rid[:8], run0, pre0, "" if busy is None else f", {1000 * (at - busy):.0f} ms into a step", wait,
                             1000 * (t1 - at), " ".join(f"{d:.0f}/{r}/{'s' if sc else '-'}/{n}/{'T' if tx else '-'}" for d, r, sc, n, tx in steps)
                             + trail.get(rid + ":parts", ""))
+                if o is not None and (o.new_text or "").strip() and len(way) < 64:
+                    way[rid] = {"text": t1, "steps": 0, "step_ms": 0.0,
+                                "step_outs": [(x.new_text, len(x.new_token_ids or ())) for x in getattr(out, "outputs", ()) if x.request_id == rid]}
                 arrived.pop(rid, None)
                 trail.pop(rid, None)
                 trail.pop(rid + ":t0", None)
                 trail.pop(rid + ":parts", None)
             elif len(steps) == 1:
                 trail[rid + ":t0"] = t0
+        for rid, w in list(way.items()):        # the way out: steps that ran before the first text was handed on
+            if w["text"] < t0 and "put" not in w:
+                w["steps"] += 1
+                w["step_ms"] += 1000 * (t1 - t0)
+            elif w["text"] < t0 and "next0" not in w:
+                w["next0"], w["next1"] = t0, t1  # the step after the hand-over
+            if t1 - w["text"] > 0.5:
+                report(rid)
         return out
+
+    # The way out (same probe): from the end of the step that made a request's first text to the engine loop's
+    # hand-over (RequestOutputCollector.put, on the event loop's thread), the request's stream reading it, and the
+    # HTTP write of that chunk. One "join out" line per request.
+    way = {}
+    reading, wrote = [], set()
+
+    def report(rid):
+        w = way.pop(rid, None)
+        if w is None:
+            return
+        if rid in reading:
+            reading.remove(rid)
+        ms = lambda a, b: "-" if a not in w or b not in w else f"{1000 * (w[b] - w[a]):.1f}"
+        log.warning("inkling-kernels: join out: %s handed to its stream %s ms after the step that made its first text ended "
+                    "(%d steps, %.0f ms, ran in between); read %s ms later; write began %s ms later and took %s ms; "
+                    "outputs handed over before the write %d, the second %s ms before it; chunk made %s ms after the read; "
+                    "the next step began %s ms after the hand-over and took %s ms",
+                    rid[:8], ms("text", "put"), w["steps"], w["step_ms"], ms("put", "get"), ms("get", "send0"), ms("send0", "send1"),
+                    w.get("puts", 0), ms("put2", "send0"), ms("get", "made"), ms("put", "next0"), ms("next0", "next1"))
+        log.warning("inkling-kernels: join out: %s outputs of the first-text step (text, tokens) %r; handed over (ms after the first, text, tokens) %r",
+                    rid[:8], w.get("step_outs"), w.get("texts"))
+
+    def late_server():
+        """At the first step: oMLX's server module is imported by then."""
+        import os
+        import re
+        import sys
+
+        us = os.environ.get("INKLING_PROBE_SWITCH_US")     # the interpreter's thread switch interval, for a test
+        if us:
+            sys.setswitchinterval(float(us) * 1e-6)
+            log.warning("inkling-kernels: join probe: thread switch interval %s us", us)
+        srv = sys.modules.get("omlx.server")
+        anext0 = getattr(srv, "_safe_anext", None)
+        if anext0 is not None:                              # the chunk as oMLX's stream generator hands it on
+            text_s = re.compile(r'"(?:reasoning_)?content":\s*"[^"]')
+
+            async def safe_anext(ait):
+                r = await anext0(ait)
+                if reading and isinstance(r, str) and text_s.search(r):
+                    for rid in reading:
+                        w = way.get(rid)
+                        if w is not None and "made" not in w:
+                            w["made"] = time.perf_counter()
+                            break
+                return r
+
+            srv._safe_anext = safe_anext
+
+    def way_out():
+        from omlx.output_collector import RequestOutputCollector as ROC
+
+        put0, nowait0, get0 = ROC.put, ROC.get_nowait, ROC.get
+
+        def put(self, output):
+            w = way.get(getattr(output, "request_id", None))
+            if w is not None:
+                w.setdefault("put2" if "put" in w else "put", time.perf_counter())
+                w["puts"] = w.get("puts", 0) + 1
+                if len(w.setdefault("texts", [])) < 6:
+                    w["texts"].append((round(1000 * (time.perf_counter() - w["put"]), 1), getattr(output, "new_text", None),
+                                       len(getattr(output, "new_token_ids", None) or ())))
+            return put0(self, output)
+
+        def seen(output):
+            w = way.get(getattr(output, "request_id", None)) if output is not None else None
+            if w is not None and "put" in w and "get" not in w:
+                w["get"] = time.perf_counter()
+                reading.append(output.request_id)
+            return output
+
+        def get_nowait(self):
+            return seen(nowait0(self))
+
+        async def get(self):
+            return seen(await get0(self))
+
+        ROC.put, ROC.get_nowait, ROC.get = put, get_nowait, get
+        import importlib
+        import re
+
+        # the chunk is written by the response's task, not the one that read the output (oMLX's keep-alive wrapper
+        # reads each chunk in a task of its own): a connection's first chunk with text is taken for the request
+        # whose first text was read longest ago and not written yet (requests arrive one at a time in the probes)
+        text = re.compile(rb'"(?:reasoning_)?content":\s*"[^"]')
+        for mod in ("h11_impl", "httptools_impl", "zttp_impl", "zttp_h2_impl"):
+            try:
+                cyc = importlib.import_module("uvicorn.protocols.http." + mod).RequestResponseCycle
+            except Exception:  # noqa: BLE001
+                continue
+
+            def wrap(send0):
+                async def send(self, message):
+                    if (not reading or message.get("type") != "http.response.body" or id(self) in wrote
+                            or not text.search(message.get("body") or b"")):
+                        return await send0(self, message)
+                    if len(wrote) > 4096:
+                        wrote.clear()
+                    wrote.add(id(self))
+                    rid = reading.pop(0)
+                    w = way.get(rid)
+                    if w is None:
+                        return await send0(self, message)
+                    w["send0"] = time.perf_counter()
+                    try:
+                        return await send0(self, message)
+                    finally:
+                        w["send1"] = time.perf_counter()
+                        report(rid)
+                return send
+
+            cyc.send = wrap(cyc.send)
+
+    try:
+        way_out()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("inkling-kernels: join probe: the way out is not timed: %r", exc)
 
     SCH.Scheduler.add_request = add_request
     SCH.Scheduler.step = step

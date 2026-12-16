@@ -85,6 +85,19 @@ if os.environ.get("INKLING_JOIN_DIRECT", "") not in ("", "0"):   # a request joi
 
         print(f"[inkling-kernels] joindirect disabled: {exc!r}", file=sys.stderr)
 
+if os.environ.get("INKLING_START_DIRECT", "") not in ("", "0"):   # a request's first block is drafted from its prompt, without the one-token forward (startdirect.py); it registers with conc
+    try:
+        import sys
+
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import startdirect
+
+        startdirect.activate()
+    except Exception as exc:
+        import sys
+
+        print(f"[inkling-kernels] startdirect disabled: {exc!r}", file=sys.stderr)
+
 if os.environ.get("INKLING_WIN_APART", "") not in ("", "0"):   # parked (0.02 s at four or more running requests): a batch's sliding-window states stay per request until a batched forward reads them (experiments/winapart.py)
     try:
         import sys

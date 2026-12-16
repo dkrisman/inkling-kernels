@@ -1,0 +1,153 @@
+# A joining request's time to its first visible text, piece by piece, with the switches production runs
+# (NOTES E166). 16 Dec 2026 17:38 - 18:36. oMLX 0.8.6rc1 (MLX 0.32.5), mlx-community--Inkling-2-Mini-oQ4e-mtp alone
+# on a side server (port 8011), M5 Ultra 512 GB, no ffmpeg, load 1.7-2.9 (the runs' own). One fresh server per run
+# (research/upstream-prs/prcmp.sh, "ours" = tools/live_env.sh), INKLING_PROBE=6 unless said otherwise.
+# research/kvcore/join_ttft.py: 16 probes of each kind per level, one at a time, at temperature 0, beside N
+# requests that sample at 1.0. Data: ~/src/inkling-research/admit-2026-12-16.
+
+== 1. Probes matched with the server's join lines (research/kvcore/join_path.py; run out3: repeat, cached) ==
+beside 0 repeat  n=16: client first token    68 ms = before add_request   6.0 + add_request to the scheduler's first text   49 + the scheduler's first text to the client's first visible delta  13.2
+      steps e.g. 34/0/s/1/- 18/1/-/1/T
+      admission step: extend_cache 0, prepare_prefix_cache_for_request 9, process_batch_responses 0, prompt_generate 23, prompt_split 0, reconcile 0, schedule_waiting 10
+      way out (n=16, written 15): handed over 0.1 ms after the step, read 0.0 later, chunk made 12.1 later, write began 12.4 after the read; next step began 0.1 after the hand-over, took 11.8; second output 0.5 before the write; outputs before the write 2
+      first-text step: process_batch_responses 0, row_start 12, schedule_waiting 0
+beside 0 cached  n=16: client first token   102 ms = before add_request   6.0 + add_request to the scheduler's first text   83 + the scheduler's first text to the client's first visible delta  12.8
+      steps e.g. 66/0/s/1/- 11/1/-/1/T
+      admission step: clear_cache 3, do_external_prefill 50, extend_cache 0, prepare_prefix_cache_for_request 9, process_batch_responses 0, prompt_generate 10, prompt_split 0, reconcile 0, schedule_waiting 60
+      way out (n=16, written 15): handed over 0.1 ms after the step, read 0.0 later, chunk made 11.7 later, write began 12.1 after the read; next step began 0.1 after the hand-over, took 11.5; second output 0.5 before the write; outputs before the write 2
+      first-text step: process_batch_responses 0, row_start 11, schedule_waiting 0
+beside 2 repeat  n=16: client first token   139 ms = before add_request  11.0 + add_request to the scheduler's first text   73 + the scheduler's first text to the client's first visible delta  53.3
+      steps e.g. 53/2/s/0/- 42/3/-/1/T
+      admission step: batch_cycle 18, extend_cache 0, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 8, prompt_split 0, row_start 0, schedule_waiting 3
+      way out (n=16, written 15): handed over 0.2 ms after the step, read 0.1 later, chunk made 52.0 later, write began 53.4 after the read; next step began 0.1 after the hand-over, took 51.8; second output 53.5 before the write; outputs before the write 8
+      first-text step: batch_cycle 18, prepare_next 24, process_batch_responses 0, row_start 23, schedule_waiting 0
+beside 2 cached  n=16: client first token   170 ms = before add_request  14.5 + add_request to the scheduler's first text  101 + the scheduler's first text to the client's first visible delta  53.8
+      steps e.g. 59/2/s/0/- 45/3/-/1/T
+      admission step: batch_cycle 18, do_external_prefill 30, extend_cache 0, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 6, prompt_split 0, schedule_waiting 33
+      way out (n=16, written 15): handed over 0.2 ms after the step, read 0.1 later, chunk made 51.4 later, write began 53.2 after the read; next step began 0.1 after the hand-over, took 51.2; second output 53.3 before the write; outputs before the write 8
+      first-text step: batch_cycle 18, prepare_next 25, process_batch_responses 0, row_start 24, schedule_waiting 0
+beside 8 repeat  n=16: client first token   140 ms = before add_request  11.5 + add_request to the scheduler's first text   85 + the scheduler's first text to the client's first visible delta  38.5
+      steps e.g. 85/8/s/0/- 0/9/-/1/T
+      admission step: batch_cycle 32, extend_cache 2, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 12, prompt_split 0, row_start 28, schedule_waiting 3
+      way out (n=16, written 16): handed over 0.2 ms after the step, read 0.1 later, chunk made 37.0 later, write began 37.6 after the read; next step began 0.2 after the hand-over, took 36.7; second output 37.8 before the write; outputs before the write 5
+      first-text step: prepare_next 0, process_batch_responses 0, schedule_waiting 0
+beside 8 cached  n=16: client first token   173 ms = before add_request  22.0 + add_request to the scheduler's first text  114 + the scheduler's first text to the client's first visible delta  38.6
+      steps e.g. 102/8/s/0/- 0/9/-/1/T
+      admission step: batch_cycle 33, do_external_prefill 31, extend_cache 2, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 7, prompt_split 0, row_start 29, schedule_waiting 34
+      way out (n=16, written 16): handed over 0.2 ms after the step, read 0.1 later, chunk made 36.6 later, write began 37.3 after the read; next step began 0.2 after the hand-over, took 36.4; second output 37.4 before the write; outputs before the write 5
+      first-text step: prepare_next 0, process_batch_responses 0, schedule_waiting 0
+
+== 2. The same with a probe that shares nothing (run look1: repeat, cached, fresh; before the way out was timed) ==
+beside 0 repeat  n=16: client first token    69 ms = before add_request   6.0 + add_request to the scheduler's first text   49 + the scheduler's first text to the client's first visible delta  13.4
+      steps e.g. 38/0/s/1/- 13/1/-/1/T
+      admission step: extend_cache 0, prepare_prefix_cache_for_request 9, process_batch_responses 0, prompt_generate 24, prompt_split 0, reconcile 0, schedule_waiting 10
+      first-text step: process_batch_responses 0, row_start 13, schedule_waiting 0
+beside 0 cached  n=16: client first token   103 ms = before add_request   6.0 + add_request to the scheduler's first text   84 + the scheduler's first text to the client's first visible delta  13.0
+      steps e.g. 68/0/s/1/- 11/1/-/1/T
+      admission step: clear_cache 3, do_external_prefill 50, extend_cache 0, prepare_prefix_cache_for_request 9, process_batch_responses 0, prompt_generate 10, prompt_split 0, reconcile 0, schedule_waiting 60
+      first-text step: process_batch_responses 0, row_start 11, schedule_waiting 0
+beside 0 fresh   n=16: client first token    97 ms = before add_request   6.0 + add_request to the scheduler's first text   78 + the scheduler's first text to the client's first visible delta  12.5
+      steps e.g. 67/0/s/1/- 11/1/-/1/T
+      admission step: clear_cache 2, do_external_prefill 56, extend_cache 0, prepare_prefix_cache_for_request 0, process_batch_responses 0, prompt_generate 9, prompt_split 0, reconcile 0, schedule_waiting 56
+      first-text step: process_batch_responses 0, row_start 11, schedule_waiting 0
+beside 2 repeat  n=16: client first token   141 ms = before add_request  16.5 + add_request to the scheduler's first text   74 + the scheduler's first text to the client's first visible delta  54.0
+      steps e.g. 32/2/s/0/- 41/3/-/1/T
+      admission step: batch_cycle 18, extend_cache 0, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 11, prompt_split 0, row_start 0, schedule_waiting 3
+      first-text step: batch_cycle 17, prepare_next 23, process_batch_responses 0, row_start 23, schedule_waiting 0
+beside 2 cached  n=16: client first token   174 ms = before add_request  15.0 + add_request to the scheduler's first text  102 + the scheduler's first text to the client's first visible delta  53.8
+      steps e.g. 58/2/s/0/- 40/3/-/1/T
+      admission step: batch_cycle 18, do_external_prefill 32, extend_cache 0, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 6, prompt_split 0, schedule_waiting 34
+      first-text step: batch_cycle 18, prepare_next 25, process_batch_responses 0, row_start 25, schedule_waiting 0
+beside 2 fresh   n=16: client first token   181 ms = before add_request  17.0 + add_request to the scheduler's first text  112 + the scheduler's first text to the client's first visible delta  53.6
+      steps e.g. 67/2/s/0/- 45/3/-/1/T
+      admission step: batch_cycle 18, do_external_prefill 42, extend_cache 0, prepare_next 0, prepare_prefix_cache_for_request 0, process_batch_responses 0, prompt_generate 6, prompt_split 0, schedule_waiting 42
+      first-text step: batch_cycle 18, prepare_next 28, process_batch_responses 0, row_start 27, schedule_waiting 0
+beside 8 repeat  n=16: client first token   155 ms = before add_request  27.0 + add_request to the scheduler's first text   86 + the scheduler's first text to the client's first visible delta  38.7
+      steps e.g. 82/8/s/0/- 0/9/-/1/T
+      admission step: batch_cycle 32, clear_cache 0, extend_cache 2, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 12, prompt_split 0, row_start 28, schedule_waiting 3
+      first-text step: batch_cycle 0, prepare_next 0, process_batch_responses 0, schedule_waiting 0
+beside 8 cached  n=16: client first token   177 ms = before add_request  25.5 + add_request to the scheduler's first text  112 + the scheduler's first text to the client's first visible delta  38.4
+      steps e.g. 114/8/s/0/- 0/9/-/1/T
+      admission step: batch_cycle 33, do_external_prefill 32, extend_cache 2, prepare_next 0, prepare_prefix_cache_for_request 2, process_batch_responses 0, prompt_generate 7, prompt_split 0, row_start 29, schedule_waiting 35
+      first-text step: prepare_next 0, process_batch_responses 0, schedule_waiting 0
+beside 8 fresh   n=16: client first token   181 ms = before add_request  21.5 + add_request to the scheduler's first text  120 + the scheduler's first text to the client's first visible delta  38.6
+      steps e.g. 121/8/s/0/- 0/9/-/1/T
+      admission step: batch_cycle 33, do_external_prefill 42, extend_cache 2, prepare_next 0, prepare_prefix_cache_for_request 0, process_batch_responses 0, prompt_generate 7, prompt_split 0, row_start 28, schedule_waiting 42
+      first-text step: prepare_next 0, process_batch_responses 0, schedule_waiting 0
+
+== 3. The interpreter's thread switch interval at 200 us instead of 5 ms (run out4, INKLING_PROBE_SWITCH_US=200) ==
+beside 0 repeat  n=16: client first token    66 ms = before add_request   6.5 + add_request to the scheduler's first text   46 + the scheduler's first text to the client's first visible delta  13.0
+      way out (n=16, written 13): handed over 0.1 ms after the step, read 0.0 later, chunk made 11.8 later, write began 12.2 after the read; next step began 0.1 after the hand-over, took 11.6; second output 0.5 before the write; outputs before the write 2
+beside 0 cached  n=16: client first token    99 ms = before add_request   6.0 + add_request to the scheduler's first text   80 + the scheduler's first text to the client's first visible delta  12.6
+      way out (n=16, written 12): handed over 0.1 ms after the step, read 0.0 later, chunk made 11.7 later, write began 12.1 after the read; next step began 0.1 after the hand-over, took 11.5; second output 0.5 before the write; outputs before the write 2
+beside 2 repeat  n=16: client first token   138 ms = before add_request  15.0 + add_request to the scheduler's first text   72 + the scheduler's first text to the client's first visible delta  53.9
+      way out (n=16, written 14): handed over 0.2 ms after the step, read 0.1 later, chunk made 52.2 later, write began 53.3 after the read; next step began 0.1 after the hand-over, took 52.0; second output 53.4 before the write; outputs before the write 8
+beside 2 cached  n=16: client first token   171 ms = before add_request  14.0 + add_request to the scheduler's first text  102 + the scheduler's first text to the client's first visible delta  53.5
+      way out (n=16, written 14): handed over 0.2 ms after the step, read 0.1 later, chunk made 52.0 later, write began 52.6 after the read; next step began 0.1 after the hand-over, took 51.8; second output 52.8 before the write; outputs before the write 8
+beside 8 repeat  n=16: client first token   152 ms = before add_request  29.0 + add_request to the scheduler's first text   86 + the scheduler's first text to the client's first visible delta  38.3
+      way out (n=16, written 16): handed over 0.2 ms after the step, read 0.1 later, chunk made 36.7 later, write began 37.4 after the read; next step began 0.2 after the hand-over, took 36.5; second output 37.5 before the write; outputs before the write 5
+beside 8 cached  n=16: client first token   190 ms = before add_request  27.0 + add_request to the scheduler's first text  122 + the scheduler's first text to the client's first visible delta  39.6
+      way out (n=16, written 15): handed over 0.2 ms after the step, read 0.1 later, chunk made 37.7 later, write began 38.3 after the read; next step began 0.2 after the hand-over, took 37.3; second output 38.5 before the write; outputs before the write 5
+
+== 4. The first outputs of joining requests, text and hand-over time (run texts1; beside 2, then beside 8) ==
+e1f9cd65 outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (68.0, 'The', 1), (68.0, ' user', 1), (68.0, ' asks', 1), (68.0, ':', 1)]
+9ae22612 outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (52.3, 'The', 1), (52.3, ' user', 1), (52.3, ' asks', 1), (52.3, ' for', 1)]
+77739e6e outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (49.9, 'The', 1), (49.9, ' user', 1), (49.9, ' asks', 1), (49.9, ' for', 1)]
+ece84f1d outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (50.2, 'The', 1), (50.2, ' user', 1), (50.2, ' asks', 1), (50.2, ' for', 1)]
+ab44b0bd outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (51.1, 'The', 1), (51.1, ' user', 1), (51.1, ' asks', 1), (51.1, ' for', 1)]
+ffa0885c outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (50.6, 'The', 1), (50.6, ' user', 1), (50.6, ' asks', 1), (50.6, ' for', 1)]
+4b16d0bb outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (34.8, 'The', 1), (34.8, ' user', 1), (34.8, ' asks', 1)]
+0ede873c outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (36.1, 'The', 1), (36.1, ' user', 1), (36.1, ' asks', 1)]
+5133df69 outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (35.1, 'The', 1), (35.1, ' user', 1), (35.1, ' asks', 1)]
+1509856f outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (36.7, 'The', 1), (36.7, ' user', 1), (36.7, ' asks', 1)]
+076f44c3 outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (39.7, 'The', 1), (39.7, ' user', 1), (39.7, ' asks', 1)]
+938bf5d2 outputs of the first-text step (text, tokens) [('', 1), ('<think>', 1)]; handed over (ms after the first, text, tokens) [(0.0, '', 1), (0.0, '<think>', 1), (54.3, 'The', 1), (54.3, ' user', 1), (54.3, ' asks', 1)]
+
+== 5. One request alone, every SSE line with its arrival time (run raw2; scratch script, max_tokens 12) ==
+      2.9 ms  data: {"id":"chatcmpl-59103dcd","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+      3.0 ms  data: {"id":"chatcmpl-59103dcd","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"role":"assistant"}}]}
+    144.3 ms  data: {"id":"chatcmpl-59103dcd","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"reasoning_content":"The"}}]}
+    195.2 ms  data: {"id":"chatcmpl-59103dcd","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"reasoning_content":" user asks to name three colors. This i
+    195.2 ms  data: {"id":"chatcmpl-59103dcd","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{},"finish_reason":"length"}]}
+    195.4 ms  data: [DONE]
+      9.9 ms  data: {"id":"chatcmpl-fca5b7ba","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+      9.9 ms  data: {"id":"chatcmpl-fca5b7ba","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"role":"assistant"}}]}
+     51.6 ms  data: {"id":"chatcmpl-fca5b7ba","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"reasoning_content":"The"}}]}
+     98.9 ms  data: {"id":"chatcmpl-fca5b7ba","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{"reasoning_content":" user asks: \"Count from 1 to"}}]}
+     98.9 ms  data: {"id":"chatcmpl-fca5b7ba","object":"chat.completion.chunk","created":1797462781,"model":"mlx-community--Inkling-2-Mini-oQ4e-mtp","choices":[{"index":0,"delta":{},"finish_reason":"length"}]}
+     99.0 ms  data: [DONE]
+
+== 6. The first tokens' log probabilities over 121 prompts (research/kvcore/first_tokens.py) and every reply's first three tokens under a mixed load (run heads1) ==
+121 prompts; first two tokens: {('<|message_model|>', '<|content_thinking|>'): 121}
+lowest log probability of the first token:
+    0.00000  after a tool result: [('<|message_model|>', 0.0, [('<|message_model|>', 0.0), ('<|content_model_end_sampling|>', -22.322), ('懤', -26.705)]), ('<|content_thinking|>', 0.0, [('<|content_thinking|>', 0.0), ('<|content_text|>', -25.441), ('㣔', -36.809)]), ('The', -2e-05, [('The', -0.0), ('<|content_thinking|>', -11.181), ('We', -13.442)])]
+    0.00000  u0 effort=None sys=False: [('<|message_model|>', 0.0, [('<|message_model|>', 0.0), ('鋽', -21.326), ('��', -21.721)]), ('<|content_thinking|>', 0.0, [('<|content_thinking|>', 0.0), ('<|content_text|>', -18.477), ('<|content_invoke_tool_json|>', -23.467)]), ('The', -0.00369, [('The', -0.004), ('We', -6.093), ('Simple', -7.1)])]
+    0.00000  u0 effort=None sys=True: [('<|message_model|>', 0.0, [('<|message_model|>', 0.0), ('user', -23.266), ('鋽', -23.683)]), ('<|content_thinking|>', 0.0, [('<|content_thinking|>', 0.0), ('<|content_text|>', -21.294), ('<|content_invoke_tool_json|>', -23.097)]), ('The', -0.00216, [('The', -0.002), ('We', -6.518), ('Three', -7.844)])]
+    0.00000  u0 effort=high sys=False: [('<|message_model|>', 0.0, [('<|message_model|>', 0.0), ('鋽', -21.326), ('��', -21.721)]), ('<|content_thinking|>', 0.0, [('<|content_thinking|>', 0.0), ('<|content_text|>', -18.477), ('<|content_invoke_tool_json|>', -23.467)]), ('The', -0.00369, [('The', -0.004), ('We', -6.093), ('Simple', -7.1)])]
+    0.00000  u0 effort=high sys=True: [('<|message_model|>', 0.0, [('<|message_model|>', 0.0), ('user', -23.266), ('鋽', -23.683)]), ('<|content_thinking|>', 0.0, [('<|content_thinking|>', 0.0), ('<|content_text|>', -21.294), ('<|content_invoke_tool_json|>', -23.097)]), ('The', -0.00216, [('The', -0.002), ('We', -6.518), ('Three', -7.844)])]
+    0.00000  u0 effort=low sys=False: [('<|message_model|>', 0.0, [('<|message_model|>', 0.0), ('<|content_thinking|>', -24.719), ('놢', -24.856)]), ('<|content_thinking|>', 0.0, [('<|content_thinking|>', 0.0), ('<|content_text|>', -20.876), ('<|content_invoke_tool_json|>', -24.568)]), ('The', -0.00061, [('The', -0.001), ('Three', -8.064), ('Simple', -8.792)])]
+highest: 0.0
+first three tokens of 400 replies: (200001, 200008, 371) x400
+token ids: 200001 <|message_model|>, 200008 <|content_thinking|>, 200004 <|content_text|>, 200006 <|content_model_end_sampling|>, 200010 <|end_message|>
+
+== 7. The step that admits a request beside eight, synced parts (INKLING_PROBE=7 with INKLING_PROBE_SYNC=1, run look1, all three kinds of probe) ==
+join step          n=  58 step  116.3 ms (p90 139); forwards/step 2.0, fwd ms 56.9; gap 0.9
+     parts (median ms when present, n): cycle 37.2 (57), extend 36.9 (58), group 33.6 (57), row_start 28.5 (57), extend_cache 6.6 (58), settle 1.9 (57), drafter.draft 1.7 (57), predraft 1.6 (57), merge_rows 0.6 (57)
+1st after join     n=  58 step    0.2 ms (p90 0); forwards/step 0.0, fwd ms 0.0; gap 0.1
+     parts (median ms when present, n): row_start 21.7 (1), drafter.draft 11.4 (1), cycle 1.3 (1), settle 1.2 (1)
+2nd after change   n= 104 step   39.8 ms (p90 47); forwards/step 1.0, fwd ms 32.8; gap 0.3
+     parts (median ms when present, n): cycle 39.1 (104), group 35.7 (104), predraft 1.9 (104), settle 1.2 (104)
+3rd after change   n= 103 step   38.5 ms (p90 41); forwards/step 1, fwd ms 32.1; gap 0.3
+     parts (median ms when present, n): cycle 38.1 (103), group 35.1 (103), predraft 1.7 (103), settle 1.3 (103)
+
+== 8. Server logs ==
+look1 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+look1 side-p7.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+look1 side-p7u.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+out1 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+out2 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+out3 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+out4 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+texts1 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)
+raw2 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 0 (0 of them oMLX's shutdown line)
+heads1 side-p6.log: failed steps 0, tracebacks 0, ERROR lines 1 (1 of them oMLX's shutdown line)

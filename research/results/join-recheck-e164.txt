@@ -1,0 +1,347 @@
+# Three follow-ups of NOTES E163 (kept window buffers, INKLING_JOIN_SETTLE=all; greedy and sampled requests in one block,
+# INKLING_NATIVE_MIXED=1): uniform requests at once with the switches apart, the kept buffers' limit, and the row path for mixed
+# blocks on oMLX main (NOTES E164).
+# 15 Dec 2026 23:12 - 16 Dec 00:31. oMLX 0.8.6rc1 (MLX 0.32.5), mlx-community--Inkling-2-Mini-oQ4e-mtp alone on a side server (port
+# 8011), M5 Ultra 512 GB, no ffmpeg, load 1.3-2.8 (the runs' own). research/upstream-prs/prcmp.sh, one fresh server per arm; "ours" =
+# the author's switches (tools/live_env.sh), "stock" = nothing of this repository loaded. Data: ~/src/inkling-research/recheck-2026-12-15.
+
+== 1. 8 and 16 uniform requests at once, four rounds per server, both orders (tools/concurrency_bench.py; old = INKLING_JOIN_SETTLE=1
+==    and INKLING_NATIVE_MIXED=0, keep = INKLING_JOIN_SETTLE=all, mixed = INKLING_NATIVE_MIXED=1, both = both) ==
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 23:12:18; load 1.31 1.24 1.19; ffmpeg 0
+##### old (tree -, ours, INKLING_JOIN_SETTLE=1;INKLING_NATIVE_MIXED=0;INKLING_JOIN_SETTLE_LOG=100) 23:12:23; load 1.29 1.24 1.19; ffmpeg 0
+  concurrent n=8 round 0: wall 19.2 s, aggregate 426.9 tok/s, per stream 57.8 tok/s
+  concurrent n=16 round 0: wall 25.0 s, aggregate 654.6 tok/s, per stream 45.8 tok/s
+  concurrent n=8 round 1: wall 18.4 s, aggregate 444.8 tok/s, per stream 58.9 tok/s
+  concurrent n=16 round 1: wall 25.5 s, aggregate 643.8 tok/s, per stream 45.0 tok/s
+  concurrent n=8 round 2: wall 19.2 s, aggregate 425.6 tok/s, per stream 58.2 tok/s
+  concurrent n=16 round 2: wall 25.3 s, aggregate 646.4 tok/s, per stream 45.1 tok/s
+  concurrent n=8 round 3: wall 19.4 s, aggregate 422.8 tok/s, per stream 58.0 tok/s
+  concurrent n=16 round 3: wall 25.2 s, aggregate 649.7 tok/s, per stream 45.3 tok/s
+##### keep (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=0;INKLING_JOIN_SETTLE_LOG=100) 23:15:36; load 1.58 1.46 1.29; ffmpeg 0
+  concurrent n=8 round 0: wall 19.3 s, aggregate 425.5 tok/s, per stream 58.5 tok/s
+  concurrent n=16 round 0: wall 25.4 s, aggregate 645.9 tok/s, per stream 45.4 tok/s
+  concurrent n=8 round 1: wall 18.7 s, aggregate 437.7 tok/s, per stream 58.3 tok/s
+  concurrent n=16 round 1: wall 25.5 s, aggregate 642.6 tok/s, per stream 45.0 tok/s
+  concurrent n=8 round 2: wall 19.1 s, aggregate 428.5 tok/s, per stream 59.1 tok/s
+  concurrent n=16 round 2: wall 25.4 s, aggregate 645.4 tok/s, per stream 44.9 tok/s
+  concurrent n=8 round 3: wall 19.0 s, aggregate 430.6 tok/s, per stream 57.9 tok/s
+  concurrent n=16 round 3: wall 25.1 s, aggregate 653.7 tok/s, per stream 45.5 tok/s
+##### mixed (tree -, ours, INKLING_JOIN_SETTLE=1;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100) 23:18:50; load 2.01 1.82 1.48; ffmpeg 0
+  concurrent n=8 round 0: wall 19.2 s, aggregate 427.4 tok/s, per stream 57.3 tok/s
+  concurrent n=16 round 0: wall 25.0 s, aggregate 655.8 tok/s, per stream 45.3 tok/s
+  concurrent n=8 round 1: wall 19.1 s, aggregate 428.1 tok/s, per stream 57.4 tok/s
+  concurrent n=16 round 1: wall 25.2 s, aggregate 650.6 tok/s, per stream 44.8 tok/s
+  concurrent n=8 round 2: wall 18.9 s, aggregate 432.3 tok/s, per stream 58.4 tok/s
+  concurrent n=16 round 2: wall 25.1 s, aggregate 652.5 tok/s, per stream 44.8 tok/s
+  concurrent n=8 round 3: wall 19.7 s, aggregate 415.9 tok/s, per stream 57.8 tok/s
+  concurrent n=16 round 3: wall 25.4 s, aggregate 645.9 tok/s, per stream 45.3 tok/s
+##### both (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100) 23:22:03; load 2.22 2.02 1.63; ffmpeg 0
+  concurrent n=8 round 0: wall 18.9 s, aggregate 433.4 tok/s, per stream 58.3 tok/s
+  concurrent n=16 round 0: wall 25.9 s, aggregate 633.8 tok/s, per stream 44.9 tok/s
+  concurrent n=8 round 1: wall 19.4 s, aggregate 421.6 tok/s, per stream 57.1 tok/s
+  concurrent n=16 round 1: wall 25.3 s, aggregate 647.1 tok/s, per stream 45.1 tok/s
+  concurrent n=8 round 2: wall 19.1 s, aggregate 428.1 tok/s, per stream 57.9 tok/s
+  concurrent n=16 round 2: wall 24.8 s, aggregate 660.8 tok/s, per stream 45.1 tok/s
+  concurrent n=8 round 3: wall 19.1 s, aggregate 428.8 tok/s, per stream 58.3 tok/s
+  concurrent n=16 round 3: wall 25.4 s, aggregate 643.9 tok/s, per stream 45.1 tok/s
+##### bothb (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100) 23:25:18; load 2.12 2.06 1.72; ffmpeg 0
+  concurrent n=8 round 0: wall 19.2 s, aggregate 427.1 tok/s, per stream 57.4 tok/s
+  concurrent n=16 round 0: wall 25.1 s, aggregate 653.3 tok/s, per stream 45.2 tok/s
+  concurrent n=8 round 1: wall 18.8 s, aggregate 435.2 tok/s, per stream 59.1 tok/s
+  concurrent n=16 round 1: wall 24.9 s, aggregate 652.4 tok/s, per stream 44.7 tok/s
+  concurrent n=8 round 2: wall 19.4 s, aggregate 423.0 tok/s, per stream 58.4 tok/s
+  concurrent n=16 round 2: wall 25.3 s, aggregate 647.9 tok/s, per stream 44.5 tok/s
+  concurrent n=8 round 3: wall 19.3 s, aggregate 425.0 tok/s, per stream 57.6 tok/s
+  concurrent n=16 round 3: wall 25.2 s, aggregate 648.9 tok/s, per stream 45.4 tok/s
+##### mixedb (tree -, ours, INKLING_JOIN_SETTLE=1;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100) 23:28:32; load 2.06 2.11 1.81; ffmpeg 0
+  concurrent n=8 round 0: wall 19.1 s, aggregate 428.3 tok/s, per stream 57.8 tok/s
+  concurrent n=16 round 0: wall 24.8 s, aggregate 660.3 tok/s, per stream 45.6 tok/s
+  concurrent n=8 round 1: wall 18.6 s, aggregate 439.6 tok/s, per stream 58.3 tok/s
+  concurrent n=16 round 1: wall 25.2 s, aggregate 650.4 tok/s, per stream 44.9 tok/s
+  concurrent n=8 round 2: wall 18.8 s, aggregate 435.8 tok/s, per stream 58.9 tok/s
+  concurrent n=16 round 2: wall 25.1 s, aggregate 653.7 tok/s, per stream 44.7 tok/s
+  concurrent n=8 round 3: wall 18.9 s, aggregate 432.5 tok/s, per stream 58.8 tok/s
+  concurrent n=16 round 3: wall 25.6 s, aggregate 640.1 tok/s, per stream 45.3 tok/s
+##### keepb (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=0;INKLING_JOIN_SETTLE_LOG=100) 23:31:45; load 1.48 1.90 1.79; ffmpeg 0
+  concurrent n=8 round 0: wall 19.7 s, aggregate 416.0 tok/s, per stream 57.5 tok/s
+  concurrent n=16 round 0: wall 25.2 s, aggregate 649.0 tok/s, per stream 44.8 tok/s
+  concurrent n=8 round 1: wall 19.3 s, aggregate 423.4 tok/s, per stream 57.7 tok/s
+  concurrent n=16 round 1: wall 25.6 s, aggregate 640.9 tok/s, per stream 44.4 tok/s
+  concurrent n=8 round 2: wall 19.3 s, aggregate 424.1 tok/s, per stream 58.8 tok/s
+  concurrent n=16 round 2: wall 25.1 s, aggregate 651.9 tok/s, per stream 44.6 tok/s
+  concurrent n=8 round 3: wall 18.7 s, aggregate 437.5 tok/s, per stream 57.8 tok/s
+  concurrent n=16 round 3: wall 25.1 s, aggregate 653.5 tok/s, per stream 45.1 tok/s
+##### oldb (tree -, ours, INKLING_JOIN_SETTLE=1;INKLING_NATIVE_MIXED=0;INKLING_JOIN_SETTLE_LOG=100) 23:35:00; load 1.37 1.73 1.74; ffmpeg 0
+  concurrent n=8 round 0: wall 19.6 s, aggregate 418.1 tok/s, per stream 57.4 tok/s
+  concurrent n=16 round 0: wall 25.5 s, aggregate 642.0 tok/s, per stream 44.9 tok/s
+  concurrent n=8 round 1: wall 19.1 s, aggregate 430.0 tok/s, per stream 57.9 tok/s
+  concurrent n=16 round 1: wall 25.1 s, aggregate 651.6 tok/s, per stream 44.7 tok/s
+  concurrent n=8 round 2: wall 19.4 s, aggregate 421.3 tok/s, per stream 57.3 tok/s
+  concurrent n=16 round 2: wall 25.2 s, aggregate 649.5 tok/s, per stream 45.0 tok/s
+  concurrent n=8 round 3: wall 19.5 s, aggregate 421.1 tok/s, per stream 57.3 tok/s
+  concurrent n=16 round 3: wall 25.3 s, aggregate 646.4 tok/s, per stream 45.1 tok/s
+##### end 23:38:11; load 2.83 2.24 1.95
+  medians of the eight rounds of each setting (tok/s):
+    8 requests: old 424.2 (418-445), keep 427.0 (416-438), mixed 430.3 (416-440), both 427.6 (422-435)
+    16 requests: old 648.0 (642-655), keep 647.5 (641-654), mixed 651.5 (640-660), both 648.4 (634-661)
+  In this load (all requests start together and end one by one with grown contexts) no retired shape comes back: the keep arms
+  wrote 0 window states into a kept buffer and held 8,192 MB at most.
+
+== 2. The kept buffers' limit (both switches on; k0 = INKLING_JOIN_SETTLE=1, k2 / k4 / k8 = INKLING_JOIN_SETTLE=all with
+==    INKLING_JOIN_SETTLE_KEEP_MB=2048 / 4096 / 8192; bursts of five beside 4 and 8, short probes at temperature 0 beside 8 and
+==    12, probes sampled like the others beside 8: the second "8 requests decoding" block of each arm) ==
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 15 Dec 23:38:12; load 2.83 2.24 1.95; ffmpeg 0
+##### k0 (tree -, ours, INKLING_JOIN_SETTLE=1;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100) 23:38:17; load 2.55 2.20 1.94; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.47 s, median 0.93 s, last 1.17 s (slowest 1.31); the whole burst done after 2.43 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.50 s, median 1.03 s, last 1.29 s (slowest 1.43); the whole burst done after 2.68 s; 2446 tokens to prefill
+  8 requests decoding: each 14 deltas/s, pause between deltas median 67 ms, p99 162 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.14, slowest 0.20; longest pause of a running request meanwhile: median 127 ms, most 137 ms
+    cached (12 tokens to prefill): first token median 0.22 s, fastest 0.18, slowest 0.23; longest pause of a running request meanwhile: median 161 ms, most 181 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 78 ms, p99 200 ms; background replies that ended and were started again: 1 (1 of them while a probe was admitted: last token to the successor's first 407-407 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.23 s, fastest 0.15, slowest 0.32; longest pause of a running request meanwhile: median 159 ms, most 265 ms
+    cached (12 tokens to prefill): first token median 0.27 s, fastest 0.17, slowest 0.34; longest pause of a running request meanwhile: median 186 ms, most 232 ms
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 159 ms; background replies that ended and were started again: 1
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.13, slowest 0.26; longest pause of a running request meanwhile: median 135 ms, most 162 ms
+    cached (12 tokens to prefill): first token median 0.21 s, fastest 0.17, slowest 0.24; longest pause of a running request meanwhile: median 158 ms, most 187 ms
+  host at the arm's end: load 2.18 2.10 1.94; ffmpeg 0
+  server log: 43 requests of 100+ tokens; tokens per cycle 1.892, accepted 56.2%, backbone 4.00 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 542 lines
+##### k2 (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100;INKLING_JOIN_SETTLE_KEEP_MB=2048) 23:43:09; load 2.08 2.08 1.94; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.48 s, median 0.91 s, last 1.16 s (slowest 1.29); the whole burst done after 2.43 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.50 s, median 1.00 s, last 1.27 s (slowest 1.35); the whole burst done after 2.60 s; 2446 tokens to prefill
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 156 ms; background replies that ended and were started again: 5 (2 of them while a probe was admitted: last token to the successor's first 193-318 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.16 s, fastest 0.12, slowest 0.22; longest pause of a running request meanwhile: median 108 ms, most 193 ms
+    cached (12 tokens to prefill): first token median 0.22 s, fastest 0.17, slowest 0.37; longest pause of a running request meanwhile: median 156 ms, most 206 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 78 ms, p99 207 ms; background replies that ended and were started again: 4 (2 of them while a probe was admitted: last token to the successor's first 179-533 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.20 s, fastest 0.18, slowest 0.29; longest pause of a running request meanwhile: median 136 ms, most 207 ms
+    cached (12 tokens to prefill): first token median 0.24 s, fastest 0.21, slowest 0.59; longest pause of a running request meanwhile: median 176 ms, most 294 ms
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 149 ms; background replies that ended and were started again: 3
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.12, slowest 0.19; longest pause of a running request meanwhile: median 103 ms, most 147 ms
+    cached (12 tokens to prefill): first token median 0.20 s, fastest 0.17, slowest 0.29; longest pause of a running request meanwhile: median 140 ms, most 207 ms
+  host at the arm's end: load 1.61 2.00 1.96; ffmpeg 0
+  server log: 52 requests of 100+ tokens; tokens per cycle 1.928, accepted 57.7%, backbone 3.95 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 560 lines
+##### k4 (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100;INKLING_JOIN_SETTLE_KEEP_MB=4096) 23:47:58; load 1.56 1.98 1.95; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.46 s, median 0.88 s, last 1.11 s (slowest 1.23); the whole burst done after 2.35 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.47 s, median 0.97 s, last 1.23 s (slowest 1.31); the whole burst done after 2.60 s; 2446 tokens to prefill
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 156 ms; background replies that ended and were started again: 5 (1 of them while a probe was admitted: last token to the successor's first 182-182 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.13, slowest 0.21; longest pause of a running request meanwhile: median 114 ms, most 145 ms
+    cached (12 tokens to prefill): first token median 0.20 s, fastest 0.16, slowest 0.23; longest pause of a running request meanwhile: median 154 ms, most 209 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 78 ms, p99 174 ms; background replies that ended and were started again: 3
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.15, slowest 0.32; longest pause of a running request meanwhile: median 112 ms, most 266 ms
+    cached (12 tokens to prefill): first token median 0.21 s, fastest 0.18, slowest 0.25; longest pause of a running request meanwhile: median 135 ms, most 215 ms
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 152 ms; background replies that ended and were started again: 2 (1 of them while a probe was admitted: last token to the successor's first 153-153 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.16 s, fastest 0.14, slowest 0.23; longest pause of a running request meanwhile: median 105 ms, most 200 ms
+    cached (12 tokens to prefill): first token median 0.18 s, fastest 0.15, slowest 0.39; longest pause of a running request meanwhile: median 116 ms, most 234 ms
+  host at the arm's end: load 1.97 1.94 1.92; ffmpeg 0
+  server log: 48 requests of 100+ tokens; tokens per cycle 1.906, accepted 56.9%, backbone 3.96 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 558 lines
+##### k8 (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100;INKLING_JOIN_SETTLE_KEEP_MB=8192) 23:52:47; load 2.04 1.95 1.93; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.44 s, median 0.79 s, last 1.03 s (slowest 1.26); the whole burst done after 2.27 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.46 s, median 0.91 s, last 1.27 s (slowest 1.33); the whole burst done after 2.55 s; 2446 tokens to prefill
+  8 requests decoding: each 15 deltas/s, pause between deltas median 66 ms, p99 150 ms; background replies that ended and were started again: 3
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.13, slowest 0.18; longest pause of a running request meanwhile: median 88 ms, most 153 ms
+    cached (12 tokens to prefill): first token median 0.18 s, fastest 0.16, slowest 0.21; longest pause of a running request meanwhile: median 114 ms, most 199 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 78 ms, p99 178 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.14, slowest 0.24; longest pause of a running request meanwhile: median 105 ms, most 170 ms
+    cached (12 tokens to prefill): first token median 0.21 s, fastest 0.19, slowest 0.27; longest pause of a running request meanwhile: median 165 ms, most 302 ms
+  8 requests decoding: each 15 deltas/s, pause between deltas median 66 ms, p99 142 ms; background replies that ended and were started again: 1
+    repeat (1 tokens to prefill): first token median 0.14 s, fastest 0.13, slowest 0.19; longest pause of a running request meanwhile: median 97 ms, most 142 ms
+    cached (12 tokens to prefill): first token median 0.18 s, fastest 0.16, slowest 0.22; longest pause of a running request meanwhile: median 133 ms, most 194 ms
+  host at the arm's end: load 1.83 1.93 1.92; ffmpeg 0
+  server log: 44 requests of 100+ tokens; tokens per cycle 1.903, accepted 56.8%, backbone 4.01 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 547 lines
+##### k8b (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100;INKLING_JOIN_SETTLE_KEEP_MB=8192) 23:57:32; load 1.78 1.92 1.91; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.43 s, median 0.79 s, last 1.07 s (slowest 1.30); the whole burst done after 2.20 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.48 s, median 0.97 s, last 1.26 s (slowest 1.31); the whole burst done after 2.62 s; 2446 tokens to prefill
+  8 requests decoding: each 15 deltas/s, pause between deltas median 66 ms, p99 154 ms; background replies that ended and were started again: 4 (2 of them while a probe was admitted: last token to the successor's first 189-282 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.14, slowest 0.23; longest pause of a running request meanwhile: median 100 ms, most 153 ms
+    cached (12 tokens to prefill): first token median 0.21 s, fastest 0.16, slowest 0.26; longest pause of a running request meanwhile: median 138 ms, most 164 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 78 ms, p99 195 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.15, slowest 0.22; longest pause of a running request meanwhile: median 134 ms, most 360 ms
+    cached (12 tokens to prefill): first token median 0.20 s, fastest 0.17, slowest 0.39; longest pause of a running request meanwhile: median 144 ms, most 261 ms
+  8 requests decoding: each 15 deltas/s, pause between deltas median 66 ms, p99 152 ms; background replies that ended and were started again: 3 (1 of them while a probe was admitted: last token to the successor's first 151-151 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.12, slowest 0.23; longest pause of a running request meanwhile: median 89 ms, most 142 ms
+    cached (12 tokens to prefill): first token median 0.18 s, fastest 0.16, slowest 0.22; longest pause of a running request meanwhile: median 119 ms, most 203 ms
+  host at the arm's end: load 2.24 2.15 2.02; ffmpeg 0
+  server log: 46 requests of 100+ tokens; tokens per cycle 1.904, accepted 56.7%, backbone 3.99 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 554 lines
+##### k4b (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100;INKLING_JOIN_SETTLE_KEEP_MB=4096) 00:02:18; load 2.05 2.11 2.01; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.45 s, median 0.86 s, last 1.13 s (slowest 1.21); the whole burst done after 2.39 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.48 s, median 1.00 s, last 1.28 s (slowest 1.31); the whole burst done after 2.64 s; 2446 tokens to prefill
+  8 requests decoding: each 15 deltas/s, pause between deltas median 66 ms, p99 146 ms; background replies that ended and were started again: 5 (1 of them while a probe was admitted: last token to the successor's first 253-253 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.14, slowest 0.19; longest pause of a running request meanwhile: median 99 ms, most 159 ms
+    cached (12 tokens to prefill): first token median 0.17 s, fastest 0.15, slowest 0.32; longest pause of a running request meanwhile: median 116 ms, most 156 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 77 ms, p99 218 ms; background replies that ended and were started again: 2
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.16, slowest 0.26; longest pause of a running request meanwhile: median 112 ms, most 170 ms
+    cached (12 tokens to prefill): first token median 0.23 s, fastest 0.19, slowest 0.30; longest pause of a running request meanwhile: median 152 ms, most 297 ms
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 155 ms; background replies that ended and were started again: 4
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.13, slowest 0.20; longest pause of a running request meanwhile: median 90 ms, most 168 ms
+    cached (12 tokens to prefill): first token median 0.20 s, fastest 0.16, slowest 0.24; longest pause of a running request meanwhile: median 148 ms, most 300 ms
+  host at the arm's end: load 1.90 2.12 2.04; ffmpeg 0
+  server log: 47 requests of 100+ tokens; tokens per cycle 1.894, accepted 56.5%, backbone 3.99 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 558 lines
+##### k2b (tree -, ours, INKLING_JOIN_SETTLE=all;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100;INKLING_JOIN_SETTLE_KEEP_MB=2048) 00:07:06; load 2.06 2.15 2.06; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.49 s, median 0.90 s, last 1.15 s (slowest 1.26); the whole burst done after 2.39 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.50 s, median 1.03 s, last 1.29 s (slowest 1.34); the whole burst done after 2.65 s; 2446 tokens to prefill
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 153 ms; background replies that ended and were started again: 3 (1 of them while a probe was admitted: last token to the successor's first 207-207 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.14, slowest 0.21; longest pause of a running request meanwhile: median 108 ms, most 248 ms
+    cached (12 tokens to prefill): first token median 0.20 s, fastest 0.16, slowest 0.26; longest pause of a running request meanwhile: median 140 ms, most 254 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 78 ms, p99 217 ms; background replies that ended and were started again: 3
+    repeat (1 tokens to prefill): first token median 0.21 s, fastest 0.16, slowest 0.43; longest pause of a running request meanwhile: median 137 ms, most 234 ms
+    cached (12 tokens to prefill): first token median 0.24 s, fastest 0.21, slowest 0.31; longest pause of a running request meanwhile: median 161 ms, most 259 ms
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 157 ms; background replies that ended and were started again: 5
+    repeat (1 tokens to prefill): first token median 0.15 s, fastest 0.13, slowest 0.21; longest pause of a running request meanwhile: median 101 ms, most 138 ms
+    cached (12 tokens to prefill): first token median 0.21 s, fastest 0.15, slowest 0.29; longest pause of a running request meanwhile: median 142 ms, most 203 ms
+  host at the arm's end: load 2.29 2.39 2.21; ffmpeg 0
+  server log: 47 requests of 100+ tokens; tokens per cycle 1.905, accepted 56.9%, backbone 3.97 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 558 lines
+##### k0b (tree -, ours, INKLING_JOIN_SETTLE=1;INKLING_NATIVE_MIXED=1;INKLING_JOIN_SETTLE_LOG=100) 00:11:55; load 2.17 2.36 2.20; ffmpeg 0
+  4 requests decoding (8 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.48 s, median 0.89 s, last 1.17 s (slowest 1.27); the whole burst done after 2.41 s; 2310 tokens to prefill
+  8 requests decoding (11 deltas/s each over the whole level): 10 bursts of 5
+    first token of a burst's requests, medians over the bursts: first 0.51 s, median 1.03 s, last 1.29 s (slowest 1.46); the whole burst done after 2.66 s; 2446 tokens to prefill
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 157 ms; background replies that ended and were started again: 5
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.12, slowest 0.21; longest pause of a running request meanwhile: median 133 ms, most 163 ms
+    cached (12 tokens to prefill): first token median 0.21 s, fastest 0.16, slowest 0.23; longest pause of a running request meanwhile: median 157 ms, most 207 ms
+  12 requests decoding: each 12 deltas/s, pause between deltas median 78 ms, p99 229 ms; background replies that ended and were started again: 3 (2 of them while a probe was admitted: last token to the successor's first 178-400 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.22 s, fastest 0.16, slowest 0.31; longest pause of a running request meanwhile: median 162 ms, most 267 ms
+    cached (12 tokens to prefill): first token median 0.24 s, fastest 0.21, slowest 0.30; longest pause of a running request meanwhile: median 188 ms, most 298 ms
+  8 requests decoding: each 14 deltas/s, pause between deltas median 66 ms, p99 163 ms; background replies that ended and were started again: 4 (2 of them while a probe was admitted: last token to the successor's first 155-191 ms, not counted as a pause)
+    repeat (1 tokens to prefill): first token median 0.18 s, fastest 0.14, slowest 0.21; longest pause of a running request meanwhile: median 130 ms, most 139 ms
+    cached (12 tokens to prefill): first token median 0.21 s, fastest 0.18, slowest 0.24; longest pause of a running request meanwhile: median 161 ms, most 329 ms
+  host at the arm's end: load 2.22 2.27 2.19; ffmpeg 0
+  server log: 49 requests of 100+ tokens; tokens per cycle 1.917, accepted 57.2%, backbone 3.98 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 560 lines
+##### end 00:16:43; load 2.22 2.27 2.19
+-- counters at the arms' ends
+k0: join settle: filter 132, extend 168, layer by layer (over the limit) 0, pool cleared 17, MB copied, most 2348, window states written with room 12520, window states as oMLX has them 0, rows cut out 8880, clears after a request held back 222, clears after a request 23, window states written into a kept buffer 0, clears at a join held back 577; failed steps 0
+k2: join settle: filter 184, extend 216, layer by layer (over the limit) 0, pool cleared 24, MB copied, most 2387, window states written with room 16880, window states as oMLX has them 0, rows cut out 14600, clears after a request held back 309, clears after a request 20, window states written into a kept buffer 3153, MB kept, most 2048, clears at a join held back 767, kept buffers dropped 4; failed steps 0
+k4: join settle: filter 185, extend 215, layer by layer (over the limit) 0, pool cleared 25, MB copied, most 2379, window states written with room 16920, window states as oMLX has them 0, rows cut out 14800, clears after a request held back 318, clears after a request 12, window states written into a kept buffer 5800, MB kept, most 4096, clears at a join held back 754, kept buffers dropped 4; failed steps 0
+k8: join settle: filter 187, extend 213, layer by layer (over the limit) 0, pool cleared 14, MB copied, most 2377, window states written with room 16840, window states as oMLX has them 0, rows cut out 14800, clears after a request held back 324, clears after a request 12, window states written into a kept buffer 8114, MB kept, most 8192, clears at a join held back 778, kept buffers dropped 4; failed steps 0
+k8b: join settle: filter 186, extend 214, layer by layer (over the limit) 0, pool cleared 15, MB copied, most 2342, window states written with room 17000, window states as oMLX has them 0, rows cut out 15600, clears after a request held back 317, clears after a request 11, window states written into a kept buffer 7322, MB kept, most 8192, clears at a join held back 765, kept buffers dropped 4; failed steps 0
+k4b: join settle: filter 184, extend 216, layer by layer (over the limit) 0, pool cleared 29, MB copied, most 2332, window states written with room 16960, window states as oMLX has them 0, rows cut out 15720, clears after a request held back 318, clears after a request 11, window states written into a kept buffer 5905, MB kept, most 4096, clears at a join held back 770, kept buffers dropped 4; failed steps 0
+k2b: join settle: filter 185, extend 215, layer by layer (over the limit) 0, pool cleared 26, MB copied, most 2361, window states written with room 16960, window states as oMLX has them 0, rows cut out 15560, clears after a request held back 315, clears after a request 14, window states written into a kept buffer 3476, MB kept, most 2048, clears at a join held back 779, kept buffers dropped 4; failed steps 0
+k0b: join settle: filter 185, extend 215, layer by layer (over the limit) 0, pool cleared 22, MB copied, most 2438, window states written with room 16960, window states as oMLX has them 0, rows cut out 15600, clears after a request held back 305, clears after a request 23, window states written into a kept buffer 0, clears at a join held back 764; failed steps 0
+
+== 3. Requests at temperature 0 and sampled ones decoding together (research/kvcore/mixed_temp.py: 9 requests start together, each
+==    writes 400 tokens; the rate over the stretch in which all nine decode; s = sampled at temperature 1.0 and top_p 0.95, g =
+==    temperature 0; main = oMLX main at 21d750ab, 134 commits after 0.8.6rc1, its Python source on the 0.8.6rc1 install's interpreter
+==    and compiled kernels; rel = 0.8.6rc1; oursoff = this repository's hook with INKLING_NATIVE_MIXED=0; ours = with it) ==
+##### 0.8.6rc1 (~/.local/share/omlx-0.8.6rc1/bin/omlx); model mlx-community--Inkling-2-Mini-oQ4e-mtp; 16 Dec 00:16:55; load 2.02 2.22 2.18; ffmpeg 0
+  tree: origin/main = 21d750ab feat(splash): allow Qwen4 oQh v2 checkpoints on Splash 1.8.2+ (#6475); imports ~/src/omlx-prtest/tree/omlx/__init__.py 0.8.6rc2
+##### main (tree origin/main, stock) 00:17:03; load 1.85 2.18 2.16; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 12.4 s: 268.3 tok/s together; deltas/s per request: sampled 8.21, temperature 0 None; whole run 17.0 s
+    s8g1 round 0: 9 requests, all decoding for 14.6 s: 230.5 tok/s together; deltas/s per request: sampled 7.21, temperature 0 7.21; whole run 17.0 s
+    g9 round 0: 9 requests, all decoding for 11.5 s: 286.9 tok/s together; deltas/s per request: sampled None, temperature 0 8.89; whole run 14.0 s
+    g8s1 round 0: 9 requests, all decoding for 12.4 s: 255.7 tok/s together; deltas/s per request: sampled 7.9, temperature 0 7.98; whole run 15.6 s
+    s9 round 1: 9 requests, all decoding for 12.5 s: 264.7 tok/s together; deltas/s per request: sampled 8.1, temperature 0 None; whole run 14.9 s
+    s8g1 round 1: 9 requests, all decoding for 14.0 s: 234.9 tok/s together; deltas/s per request: sampled 7.27, temperature 0 7.19; whole run 16.7 s
+    g9 round 1: 9 requests, all decoding for 11.1 s: 288.1 tok/s together; deltas/s per request: sampled None, temperature 0 8.83; whole run 13.9 s
+    g8s1 round 1: 9 requests, all decoding for 12.7 s: 256.7 tok/s together; deltas/s per request: sampled 8.01, temperature 0 7.97; whole run 15.4 s
+  host at the arm's end: load 2.09 2.16 2.15; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 1.849, accepted 53.7%, backbone 6.26 ms per cycle, drafting 0.48
+  server log: errors 0; hook: 0 lines
+##### rel (tree -, stock) 00:19:16; load 2.07 2.15 2.15; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 13.5 s: 246.7 tok/s together; deltas/s per request: sampled 7.65, temperature 0 None; whole run 18.1 s
+    s8g1 round 0: 9 requests, all decoding for 14.0 s: 237.1 tok/s together; deltas/s per request: sampled 7.33, temperature 0 7.44; whole run 16.5 s
+    g9 round 0: 9 requests, all decoding for 11.6 s: 287.7 tok/s together; deltas/s per request: sampled None, temperature 0 8.85; whole run 13.9 s
+    g8s1 round 0: 9 requests, all decoding for 12.9 s: 258.8 tok/s together; deltas/s per request: sampled 8.04, temperature 0 7.97; whole run 15.2 s
+    s9 round 1: 9 requests, all decoding for 13.5 s: 243.5 tok/s together; deltas/s per request: sampled 7.56, temperature 0 None; whole run 16.1 s
+    s8g1 round 1: 9 requests, all decoding for 14.2 s: 237.7 tok/s together; deltas/s per request: sampled 7.28, temperature 0 7.21; whole run 16.5 s
+    g9 round 1: 9 requests, all decoding for 11.8 s: 285.5 tok/s together; deltas/s per request: sampled None, temperature 0 8.89; whole run 14.0 s
+    g8s1 round 1: 9 requests, all decoding for 12.8 s: 256.6 tok/s together; deltas/s per request: sampled 7.9, temperature 0 7.98; whole run 15.3 s
+  host at the arm's end: load 2.39 2.31 2.22; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 1.847, accepted 53.6%, backbone 6.35 ms per cycle, drafting 0.49
+  server log: errors 0; hook: 0 lines
+##### oursoff (tree -, ours, INKLING_NATIVE_MIXED=0) 00:21:32; load 2.26 2.28 2.21; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 6.5 s: 514.1 tok/s together; deltas/s per request: sampled 14.47, temperature 0 None; whole run 10.5 s
+    s8g1 round 0: 9 requests, all decoding for 9.9 s: 332.1 tok/s together; deltas/s per request: sampled 9.37, temperature 0 9.57; whole run 11.7 s
+    g9 round 0: 9 requests, all decoding for 6.1 s: 536.0 tok/s together; deltas/s per request: sampled None, temperature 0 14.36; whole run 7.8 s
+    g8s1 round 0: 9 requests, all decoding for 7.7 s: 427.2 tok/s together; deltas/s per request: sampled 12.3, temperature 0 12.3; whole run 9.5 s
+    s9 round 1: 9 requests, all decoding for 6.5 s: 508.3 tok/s together; deltas/s per request: sampled 14.58, temperature 0 None; whole run 8.3 s
+    s8g1 round 1: 9 requests, all decoding for 10.0 s: 322.6 tok/s together; deltas/s per request: sampled 9.42, temperature 0 9.42; whole run 12.1 s
+    g9 round 1: 9 requests, all decoding for 6.0 s: 534.5 tok/s together; deltas/s per request: sampled None, temperature 0 14.73; whole run 8.0 s
+    g8s1 round 1: 9 requests, all decoding for 7.4 s: 426.1 tok/s together; deltas/s per request: sampled 12.1, temperature 0 12.16; whole run 9.5 s
+  host at the arm's end: load 2.77 2.44 2.27; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 1.993, accepted 60.5%, backbone 4.19 ms per cycle, drafting 0.25
+  server log: errors 0; hook: 202 lines
+##### ours (tree -, ours) 00:22:59; load 2.50 2.39 2.25; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 6.2 s: 520.8 tok/s together; deltas/s per request: sampled 14.53, temperature 0 None; whole run 10.6 s
+    s8g1 round 0: 9 requests, all decoding for 6.2 s: 529.3 tok/s together; deltas/s per request: sampled 14.49, temperature 0 14.41; whole run 8.0 s
+    g9 round 0: 9 requests, all decoding for 6.1 s: 536.0 tok/s together; deltas/s per request: sampled None, temperature 0 14.65; whole run 7.8 s
+    g8s1 round 0: 9 requests, all decoding for 6.2 s: 535.7 tok/s together; deltas/s per request: sampled 14.62, temperature 0 14.78; whole run 7.7 s
+    s9 round 1: 9 requests, all decoding for 6.3 s: 518.6 tok/s together; deltas/s per request: sampled 14.65, temperature 0 None; whole run 8.1 s
+    s8g1 round 1: 9 requests, all decoding for 6.2 s: 526.6 tok/s together; deltas/s per request: sampled 14.63, temperature 0 14.47; whole run 8.0 s
+    g9 round 1: 9 requests, all decoding for 6.2 s: 531.6 tok/s together; deltas/s per request: sampled None, temperature 0 14.59; whole run 7.9 s
+    g8s1 round 1: 9 requests, all decoding for 6.5 s: 508.3 tok/s together; deltas/s per request: sampled 14.28, temperature 0 14.28; whole run 8.1 s
+  host at the arm's end: load 2.61 2.48 2.30; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 2.021, accepted 61.7%, backbone 3.72 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 202 lines
+##### oursb (tree -, ours) 00:24:15; load 2.60 2.48 2.30; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 6.3 s: 514.9 tok/s together; deltas/s per request: sampled 14.5, temperature 0 None; whole run 10.7 s
+    s8g1 round 0: 9 requests, all decoding for 6.1 s: 522.9 tok/s together; deltas/s per request: sampled 14.7, temperature 0 14.53; whole run 8.0 s
+    g9 round 0: 9 requests, all decoding for 6.2 s: 526.6 tok/s together; deltas/s per request: sampled None, temperature 0 14.25; whole run 7.9 s
+    g8s1 round 0: 9 requests, all decoding for 6.1 s: 542.7 tok/s together; deltas/s per request: sampled 14.85, temperature 0 14.94; whole run 7.6 s
+    s9 round 1: 9 requests, all decoding for 6.3 s: 522.3 tok/s together; deltas/s per request: sampled 14.55, temperature 0 None; whole run 8.1 s
+    s8g1 round 1: 9 requests, all decoding for 6.2 s: 525.4 tok/s together; deltas/s per request: sampled 14.47, temperature 0 14.47; whole run 8.1 s
+    g9 round 1: 9 requests, all decoding for 6.1 s: 534.1 tok/s together; deltas/s per request: sampled None, temperature 0 14.65; whole run 7.8 s
+    g8s1 round 1: 9 requests, all decoding for 6.4 s: 514.2 tok/s together; deltas/s per request: sampled 14.94, temperature 0 14.62; whole run 8.0 s
+  host at the arm's end: load 2.33 2.40 2.28; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 2.012, accepted 61.4%, backbone 3.71 ms per cycle, drafting 0.02
+  server log: errors 0; hook: 202 lines
+##### oursoffb (tree -, ours, INKLING_NATIVE_MIXED=0) 00:25:31; load 2.20 2.37 2.27; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 6.2 s: 525.9 tok/s together; deltas/s per request: sampled 14.66, temperature 0 None; whole run 10.8 s
+    s8g1 round 0: 9 requests, all decoding for 9.8 s: 340.9 tok/s together; deltas/s per request: sampled 9.51, temperature 0 9.41; whole run 11.5 s
+    g9 round 0: 9 requests, all decoding for 6.1 s: 530.9 tok/s together; deltas/s per request: sampled None, temperature 0 14.36; whole run 7.8 s
+    g8s1 round 0: 9 requests, all decoding for 7.6 s: 447.7 tok/s together; deltas/s per request: sampled 12.3, temperature 0 12.3; whole run 8.9 s
+    s9 round 1: 9 requests, all decoding for 6.3 s: 527.9 tok/s together; deltas/s per request: sampled 14.84, temperature 0 None; whole run 8.0 s
+    s8g1 round 1: 9 requests, all decoding for 10.0 s: 333.9 tok/s together; deltas/s per request: sampled 9.5, temperature 0 9.4; whole run 11.7 s
+    g9 round 1: 9 requests, all decoding for 5.6 s: 534.2 tok/s together; deltas/s per request: sampled None, temperature 0 14.84; whole run 8.1 s
+    g8s1 round 1: 9 requests, all decoding for 7.7 s: 427.7 tok/s together; deltas/s per request: sampled 12.01, temperature 0 12.01; whole run 9.1 s
+  host at the arm's end: load 2.06 2.31 2.25; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 2.031, accepted 62.0%, backbone 4.14 ms per cycle, drafting 0.25
+  server log: errors 0; hook: 202 lines
+##### relb (tree -, stock) 00:26:55; load 1.89 2.27 2.24; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 13.2 s: 247.7 tok/s together; deltas/s per request: sampled 7.65, temperature 0 None; whole run 18.2 s
+    s8g1 round 0: 9 requests, all decoding for 14.2 s: 234.3 tok/s together; deltas/s per request: sampled 7.22, temperature 0 7.26; whole run 16.6 s
+    g9 round 0: 9 requests, all decoding for 11.7 s: 285.8 tok/s together; deltas/s per request: sampled None, temperature 0 8.89; whole run 13.9 s
+    g8s1 round 0: 9 requests, all decoding for 12.7 s: 263.9 tok/s together; deltas/s per request: sampled 7.92, temperature 0 8.0; whole run 15.0 s
+    s9 round 1: 9 requests, all decoding for 13.3 s: 250.1 tok/s together; deltas/s per request: sampled 7.75, temperature 0 None; whole run 15.7 s
+    s8g1 round 1: 9 requests, all decoding for 14.3 s: 233.7 tok/s together; deltas/s per request: sampled 7.26, temperature 0 7.26; whole run 16.8 s
+    g9 round 1: 9 requests, all decoding for 11.1 s: 291.5 tok/s together; deltas/s per request: sampled None, temperature 0 8.84; whole run 13.9 s
+    g8s1 round 1: 9 requests, all decoding for 12.9 s: 257.7 tok/s together; deltas/s per request: sampled 7.91, temperature 0 8.03; whole run 15.3 s
+  host at the arm's end: load 2.07 2.21 2.22; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 1.852, accepted 53.8%, backbone 6.35 ms per cycle, drafting 0.49
+  server log: errors 0; hook: 0 lines
+  tree: origin/main = 21d750ab feat(splash): allow Qwen4 oQh v2 checkpoints on Splash 1.8.2+ (#6475); imports ~/src/omlx-prtest/tree/omlx/__init__.py 0.8.6rc2
+##### mainb (tree origin/main, stock) 00:29:11; load 1.91 2.17 2.20; ffmpeg 0
+    s9 round 0: 9 requests, all decoding for 12.6 s: 263.3 tok/s together; deltas/s per request: sampled 8.08, temperature 0 None; whole run 17.2 s
+    s8g1 round 0: 9 requests, all decoding for 14.7 s: 230.4 tok/s together; deltas/s per request: sampled 7.28, temperature 0 7.28; whole run 16.8 s
+    g9 round 0: 9 requests, all decoding for 11.5 s: 285.8 tok/s together; deltas/s per request: sampled None, temperature 0 8.78; whole run 13.8 s
+    g8s1 round 0: 9 requests, all decoding for 12.3 s: 263.5 tok/s together; deltas/s per request: sampled 7.94, temperature 0 8.02; whole run 15.1 s
+    s9 round 1: 9 requests, all decoding for 12.8 s: 257.8 tok/s together; deltas/s per request: sampled 8.14, temperature 0 None; whole run 15.4 s
+    s8g1 round 1: 9 requests, all decoding for 14.3 s: 231.4 tok/s together; deltas/s per request: sampled 7.21, temperature 0 7.21; whole run 16.6 s
+    g9 round 1: 9 requests, all decoding for 11.2 s: 290.1 tok/s together; deltas/s per request: sampled None, temperature 0 8.77; whole run 13.8 s
+    g8s1 round 1: 9 requests, all decoding for 12.8 s: 259.3 tok/s together; deltas/s per request: sampled 7.95, temperature 0 8.03; whole run 15.2 s
+  host at the arm's end: load 1.98 2.13 2.18; ffmpeg 0
+  server log: 72 requests of 100+ tokens; tokens per cycle 1.842, accepted 53.4%, backbone 6.24 ms per cycle, drafting 0.48
+  server log: errors 0; hook: 0 lines
+##### end 00:31:20; load 2.06 2.14 2.18
+  oMLX main's patches/mlx_lm_mtp/fused_batch.py at 21d750ab has the same three branches in _advance_group as 0.8.6rc1 (all greedy,
+  all sampled, else "mx.eval(logits, hidden)" and the row path); fused_batch.py, batch_generator.py and speculative/dflash/drafter.py
+  are unchanged since d1fe085c (14 Dec).
