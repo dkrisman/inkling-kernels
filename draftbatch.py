@@ -15,6 +15,13 @@ distribution; only the proposals change (from the nucleus' best 32 tokens instea
 draftfuse changed them for one request. The full vocabulary is used (draftshort's shortlist keeps per-request
 history slots). Rows whose samplers differ in top-k (the kernel's KEEP) or mix greedy and sampled requests take
 oMLX's path. The batched q is kept out of the depth gate's scoring (batched steps run a fixed depth).
+
+INKLING_NATIVE_MIXED=1 (off by default; nativepre.py has the batched step's side of it): a batch of greedy and
+sampled requests keeps this tail. Every position is drawn for all rows by the candidate kernels (a greedy row with
+a sampled neighbor's parameters, its draw unused) and a greedy row takes the argmax of its own logits instead, which
+is what the tail does for a batch of greedy requests; a sampled row's tokens and q are what they are in a batch of
+sampled requests with the same seeds. oMLX's path for such a batch computes the head on the whole vocabulary and
+draws row by row: 8-22 ms of host time per draft beside eight requests against 2.
 """
 from __future__ import annotations
 
@@ -31,6 +38,7 @@ FLAT = os.environ.get("INKLING_DRAFT_VEC", "") not in ("", "0")   # the batched 
 # array (one mx.split per output instead of a slice per request and position), the Markov head's per-request taps
 # normalized in one call. Batched steps run a fixed depth, so no request reads a position past its count.
 HOST = os.environ.get("INKLING_DRAFT_HOST", "") not in ("", "0")
+MIXED = os.environ.get("INKLING_NATIVE_MIXED", "") not in ("", "0")
 
 _SRC = {}
 
@@ -115,10 +123,11 @@ def eligible(samplers) -> bool:
     import draftfuse as F
     if all(s is None for s in samplers):
         return True
-    if any(s is None for s in samplers):
+    if any(s is None for s in samplers) and not MIXED:
         return False
-    keep = _keep(samplers[0])
-    return all(_keep(s) == keep and float(s.temp) > 0.0 for s in samplers) and keep <= F.KEEP
+    drawn = [s for s in samplers if s is not None]
+    keep = _keep(drawn[0])
+    return all(_keep(s) == keep and float(s.temp) > 0.0 for s in drawn) and keep <= F.KEEP
 
 
 def install() -> bool:
@@ -207,7 +216,16 @@ def install() -> bool:
             STATS["fallback"] += 1
             return _orig(markov, logits.dense(), anchors, samplers)
         b = len(samplers)
-        greedy = samplers[0] is None
+        greedy = all(s is None for s in samplers)
+        mixed = not greedy and any(s is None for s in samplers)
+        if mixed:
+            # a greedy row among sampled ones: drawn like its neighbors, and its argmax taken instead
+            fill = next(s for s in samplers if s is not None)
+            drawn = [fill if s is None else s for s in samplers]
+            argmax_rows = mx.array([s is None for s in samplers])
+            STATS["mixed"] = STATS.get("mixed", 0) + 1
+        else:
+            drawn = samplers
         fn, args = F._markov_args(markov)
         steps = logits.first if HOST else (logits.length if logits.__dict__.get("all_steps", True) else logits.first)
         prev = anchors.reshape(-1)
@@ -221,7 +239,9 @@ def install() -> bool:
             if greedy:
                 prev = mx.argmax(lg, axis=-1)
             else:
-                prev, cid, lq = sample_rows(samplers, lg, lse)
+                prev, cid, lq = sample_rows(drawn, lg, lse)
+                if mixed:
+                    prev = mx.where(argmax_rows, mx.argmax(lg, axis=-1).astype(prev.dtype), prev)
                 ids.append(cid)
                 logq.append(lq)
             tokens.append(prev)
@@ -240,11 +260,11 @@ def install() -> bool:
                 return [(t, []) for t in toks]
             ids_r = mx.split(mx.stack(ids, axis=1).reshape(b * steps, -1), b)
             lq_r = mx.split(mx.stack(logq, axis=1).reshape(b * steps, -1), b)
-            return [(t, BatchQ(i_, l_, vocab)) for t, i_, l_ in zip(toks, ids_r, lq_r)]
+            return [(t, []) if s is None else (t, BatchQ(i_, l_, vocab)) for s, t, i_, l_ in zip(samplers, toks, ids_r, lq_r)]
         out = []
         for i in range(b):
             toks = [t[i:i + 1] for t in tokens]
-            if greedy:
+            if greedy or samplers[i] is None:
                 out.append((toks, []))
             else:
                 q = BatchSparse([c[i] for c in ids], [l[i] for l in logq], vocab)

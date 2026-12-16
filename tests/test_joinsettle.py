@@ -9,7 +9,11 @@ room, when a row leaves or joins. No model: oMLX's own window-state code on the 
   after further decode steps with ragged trims on both;
 - the state written has room: the next append allocates nothing new (the buffer object is the same);
 - a row cut out of a ragged state leaves the other rows where they are (oMLX's extract realigns them all);
-- an oMLX whose window-buffer code reads differently leaves the word off.
+- an oMLX whose window-buffer code reads differently leaves the word off;
+- word `keep`: a batch that rows join and leave in turn gives the rows oMLX's methods give while the retired
+  buffers are written again in place; an array read elsewhere keeps its contents; a buffer whose array is the
+  state's published slot is not kept; the kept bytes stay under the limit, the batch's end drops them, and another
+  thread does not get them.
 
   $OMLX_PY -I tests/test_joinsettle.py
 """
@@ -226,9 +230,95 @@ def test_fallbacks():
     del rng
 
 
+def kept_arrays():
+    return [a for pairs in joinsettle.KEPT.values() for pair in pairs for a in pair]
+
+
+def test_keep():
+    import threading
+
+    joinsettle.ON.add("keep")
+    stats = joinsettle.STATS
+    try:
+        for trial in range(12):
+            rng = random.Random(500 + trial)
+            window = rng.choice([32, 64])
+            lengths = [rng.randrange(window + 20, 200) for _ in range(rng.randrange(3, 6))]
+            a, b = batch(900 + trial, window, lengths, 2), batch(900 + trial, window, lengths, 2)
+            reused0, serial = stats["window states written into a kept buffer"], 0
+            for op in range(14):
+                rows = a.cache[C.KEYS].shape[0]
+                held = b.cache[C.KEYS]                       # a slot someone still reads: it must keep its contents
+                held_was = held.tolist()
+                if op % 2 == 0 and rows > 1:
+                    keep = sorted(rng.sample(range(rows), rows - 1))
+                    STOCK["filter"](a, keep)
+                    b.filter(keep)
+                    kind = "leave"
+                else:
+                    serial += 1
+                    n = rng.randrange(window + 20, 200) if rng.random() < 0.7 else rng.randrange(1, window)
+                    oa, ob = batch(7000 + 50 * trial + serial, window, [n], 0), batch(7000 + 50 * trial + serial, window, [n], 0)
+                    STOCK["extend"](a, oa)
+                    b.extend(ob)
+                    kind = "join"
+                check(f"keep: rows as oMLX's after a {kind}", same(a, b), (trial, op))
+                check("keep: an array read elsewhere keeps its contents", held.tolist() == held_was, (trial, op))
+                ra, rb = random.Random(31 * trial + op), random.Random(31 * trial + op)
+                steps(ra, a, 2)
+                steps(rb, b, 2)
+                check(f"keep: decode steps after a {kind}", same(a, b), (trial, op))
+                check("keep: under the limit", joinsettle.KEPT_BYTES[0] <= joinsettle.KEEP
+                      and joinsettle.KEPT_BYTES[0] == sum(int(x.nbytes) for x in kept_arrays()))
+                check("keep: no kept array is a state's buffer or slot",
+                      not any(x is y for x in kept_arrays()
+                              for y in (b.__dict__["_omlx_window"].keys, b.__dict__["_omlx_window"].values, b.cache[C.KEYS], b.cache[C.VALUES])))
+            check("keep: retired buffers were written again", stats["window states written into a kept buffer"] - reused0 >= 3,
+                  (trial, stats["window states written into a kept buffer"] - reused0))
+        # a state as oMLX's own filter leaves it: its buffer's array is the published slot, and is not kept
+        joinsettle.keep_drop()
+        b = batch(41, 32, [90, 120, 150], 0)
+        STOCK["filter"](b, [0, 1, 2])
+        slot = b.cache[C.KEYS]
+        b.filter([0, 2])
+        check("keep: a published slot is not kept", not any(x is slot for x in kept_arrays()))
+        # the limit: the least recently used shape goes first
+        limit, joinsettle.KEEP = joinsettle.KEEP, 2 << 20
+        try:
+            joinsettle.keep_drop()
+            for rows in (2, 3, 4, 5):
+                k = mx.zeros((rows, H, 4096, D), dtype=mx.float32)           # 128 KB a row, twice: 0.5, 0.75, 1 and 1.25 MB
+                joinsettle.keep_put(k, mx.zeros((rows, H, 4096, D), dtype=mx.float32))
+            shapes = [key[1][0] for key in joinsettle.KEPT]
+            check("keep: the limit drops the oldest shapes", joinsettle.KEPT_BYTES[0] <= 2 << 20 and shapes == [5], shapes)
+            got = []
+            t = threading.Thread(target=lambda: got.append(joinsettle.keep_take((5, H, 4096, D), (5, H, 4096, D), mx.float32, mx.float32)))
+            t.start()
+            t.join()
+            check("keep: another thread gets nothing", got == [None])
+            check("keep: the thread that kept it gets it", joinsettle.keep_take((5, H, 4096, D), (5, H, 4096, D), mx.float32, mx.float32) is not None
+                  and joinsettle.KEPT_BYTES[0] == 0 and not joinsettle.KEPT)
+            joinsettle.keep_put(mx.zeros((2, H, 64, D)), mx.zeros((2, H, 64, D)))
+            joinsettle.keep_put(mx.zeros((3, H, 64, D)), mx.zeros((3, H, 64, D)))
+            import time
+            joinsettle.KEPT_AT[next(iter(joinsettle.KEPT))] -= joinsettle.KEEP_S + 1
+            joinsettle.keep_expire(time.monotonic())
+            check("keep: a shape not used lately is dropped", [key[1][0] for key in joinsettle.KEPT] == [3]
+                  and joinsettle.KEPT_BYTES[0] == sum(int(x.nbytes) for x in kept_arrays()), list(joinsettle.KEPT))
+            joinsettle.KEEP_OK[0] = lambda: False
+            check("keep: nothing is kept when memory does not allow it",
+                  not joinsettle.keep_put(mx.zeros((4, H, 64, D)), mx.zeros((4, H, 64, D))) and not joinsettle.KEPT)
+        finally:
+            joinsettle.KEEP, joinsettle.KEEP_OK[0] = limit, None
+            joinsettle.keep_drop()
+    finally:
+        joinsettle.ON.discard("keep")
+
+
 joinsettle.install_room(mx)
 test_plan()
 test_equal()
 test_fallbacks()
+test_keep()
 print(f"{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

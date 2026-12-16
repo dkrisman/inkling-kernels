@@ -32,6 +32,20 @@ Words (INKLING_JOIN_SETTLE=1 is all four):
   once   the layers are evaluated together at the end of the filter or the extend, not one by one, while what the
          operation copies is under INKLING_JOIN_SETTLE_MB (default 4096; above it, layer by layer as oMLX does)
 
+One more, off unless named (INKLING_JOIN_SETTLE=all is all five; it needs `room`):
+  keep   the buffers a join or a leaving row retires are kept by this module, up to INKLING_JOIN_SETTLE_KEEP_MB
+         (default 8192, the least recently used shape goes first), and the next join or leaving row that needs
+         that shape writes into them in place: no allocation and no fill. The pool cannot do this on a busy
+         server, because oMLX has to clear it every 1,024 generated tokens (the sampler leaves a small buffer per
+         token there, and the system limits their number), which takes the window buffers with it: beside eight
+         requests two joins of three found the pool empty. A batch that changes between N and N + 1 requests
+         swaps two sets of buffers. Kept buffers are dropped when their shape was not asked for or retired
+         again within INKLING_JOIN_SETTLE_KEEP_S seconds (default 30: a batch whose contexts grew has other
+         shapes), when the batch empties, when oMLX frees memory because it needs it, and when MLX's memory
+         with them is over half of oMLX's prefill target. MLX writes
+         in place only into an array nothing else refers to, and copies otherwise, so a buffer still read
+         elsewhere is never changed; a buffer whose array is also the state's published slot is not kept
+
 Covered: `GenerationBatch.filter` and `GenerationBatch.extend` (the decoding batch) for `pool` and `once`; the
 sliding-window state class of oMLX's Inkling 2 patch for `room`, wherever it is filtered, extended, merged or
 extracted. `room` follows oMLX's window buffer field by field; the module checks that code's text at start and
@@ -41,23 +55,32 @@ INKLING_JOIN_SETTLE_LOG=N logs the counters every N joins and leaving rows (defa
 import logging
 import os
 import threading
+import time
 
 log = logging.getLogger("inkling_kernels")
 
-WORDS = {"room", "pool", "once", "clear"}
+WORDS = {"room", "pool", "once", "clear", "keep"}
+DEFAULT = {"room", "pool", "once", "clear"}
 _v = os.environ.get("INKLING_JOIN_SETTLE", "")
-ON = set() if _v in ("", "0") else (set(WORDS) if _v == "1" else {w for w in _v.split(",") if w})
+ON = set() if _v in ("", "0") else (set(DEFAULT) if _v == "1" else set(WORDS) if _v == "all" else {w for w in _v.split(",") if w})
 LIMIT = int(float(os.environ.get("INKLING_JOIN_SETTLE_MB", "4096")) * 2 ** 20)
 POOL = int(float(os.environ.get("INKLING_JOIN_SETTLE_POOL_MB", "16384")) * 2 ** 20)
 QUANT = max(16, int(os.environ.get("INKLING_JOIN_SETTLE_QUANT", "256")))
+KEEP = int(float(os.environ.get("INKLING_JOIN_SETTLE_KEEP_MB", "8192")) * 2 ** 20)
+KEEP_S = float(os.environ.get("INKLING_JOIN_SETTLE_KEEP_S", "30"))
 SHORT = 4096             # prompt tokens up to which the prefill reserve's clears may wait (the word `clear`)
 LOG_EVERY = int(os.environ.get("INKLING_JOIN_SETTLE_LOG", "200"))
 DEBUG = os.environ.get("INKLING_JOIN_SETTLE_DEBUG") == "1"     # one log line per join and leaving row: times and the pool
 STATS = {"filter": 0, "extend": 0, "layer by layer (over the limit)": 0, "pool cleared": 0, "MB copied, most": 0,
          "window states written with room": 0, "window states as oMLX has them": 0, "rows cut out": 0,
-         "clears after a request held back": 0, "clears after a request": 0}
+         "clears after a request held back": 0, "clears after a request": 0,
+         "window states written into a kept buffer": 0}
 EDGE = 64                # capacities step at window + EDGE + k * QUANT keys, so a window that is just full stays in one size
 TLS = threading.local()
+KEPT = {}                # (thread, keys shape, values shape, dtypes) -> [(keys, values), ...]: retired window buffers, the
+KEPT_BYTES = [0]         # least recently used shape first. A buffer is written again only by the thread that retired it
+KEPT_AT = {}             # shape -> when it was last retired or asked for
+KEEP_OK = [None]         # set by install(): whether memory allows kept buffers (None: no check)
 # sha256 (first 16 hex digits) of the window-buffer code `room` follows (omlx/patches/inkling2/cache.py: _Buffer,
 # _buffer, _reach, _publish, _padding, _join, realign, tails, trim, append and the ArraysCache class): 0.8.6rc1
 ROOM_KNOWN = {"379c7985ad425e86"}
@@ -116,6 +139,70 @@ def room_digest(C):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+def keep_drop(reason=None):
+    """Let every kept buffer go."""
+    if KEPT:
+        KEPT.clear()
+        KEPT_AT.clear()
+        KEPT_BYTES[0] = 0
+        STATS["kept buffers dropped"] = STATS.get("kept buffers dropped", 0) + 1
+
+
+def keep_expire(now=None):
+    """Drop the shapes nothing retired or asked for lately."""
+    if not KEPT:
+        return
+    now = time.monotonic() if now is None else now
+    for key in [k for k in KEPT if now - KEPT_AT.get(k, now) > KEEP_S]:
+        KEPT_BYTES[0] -= sum(int(k.nbytes) + int(v.nbytes) for k, v in KEPT.pop(key))
+        KEPT_AT.pop(key, None)
+
+
+def keep_put(keys, values):
+    """Keep a retired buffer's two arrays for the next write of that shape. The caller holds no other name for
+    them: a second name would see the next write."""
+    size = int(keys.nbytes) + int(values.nbytes)
+    if size > KEEP:
+        return False
+    ok = KEEP_OK[0]
+    if ok is not None and not ok():
+        keep_drop()
+        return False
+    key = (threading.get_ident(), tuple(keys.shape), tuple(values.shape), keys.dtype, values.dtype)
+    now = time.monotonic()
+    keep_expire(now)
+    pairs = KEPT.pop(key, [])              # (re-inserted last: the most recently used shape)
+    pairs.append((keys, values))
+    KEPT[key] = pairs
+    KEPT_AT[key] = now
+    KEPT_BYTES[0] += size
+    while KEPT_BYTES[0] > KEEP:
+        oldest = next(iter(KEPT))
+        k, v = KEPT[oldest].pop(0)
+        KEPT_BYTES[0] -= int(k.nbytes) + int(v.nbytes)
+        if not KEPT[oldest]:
+            del KEPT[oldest]
+            KEPT_AT.pop(oldest, None)
+    STATS["MB kept, most"] = max(STATS.get("MB kept, most", 0), KEPT_BYTES[0] >> 20)
+    return True
+
+
+def keep_take(shape, values_shape, kdtype, vdtype):
+    key = (threading.get_ident(), tuple(shape), tuple(values_shape), kdtype, vdtype)
+    pairs = KEPT.get(key)
+    if not pairs:
+        return None
+    pair = pairs.pop()
+    KEPT_BYTES[0] -= int(pair[0].nbytes) + int(pair[1].nbytes)
+    if pairs:
+        KEPT[key] = KEPT.pop(key)              # the shape is in use: most recently used
+        KEPT_AT[key] = time.monotonic()
+    else:
+        del KEPT[key]
+        KEPT_AT.pop(key, None)
+    return pair
+
+
 def plan(pieces, window, quant=None):
     """Where the rows of some window buffers go in one new buffer. `pieces`: per source (first, n, pads, tails), the
     reachable keys of a source being its columns [first, n), `pads` each taken row's left padding counted from
@@ -144,6 +231,8 @@ def plan(pieces, window, quant=None):
 
 def install_room(mx):
     """The window state class's filter, extend, merge and extract, written into a buffer with room."""
+    import sys
+
     from mlx_lm.models.cache import ArraysCache as Plain
     from omlx.patches.inkling2 import cache as C
 
@@ -182,11 +271,25 @@ def install_room(mx):
         template = sources[0][0][0]
         total = sum(len(sel) for _, sel in sources)
         shape = (total, template.keys.shape[1], capacity, template.keys.shape[3])
-        new_k = mx.zeros(shape, dtype=template.keys.dtype)
-        new_v = mx.zeros(shape, dtype=template.values.dtype)
+        shape_v = (total, template.values.shape[1], capacity, template.values.shape[3])
+        kept = keep_take(shape, shape_v, template.keys.dtype, template.values.dtype) if "keep" in ON else None
+        reused = kept is not None
+        if reused:
+            # a kept buffer, written in place. Every row is written from its source's first column to the newest
+            # key; what a fresh buffer has as zeros before that (rows moved right to line up) is set to zero, and
+            # what lies behind the newest key is not read before it is written, as after any rejected draft
+            new_k, new_v = kept
+            del kept
+            STATS["window states written into a kept buffer"] += 1
+        else:
+            new_k = mx.zeros(shape, dtype=template.keys.dtype)
+            new_v = mx.zeros(shape_v, dtype=template.values.dtype)
         at = 0
         for ((b, _, _, _), sel), (lo, hi, dst) in zip(sources, moves):
             k, end = len(sel), dst + hi - lo
+            if dst and reused:
+                new_k[at:at + k, :, :dst] = 0
+                new_v[at:at + k, :, :dst] = 0
             if hi > lo:
                 # the first k rows in one write, then the rows that are not where they were
                 new_k[at:at + k, :, dst:end] = b.keys[:k, :, lo:hi]
@@ -203,6 +306,18 @@ def install_room(mx):
         C._publish(target, nb)
         STATS["window states written with room"] += 1
         return True
+
+    def retire(b, published):
+        """Keep the arrays of a buffer no state holds any more. Not one whose array is also the state's
+        published slot (a state as oMLX restored or joined it), and not one with another name: whoever holds
+        that object would see the next write."""
+        if "keep" not in ON or b is None or b.keys is None or b.values is None or b.keys is published:
+            return
+        k, v = b.keys, b.values
+        b.keys = b.values = b.view = None
+        if sys.getrefcount(k) > 2 or sys.getrefcount(v) > 2:
+            return
+        keep_put(k, v)
 
     def rest_of(state):
         """The state without its keys: the conv windows, for oMLX's own join of those slots."""
@@ -245,9 +360,11 @@ def install_room(mx):
         self.cache[KEYS] = self.cache[VALUES] = self.cache[PADDING] = None
         Plain.filter(self, batch_indices)        # the conv windows
         self.cache[KEYS], self.cache[VALUES], self.cache[PADDING] = mine
+        retire(g[0], keys)
         return None
 
     def extend(self, other):
+        old, published = self.__dict__.get("_omlx_window"), self.cache[KEYS]
         made = joined([self, other], first_ragged=True) if isinstance(other, Base) else None
         if made is None:
             STATS["window states as oMLX has them"] += 1
@@ -256,6 +373,8 @@ def install_room(mx):
         self.__dict__["_omlx_window"] = made.__dict__["_omlx_window"]
         self.left_padding = None
         self.lengths = None
+        if old is not None and old.view is published:      # the batch's buffer as its last decode step left it
+            retire(old, published)
         return None
 
     def merge(cls, caches):
@@ -310,6 +429,25 @@ def install(bg, conc):
         except Exception as exc:  # noqa: BLE001  (the other words run without it)
             log.warning("inkling-kernels: join settle: room stays off: %s", exc)
             ON.discard("room")
+    if "keep" in ON and "room" not in ON:
+        log.warning("inkling-kernels: join settle: keep stays off: it needs room")
+        ON.discard("keep")
+    sched_seen = [None]
+
+    def keep_ok():
+        """Kept buffers are for a server with memory to spare: MLX's memory, with them, under half of oMLX's
+        prefill target."""
+        sched = sched_seen[0]
+        if sched is None:
+            return True
+        try:
+            target = int(SCH.Scheduler._prefill_peak_target(sched))
+        except Exception:  # noqa: BLE001
+            return True
+        return target <= 0 or int(mx.get_active_memory()) + int(mx.get_cache_memory()) <= target // 2
+
+    if "keep" in ON:
+        KEEP_OK[0] = keep_ok
     eval_layer0, extend_cache0 = SCH._eval_cache_layer, G._extend_cache
     filter0, extend0 = GB.filter, GB.extend
     flush0 = SCH.BlockAwarePrefixCache._flush_restore_pool_if_over
@@ -355,7 +493,6 @@ def install(bg, conc):
                 STATS["layer by layer (over the limit)"] += 1
         TLS.held = held
         if DEBUG:
-            import time
             t0, before = time.perf_counter(), (int(mx.get_cache_memory()) >> 20, int(mx.get_active_memory()) >> 20)
         try:
             return run()
@@ -372,14 +509,16 @@ def install(bg, conc):
             if DEBUG:
                 mx.synchronize()
                 log.warning("inkling-kernels: join settle DEBUG: %s, %d layers held, graph %.1f ms, evaluation %.1f ms; pool "
-                            "%d -> %d MB, active %d -> %d MB", kind, len(held or ()), 1000 * (t1 - t0),
+                            "%d -> %d MB, active %d -> %d MB, kept %d MB", kind, len(held or ()), 1000 * (t1 - t0),
                             1000 * (time.perf_counter() - t1), before[0], int(mx.get_cache_memory()) >> 20, before[1],
-                            int(mx.get_active_memory()) >> 20)
+                            int(mx.get_active_memory()) >> 20, KEPT_BYTES[0] >> 20)
             flush(SCH._RESTORE_POOL_FLUSH_BYTES)
             _count(kind)
 
     def filter(self, keep, *args, **kwargs):
-        if not self.uids or len(keep) == len(self.uids) or not keep:
+        if not keep:
+            keep_drop()                        # the batch empties: nothing left to write into them
+        if not self.uids or len(keep) == len(self.uids) or not keep or not ON & {"pool", "once"}:
             return filter0(self, keep, *args, **kwargs)
         return settled("filter", [self.prompt_cache], lambda: filter0(self, keep, *args, **kwargs))
 
@@ -407,6 +546,7 @@ def install(bg, conc):
             def hold(self):
                 """Whether a clear of the pool may wait: other requests are decoding, the pool is under the limit
                 and memory is far from the prefill target."""
+                sched_seen[0] = self
                 if getattr(TLS, "must", 0):
                     return False
                 gen = getattr(getattr(self, "batch_generator", None), "_generation_batch", None)
@@ -429,6 +569,7 @@ def install(bg, conc):
                 return deferred0(self)
 
             def clear_cache(self):
+                keep_expire()
                 if getattr(TLS, "admitting", 0) and hold(self):
                     STATS["clears at a join held back"] = STATS.get("clears at a join held back", 0) + 1
                     if hasattr(self, "_prefill_chunk_pool"):
@@ -442,6 +583,8 @@ def install(bg, conc):
                     return
 
                 def run(self, *args, **kwargs):
+                    if flag == "must":
+                        keep_drop()            # oMLX frees memory because it needs it
                     setattr(TLS, flag, getattr(TLS, flag, 0) + 1)
                     try:
                         return orig(self, *args, **kwargs)
@@ -498,8 +641,9 @@ def install(bg, conc):
     if ON & {"pool", "once"}:
         SCH._eval_cache_layer = eval_layer
         G._extend_cache = extend_cache
-        GB.filter = filter
         GB.extend = extend
+    if ON & {"pool", "once", "keep"}:
+        GB.filter = filter
     log.warning("inkling-kernels: join settle on (%s): a join or a leaving row writes the window states once, with room, "
                 "and keeps the buffer pool", ",".join(sorted(ON)))
 

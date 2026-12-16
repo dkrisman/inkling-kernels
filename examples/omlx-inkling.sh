@@ -92,6 +92,14 @@ export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600
 # token beside 4 / 8 / 12 running ones: 0.19 / 0.23 / 0.28 s instead of 0.25 / 0.29 / 0.35 s; the process's memory
 # peak under load is about 7 GB higher. It needs INKLING_CONC.
 # export INKLING_JOIN_SETTLE=1
+# Optional, off here: =all also keeps the buffers a join or a leaving row retires (up to 8 GB,
+# INKLING_JOIN_SETTLE_KEEP_MB) and writes the next ones into them in place: a join's cache extend beside eight
+# requests 6.5 ms instead of 50; the peak under load is another 6-10 GB higher.
+# export INKLING_JOIN_SETTLE=all
+# Optional, off here: a batch of requests at temperature 0 and sampled ones together keeps the one host read and
+# the batched predraft, where oMLX runs it row by row (49-56 ms a cycle beside eight requests instead of 36).
+# It needs INKLING_NATIVE_PREDRAFT=1 and INKLING_DRAFT_BATCH=1.
+# export INKLING_NATIVE_MIXED=1
 
 # Loopback only. Set the model's MTP to fixed depth 2 once (README, "Install"). Up to 32 requests at once
 # (oMLX's default is 8; the flag is saved to oMLX's settings).

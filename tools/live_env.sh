@@ -21,7 +21,8 @@ export INKLING_KV_PACK_MIN=8192    # production since 11 Dec, owner's word: pack
 export MLX_MAX_OPS_PER_BUFFER=1000 MLX_MAX_MB_PER_BUFFER=600   # 600 (4000 before: same decode, slower long prefill, 8-12 GB more peak)
 export INKLING_PREFILL_BUF_MB=50     # production since 12 Dec, owner's word: prefill visit by visit under MLX's own 50 MB cap, the caps above for decoding only
 export INKLING_JOIN_DIRECT=all       # production since 15 Dec 11:00, owner's word; as =1 from 14 Dec 16:35 to 15 Dec 02:30: a request that joins running ones is taken as it is, the running requests keep their draft state and caches; =1 leaves a join that makes five or more requests to oMLX
-export INKLING_JOIN_SETTLE=1         # production since 15 Dec 17:02, owner's word: a join or a leaving row writes the batch's window states once, with room, and keeps MLX's buffer pool
+export INKLING_JOIN_SETTLE=all       # production: =1 since 15 Dec 17:02, =all since 15 Dec 21:46, owner's word: a join or a leaving row writes the batch's window states once, with room, keeps MLX's buffer pool, and writes into the retired buffers in place (up to 8 GB kept)
+export INKLING_NATIVE_MIXED=1        # production since 15 Dec 21:46, owner's word: greedy and sampled requests in one block keep the one host read, the batched predraft and the batched draft tail
 export INKLING_JOIN_FAST=1           # production since 13 Dec, owner's word: a chat request joins the scheduler step about to start; steps end early only while one is arriving
 export INKLING_OVERLAP_EARLY=1,2
 export INKLING_ATTNFUSE_ATTN=omlx INKLING_VATTN_ATTN=omlx

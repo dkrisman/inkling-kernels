@@ -5,7 +5,9 @@
 #   tools/gpulock.py run --who lead --note "all tests" --eta 15 -- tests/run_all.sh [python]     (ONLY="test_a test_b": just these)
 # OMLX_TREE=dir: oMLX from that source tree instead of the interpreter's own (another release's Python files on the
 # interpreter's MLX and compiled kernels); its bytecode goes to OMLX_PYC (default: a folder under $TMPDIR).
+# RUN_ALL_SET="A=1 B=2": switches set on top of production's (a switch that is not in production yet).
 cd "$(dirname "$0")/.."; source tools/live_env.sh; PY=${1:-$OMLX_PY}
+for kv in ${RUN_ALL_SET:-}; do export "$kv"; done
 ISO=-I; TREE=()
 if [ -n "${OMLX_TREE:-}" ]; then   # -I would drop PYTHONPATH: -P -s keep the rest of it
   ISO="-P -s"; TREE=("PYTHONPATH=$OMLX_TREE" "PYTHONPYCACHEPREFIX=${OMLX_PYC:-${TMPDIR:-/tmp}/run_all-pyc-$$}")

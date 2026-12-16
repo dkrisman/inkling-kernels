@@ -77,6 +77,8 @@ def main():
     ap.add_argument("--gap", type=float, default=1.5)
     ap.add_argument("--kinds", default="repeat,cached,fresh")
     ap.add_argument("--out", help="one JSON line per probe")
+    ap.add_argument("--probe-temp", type=float, default=0.0, help="the probes' temperature (the background requests sample at 1.0; a probe at 0 makes the batch one of mixed samplers)")
+    ap.add_argument("--probe-tokens", type=int, default=24, help="reply tokens of a probe")
     a = ap.parse_args()
     code = open(os.path.join(lc.CORPORA, "code_mixed.txt"), errors="ignore").read() + open(os.path.join(lc.CORPORA, "code_python.txt"), errors="ignore").read()
     ask(a.model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": QUESTIONS[0]}], 16, 0.0)        # the system prompt is cached from here
@@ -119,7 +121,7 @@ def main():
                     msgs = [{"role": "user", "content": f"Probe {serial}: " + QUESTIONS[serial % len(QUESTIONS)] + " Then say which probe number this was."}]
                 t0 = time.time()
                 try:
-                    ttft, pt, cached = ask(a.model, msgs, 24, 0.0)
+                    ttft, pt, cached = ask(a.model, msgs, a.probe_tokens, a.probe_temp)
                 except Exception as exc:  # noqa: BLE001
                     errors.append(repr(exc)[:200])
                     continue

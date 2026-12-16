@@ -6005,6 +6005,142 @@ oMLX 0.8.6rc1, `mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server w
   `INKLING_JOIN_SETTLE_DEBUG=1` (one line per join and leaving row with the pool before and after, and who clears
   the pool).
 
+**E163: two things were left of a join: its cache extend (51 ms) and the slow cycles after it (56 ms where 33 is
+usual). The extend allocates because oMLX has to empty the buffer pool every 1,024 generated tokens; with the retired
+window buffers kept by the module and written again in place it takes 6.5 ms (`INKLING_JOIN_SETTLE=all`, word
+`keep`, default off). The slow cycles were not the join: a batch that holds greedy and sampled requests together
+takes neither of oMLX's batched branches and runs row by row, 49-56 ms a cycle for as long as it lasts; with one
+branch for both kinds (`INKLING_NATIVE_MIXED=1`, default off) it takes 36. Together: a short request's first token
+beside 8 / 12 others 0.18-0.19 / 0.20-0.21 s instead of 0.23-0.25 / 0.28, a burst of five beside eight done in 2.6 s
+instead of 3.3-3.4, and the soak's replies 20% faster.** (15 Dec, 18:50-21:08; oMLX 0.8.6rc1,
+`mlx-community--Inkling-2-Mini-oQ4e-mtp` alone on a side server with the author's switches, `INKLING_JOIN_DIRECT=all`
+and `INKLING_JOIN_SETTLE=1` among them; no ffmpeg, load 1.6-3.1 from the runs themselves.) Raw:
+`research/results/join-keep-mixed-e163.txt`; data `~/src/inkling-research/joinkeep-2026-12-15`.
+
+- **What was asked.** E162 left a join's `_extend_cache` (51 ms beside 8 requests, 6-9 ms when the pool has the
+  size) and the first cycle after a join (56 ms, read there as "drafts made anew").
+- **The extend: why the pool is empty.** With E162's switch a join's extend is one write into a buffer with room,
+  and a third of the joins find that size in MLX's pool (8 of 24: 6-11 ms; the rest 38-60). What empties the pool
+  in between is oMLX's clear every 1,024 generated tokens, every second or two under eight requests (24 times in a
+  trace of 24 joins). That clear cannot be held back: it is oMLX's guard against the system's limit on the number
+  of pooled buffers (the sampler leaves a scalar buffer per token), and it takes the window buffers with it.
+- **`keep`.** So the module holds the retired buffers itself. When a join or a leaving row has written the new
+  window states, the old buffer's keys and values are kept by shape (per thread, up to 8 GB,
+  `INKLING_JOIN_SETTLE_KEEP_MB`; the least recently used shape goes first), and the next join or leaving row that
+  needs that shape writes into them in place: no allocation, no fill. A batch that changes between N and N + 1
+  requests swaps two sets of buffers. MLX 0.32.5 writes a slice assignment in place when nothing else holds the
+  array (0.3 ms and no new memory for a 28 MB array, against 1.1 ms and 28 MB for zeros and the same writes); when
+  a wrapper, an evaluated slice or a pending copy of a slice holds it, MLX writes a copy and leaves the old
+  contents whole; a second python name for the same object would see the new contents. So an array is kept only
+  when nothing but the retiring buffer held it (reference count) and it is not the slot the cache has published;
+  a kept buffer's keys to the left of the rows written are zeroed, as a fresh buffer's are. Kept buffers are
+  dropped when their shape was neither asked for nor retired again within 30 s (`INKLING_JOIN_SETTLE_KEEP_S`: a
+  batch whose contexts grew has other shapes), when the batch empties, when oMLX frees memory because it needs
+  it, and while MLX's active and pooled memory is over half of oMLX's prefill target.
+  `INKLING_JOIN_SETTLE=1` stays the four words of E162; `keep` comes with `all` or by name and needs `room`.
+- **The cycles after a join: not the join.** The probes of E156-E162 are requests at temperature 0 beside running
+  requests sampled at temperature 1.0. oMLX's batched step has one branch for a block of greedy requests and one
+  for a block of sampled ones; a block of both falls to the row path: each request's acceptance read by the host on
+  its own, no batched predraft, the drafts made after the last read with the GPU idle meanwhile. Same trace, the
+  probe at temperature 0 and sampled like the others:
+
+  | Cycles after a join, 9 requests | 1st | 2nd | 3rd | The leaving step's cycle |
+  |---|---|---|---|---|
+  | Probe at temperature 0 | 54.4 ms | 49.1 | 54.0 | 51.6 |
+  | Probe sampled like the others | 36.3 ms | 36.2 | 35.7 | 37.4 |
+
+  So one request at temperature 0 among eight sampled ones costs every one of them 49-56 ms a cycle instead of 36
+  for as long as it is there, and the other way round. E162's "first cycle after a join 56 ms, drafts made anew"
+  was this; the tables of E156-E162 hold as comparisons (both arms had it), and their times after a join include
+  it.
+- **`INKLING_NATIVE_MIXED=1`**, two parts. `nativepre.py` adds a third branch to oMLX's batched step (a rewrite of
+  that function's text, refused when the text differs): each row's packet is built by its own rule (the greedy
+  packet of oMLX's greedy branch; `_verify_stochastic` for a sampled row), all rows are read by the host at once,
+  and the batched predraft is queued before the read with each row's committed count and last emitted token; a
+  sampled row that has to be drawn again from the exact head discards the predraft, as in oMLX's sampled branch.
+  `draftbatch.py` takes such a block in the batched draft tail: every row is drawn with the candidate kernels and
+  a greedy row takes the argmax instead (it returns no proposal distribution). Without the second part the
+  drafter's selection fell to oMLX's dense path and the cycles stayed at 40-46 ms. Rows with logits processors
+  keep the row path, as in oMLX's own branches.
+- **Steps by kind** (8 running requests sampled, 24 single joins of a probe at temperature 0; medians, ms):
+
+  | | Join step | of it `_extend_cache` | Cycles after it | Leave step | Steady cycle |
+  |---|---|---|---|---|---|
+  | `INKLING_JOIN_SETTLE=1` (three runs) | 129-133 | 50.2-50.4 | 55-56 / 49-51 / 54 | 82-92 | 32.5-32.6 |
+  | `=all` (`keep`) | 107 | 6.5 | 55 / 50 / 54 | 69 | 32.5 |
+  | `=1` and `INKLING_NATIVE_MIXED=1` | 131 | 50.1 | 36.4 / 35.9 / 35.7 | 53 | 32.5 |
+  | Both | 109 | 6.6 | 36.6 / 36.0 / 35.9 | 48 | 32.6 |
+
+  With `keep` 18 of 24 extends take 5-7 ms. `filter` is two-peaked in every arm (5-14 ms when the pool or a kept
+  buffer has the size, 33-53 when not) and its median moves between the peaks from run to run (14, 36 and 36 ms
+  in three runs of the first row; 5.6 with both).
+- **End to end, both orders** (two servers per arm; `INKLING_JOIN_SETTLE=1` → both switches):
+
+  | Running requests | 0 | 2 | 4 | 8 | 12 |
+  |---|---|---|---|---|---|
+  | Burst of five: median first token | 0.90 → 0.90-0.91 s | 1.05-1.06 → 0.95-0.99 | 0.94 → 0.79-0.83 | 1.06 → 0.87 | |
+  | Burst of five: all done | 1.90-1.91 → 1.93-1.94 s | 2.40-2.41 → 2.03-2.05 | 2.82 → 2.25-2.26 | 3.31-3.38 → 2.60 | |
+  | Short request, cached system prompt: first token | | | 0.19-0.20 → 0.18 s | 0.23-0.25 → 0.18-0.19 | 0.28 → 0.20-0.21 |
+  | Short request, same prompt again: first token | | | 0.17-0.19 → 0.15-0.16 s | 0.19-0.20 → 0.15 | 0.24-0.26 → 0.19 |
+  | Running requests' longest pause meanwhile (cached) | | | 137-143 → 118-125 ms | 158-159 → 114-148 | 191-194 → 127-160 |
+  | Running requests' pauses, 99th percentile | | | 216-226 → 217-221 ms | 163-174 → 149-152 | 251-258 → 175-210 |
+
+  The bursts and probes are greedy requests beside sampled ones, so both switches act. With the probes sampled
+  like the others only `keep` does: beside 8, first token 0.21 → 0.18-0.19 s (cached) and 0.18-0.19 → 0.15 (same
+  prompt again), the running requests' longest pause 155-158 → 119-133 ms. Requests of one kind, all at once: 8
+  requests 427-430 → 422-424 tok/s, 16 requests 642-647 → 648-650 (one round per server; within about 1% either
+  way). Counters of one arm: 292 filters and 308 extends, 26,560 window states written with room, 11,532 of them
+  into a kept buffer, 8,192 MB kept at most, kept buffers dropped 18 times; the batched draft tail took 6,000
+  drafts with 0 fallbacks, where the arms without the switch show 4,000 with 1,392-1,398 fallbacks; 0 failed
+  steps.
+- **Soak** (three phases, 53 minutes, the load of E162's, which mixes requests at temperature 0 with sampled ones;
+  both switches, against E162's soak of the same afternoon):
+
+  | | `INKLING_JOIN_SETTLE=1` (E162) | Both switches |
+  |---|---|---|
+  | Requests (failed) | 2,062 (0) | 2,328 (0) |
+  | Errors in the server logs, failed steps | 0, 0 | 0, 0 |
+  | Bursts of uncached prompts, first token per phase | 1.35 / 1.35 / 1.23 s | 1.35 / 1.51 / 1.15 s |
+  | Short requests, first token per phase | 0.29 / 0.27 / 0.30 s | 0.27 / 0.26 / 0.25 s |
+  | Short requests, reply tok/s per request | 28 / 30 / 28 | 34 / 36 / 34 |
+  | Long replies at 0-32k tokens, tok/s per request | 36 / 34 / 33 | 42 / 40 / 38 |
+  | Planted codes recalled | 779 of 784 | 895 of 897 |
+  | Footprint, most per phase (a sample every 30 s) | 41.9 / 43.6 / 42.0 GB | 54.1 / 48.5 / 52.8 GB |
+  | The process's own peak per phase | 51.9 / 53.2 / 53.8 GB | 58.1 / 63.2 / 62.7 GB |
+  | The server alone between the loads: footprint, a fixed request | 17.0-18.3 GB, 210-220 tok/s | 17.0-18.2 GB, 209-220 tok/s |
+
+  Every code not recalled is a reply that ran into the reply limit (E160). The load is fixed in time, so the 13%
+  more requests are the faster replies. In phase 1 three short requests waited 15-16 s for their first token: the
+  first seconds of the soak, behind a 69k-token prompt that happened to arrive first (eight of the earlier soaks
+  show the same, controls among them). The two soaks are five hours apart and one pair: the sizes are the A/B's
+  to quote. Counters of phase 1: 831 filters and 769 extends, 70,360 window states written with room, 40,698 of
+  them into a kept buffer, kept buffers dropped 4 times; the batched draft tail took 12,000 drafts with 0
+  fallbacks, where E162's soak logged no count (under 2,000 per phase).
+- **Memory.** The kept buffers reach their limit of 8 GB in both runs, on top of E162's pool of up to 16 GB: the
+  process's peak in the soak is 6-10 GB higher than E162's (58-63 GB against 52-54) and the 30 s samples 5-12 GB
+  higher; the server alone between the loads holds what it held (kept buffers go when the batch empties). A
+  smaller `INKLING_JOIN_SETTLE_KEEP_MB` was not measured. The mixed branch holds nothing.
+- **Tests.** `tests/test_joinsettle.py` (no model, 2,162 checks; 858 of them new): 12 runs of 14 alternating joins
+  and leaving rows with decode steps between, against oMLX's own methods, the rows equal after each; a slot held
+  outside keeps its contents; the limit and the order of dropping; the published slot is not kept; another thread
+  gets nothing; expiry; the memory check. `tests/test_nativemixed.py` (no model, 320 checks): the rewrite applies
+  to this oMLX's text and is refused for another; a greedy row's result is the row path's; a sampled row's is the
+  one `_verify_stochastic` gives, draw for draw from the same seed; the counts and anchors handed to the
+  predraft; a forced dense redraw discards it. `tests/test_draftmixed.py` (the model's drafter, 105 checks): in a
+  batched predraft of both kinds, for 8, 9 and 13 rows and three mixes, a sampled row's drafts and proposal
+  distribution are bit-identical to those in a batch of sampled requests and a greedy row's drafts to those in a
+  batch of greedy ones. `tests/run_all.sh` with both switches set (`RUN_ALL_SET`, new): 74 passed, 0 failed, 5
+  skipped or tools.
+- **Left.** The admitting step beside 8 requests is 107-109 ms: the batch's cycle 32, the new row's start 28
+  (E162: one forward of one row; not built), the extend 7, restore, the new tokens' prefill and the last prompt
+  token the rest. A batch whose contexts grow asks for a new shape every 256 keys and finds no kept buffer then.
+  The row path for a block of both kinds is oMLX's own and worth an issue there (nothing posted).
+- **What to set.** `INKLING_JOIN_SETTLE=all` (or `room,pool,once,clear,keep`) and `INKLING_NATIVE_MIXED=1`, the
+  second with `INKLING_NATIVE_PREDRAFT=1` and `INKLING_DRAFT_BATCH=1`. Neither does anything for a single request.
+- **Tools.** `research/kvcore/join_ttft.py --probe-temp T --probe-tokens N` (the probe's sampler and length; the
+  default is the old probe: temperature 0, 24 tokens); `tests/run_all.sh` takes `RUN_ALL_SET="A=1 B=2"` for
+  switches that are not in production.
+
 ## Next candidates
 
 State on 5 Dec 2026 (after E88). Production check (prefill included): 1 request ~200 tok/s, 6 ~320, 8 ~400, 16
@@ -6037,8 +6173,11 @@ Open (after E87; each well under 2%):
   (E162): a join or a leaving row has every sliding-window buffer of the batch allocated afresh up to three
   times while oMLX keeps the buffer pool empty; `INKLING_JOIN_SETTLE=1` (`joinsettle.py`, default off) writes
   them once and keeps the pool: 0.05-0.08 s sooner again for a short request, a burst of five done 13% sooner
-  beside eight requests. Left: a join's cache extend still allocates (51 ms beside 8 requests), the new row's
-  start (28 ms, one forward of one row) and the admission work before it (restore, prefill, last prompt token).
+  beside eight requests. The join's cache extend that still allocated (51 ms beside 8 requests) takes 6.5 ms
+  with the retired buffers kept and written in place (E163, `INKLING_JOIN_SETTLE=all`, default off), and the
+  slow cycles after a join were a batch of greedy and sampled requests on oMLX's row path (49-56 ms a cycle
+  instead of 36; `INKLING_NATIVE_MIXED=1`, default off). Left: the new row's start (28 ms, one forward of one
+  row) and the admission work before it (restore, prefill, last prompt token).
 Closed (measured, no gain or no headroom): a second candidate in the verify block for single requests (E138: at most +2% with a perfect gate), compiling or trimming the batched forward's graph build (E91: GPU-bound,
 host has slack), the draft's remaining GPU work (E89: count trim and a shorter block, noise), a real third draft in batched steps (E87: -2% at 32 requests),
 deferred ring writes (E87, noise), sliding-attention chunk and stager knobs (E82), a concurrency cap above
